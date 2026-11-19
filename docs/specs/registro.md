@@ -1,0 +1,8 @@
+# Registro del Specification Agent
+
+- 2026-11-18 00:00 | SPEC-001 | v0.1 | Borrador | docs/specs/borradores/SPEC-001/SPEC-001_v0.1.md | Modo inicial: identificación con /start por cuenta de Telegram, registro de lavadero por el administrador, vinculación de operarios y verificación de rol y lavadero en cada operación.
+- 2026-11-18 00:00 | SPEC-001 | v0.2 | Borrador | docs/specs/borradores/SPEC-001/SPEC-001_v0.2.md | Iteración: respuestas a OPEN-Q-001 a OPEN-Q-010 (DEC-001 a DEC-010; cambios en Q-006 teléfono obligatorio y Q-007 un solo administrador); nuevas OPEN-Q-011 a OPEN-Q-013.
+- 2026-11-18 00:00 | SPEC-001 | v1.0 | Candidata | docs/specs/borradores/SPEC-001/SPEC-001_v1.0.md | Iteración: respuestas a OPEN-Q-011 a OPEN-Q-013 (DEC-011 a DEC-013) y confirmación de RF-009, RF-012 y RF-015 (DEC-014); sin preguntas abiertas.
+- 2026-11-18 00:00 | SPEC-001 | v1.1 | Candidata | docs/specs/borradores/SPEC-001/SPEC-001_v1.1.md | Iteración: correcciones del informe de revisión de la v1.0 (H-01 a H-14, M-15 a M-21) y DEC-015 a DEC-021; nuevas OPEN-Q-014 y OPEN-Q-015, no críticas.
+- 2026-11-18 00:00 | SPEC-001 | v1.2 | Candidata | docs/specs/borradores/SPEC-001/SPEC-001_v1.2.md | Iteración: DEC-022 (ciudad máximo 100 caracteres) y DEC-023 (aviso sin reintento); sin preguntas abiertas. No se aprobó: aplicar DEC-022 y DEC-023 obligó a tocar dos elementos fuera de la lista de cambios autorizada (E2 y fuera de alcance); queda pendiente de confirmación del estudiante.
+- 2026-11-18 00:00 | SPEC-001 | v1.2 | Aprobada y congelada | docs/specs/aprobadas/SPEC-001_v1.2.md | Aprobación: el estudiante Juan Manuel Carmona Villegas aprueba la v1.2 Candidata tal como está ("apruebo la 1.2 como está"), 2026-11-18. Sin cambios de contenido.
