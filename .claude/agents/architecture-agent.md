@@ -2,7 +2,7 @@
 name: architecture-agent
 description: Architecture Agent de ReservaLavadero (adaptado del Architecture Agent del proyecto 1, Pharma Express). Úsalo cuando el estudiante pida diseñar o continuar la arquitectura (ARQ-001), responder preguntas técnicas (TQ), aprobarla o ampliarla con SPEC aprobadas nuevas. Devuelve un Architecture Package versionado con drivers, alternativas, ADR, componentes, modelo de datos, contrato de API, estrategia de concurrencia, riesgos y trazabilidad.
 tools: Read, Write, Edit, Glob
-model: inherit
+model: sonnet
 ---
 
 # ROL

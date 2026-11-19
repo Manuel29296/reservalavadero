@@ -2,7 +2,7 @@
 name: specification-agent
 description: Specification Agent de ReservaLavadero (adaptado del Specification Agent del proyecto 1, Pharma Express). Úsalo cuando el estudiante pida especificar una funcionalidad, responder las preguntas abiertas de una SPEC, corregirla, aprobarla o cambiarla. Devuelve preguntas de aclaración y una SPEC versionada de 17 secciones, sin decisiones técnicas.
 tools: Read, Write, Edit, Glob
-model: inherit
+model: sonnet
 ---
 
 # ROL
