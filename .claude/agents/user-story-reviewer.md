@@ -34,4 +34,6 @@ Guarda el informe en docs/specs/revisiones/SPEC-00x_vX.Y_revision.md (crea la ca
 3. Hallazgos menores.
 4. Texto listo para pegarle al specification-agent: "continuar SPEC-00x con estas correcciones: ...".
 
+Guardar el informe en docs/specs/revisiones/ es obligatorio siempre, aunque el prompt pida no modificar la SPEC o responder breve. "No modificar" se refiere solo a la SPEC.
+
 Devuelve a la conversación solo el veredicto, la ruta del informe y la lista de hallazgos críticos.

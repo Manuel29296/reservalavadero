@@ -6,3 +6,4 @@
 | [EV-002](EV-002.md) | 2026-11-20 | specification-agent y user-story-reviewer | Especificación funcional | Revisión humana de la primera versión de la SPEC-001 (límite de intentos rechazado, aviso de datos redactado por el estudiante) |
 | [EV-003](EV-003.md) | 2026-11-20 | specification-agent | Especificación funcional | Detección de sobreespecificación en SPEC-001 y compactación con la regla 12 |
 | [EV-004](EV-004.md) | 2026-11-20 | specification-agent | Especificación funcional | Compactación de la SPEC-001 (de la v1.3 a la v1.4 aprobada) |
+| [EV-005](EV-005.md) | 2026-11-20 | specification-agent y user-story-reviewer | Especificación funcional | Generación y revisión de la SPEC-002 (configuración del lavadero) |
