@@ -7,3 +7,4 @@
 | [EV-003](EV-003.md) | 2026-11-20 | specification-agent | Especificación funcional | Detección de sobreespecificación en SPEC-001 y compactación con la regla 12 |
 | [EV-004](EV-004.md) | 2026-11-20 | specification-agent | Especificación funcional | Compactación de la SPEC-001 (de la v1.3 a la v1.4 aprobada) |
 | [EV-005](EV-005.md) | 2026-11-20 | specification-agent y user-story-reviewer | Especificación funcional | Generación y revisión de la SPEC-002 (configuración del lavadero) |
+| [EV-006](EV-006.md) | 2026-11-20 | Ninguno (revisión del estudiante con IA externa) | Especificación funcional | Revisión humana cruzada de la SPEC-001 v1.4 y la SPEC-002 v1.1 |
