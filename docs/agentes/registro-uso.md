@@ -177,3 +177,167 @@ Resultado devuelto:
 ```text
 {"isAsync": true, "status": "async_launched", "agentId": "a400de2b9d28eafb6", "description": "Aprobar SPEC-002 v1.1", "resolvedModel": "claude-sonnet-5-5", "prompt": "El estudiante (Juan Manuel Carmona) confirmó las interpretaciones (a) y (b) de la sección \"No invención\" y APROBÓ la SPEC-002 v1.1. Aplica tu flujo de aprobación: \n- Marca la SPEC-002 v1.1 como Aprobada y congelada (estado, fecha 2026-11-19, aprobada por el estudiante), registrando en \"No invención\"/decisiones que (a) y (b) quedaron confirmadas por el estudiante.\n- Guárdala en docs/specs/aprobadas/ siguiendo el mismo formato de nombres usado por SPEC-001 allí (míralo con Glob).\n- Actualiza docs/specs/registro.md con la aprobación.\n- No cambies contenido funcional (HU, RF, BR, AC, etc.). La carpeta de borradores se deja como está, salvo que tu flujo indique otra cosa.\nResponde en español de Colombia, breve: qué archivos creaste/modificaste.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\4f231f70-4b70-4bc6-ae0c-9445712c0e51\\tasks\\a400de2b9d28eafb6.output", "canReadOutputFile": true, "canContinueAgent": true}
 ```
+
+## USO-008 | 2026-11-20 19:06 | specification-agent
+
+- Tarea: SPEC-003 preguntas de aclaración
+- Sesión: 0781a111-9967-48dd-842e-d7d2abe0af89
+
+Prompt suministrado:
+
+```text
+Petición del estudiante (Juan Manuel Carmona) para ReservaLavadero. Responde en español de Colombia.
+
+/spec SPEC-003 — Disponibilidad y reservas (núcleo del sistema). IDs desde 200.
+
+Contexto: SPEC-001 v1.4 y SPEC-002 v1.1 están aprobadas y congeladas; no las modifiques. Lee de ellas solo lo necesario (roles, lavadero Activo, puestos, horario, servicios, duración y tarifa por servicio + tipo de vehículo, parámetros). También lee RESERVALAVADERO_CONTEXTO.md y docs/specs/registro.md si hace falta.
+
+Alcance:
+- El cliente consulta disponibilidad: elige un lavadero Activo, su tipo de vehículo, el servicio y la fecha; ve las horas de inicio disponibles.
+- El cliente crea una reserva (confirmación automática) y ve sus reservas activas.
+- Reglas de disponibilidad: duración real del servicio, capacidad = puestos Activos, sin superposición ni sobrecupo, dentro del horario, alineada a la franja, con anticipación mínima, dentro del horizonte y sin pasar el máximo de reservas activas por cliente (parámetros de SPEC-002).
+- Concurrencia: si dos clientes piden el último cupo al mismo tiempo, solo uno lo obtiene; el otro recibe un mensaje claro y puede elegir otra hora.
+Fuera de alcance (va en SPEC-004): modificar y cancelar reservas, cambios de estado, agenda del operario e historial.
+
+Decisiones ya tomadas por el estudiante (escríbelas como BR y regístralas como DEC):
+D1. Al crear la reserva, el sistema le asigna un puesto Activo concreto que esté libre durante todo el servicio. El cliente
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a0c80c61c9563decb", "description": "SPEC-003 preguntas de aclaración", "resolvedModel": "claude-sonnet-5-5", "prompt": "Petición del estudiante (Juan Manuel Carmona) para ReservaLavadero. Responde en español de Colombia.\n\n/spec SPEC-003 — Disponibilidad y reservas (núcleo del sistema). IDs desde 200.\n\nContexto: SPEC-001 v1.4 y SPEC-002 v1.1 están aprobadas y congeladas; no las modifiques. Lee de ellas solo lo necesario (roles, lavadero Activo, puestos, horario, servicios, duración y tarifa por servicio + tipo de vehículo, parámetros). También lee RESERVALAVADERO_CONTEXTO.md y docs/specs/registro.md si hace falta.\n\nAlcance:\n- El cliente consulta disponibilidad: elige un lavadero Activo, su tipo de vehículo, el servicio y la fecha; ve las horas de inicio disponibles.\n- El cliente crea una reserva (confirmación automática) y ve sus reservas activas.\n- Reglas de disponibilidad: duración real del servicio, capacidad = puestos Activos, sin superposición ni sobrecupo, dentro del horario, alineada a la franja, con anticipación mínima, dentro del horizonte y sin pasar el máximo de reservas activas por cliente (parámetros de SPEC-002).\n- Concurrencia: si dos clientes piden el último cupo al mismo tiempo, solo uno lo obtiene; el otro recibe un mensaje claro y puede elegir otra hora.\nFuera de alcance (va en SPEC-004): modificar y cancelar reservas, cambios de estado, agenda del operario e historial.\n\nDecisiones ya tom
+[... recortado ...]
+```
+
+## USO-009 | 2026-11-20 19:22 | specification-agent
+
+- Tarea: Escribir SPEC-003 v1.0
+- Sesión: 0781a111-9967-48dd-842e-d7d2abe0af89
+
+Prompt suministrado:
+
+```text
+Escribe la v1.0 de SPEC-003 — Disponibilidad y reservas (núcleo del sistema) para ReservaLavadero. Responde en español de Colombia. Guárdala como borrador en docs/specs/borradores/ (siguiendo la convención de nombres de las demás SPEC) con estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No modifiques SPEC-001 ni SPEC-002 (aprobadas y congeladas). Lee solo lo necesario de ellas y de RESERVALAVADERO_CONTEXTO.md.
+
+Petición original del estudiante (Juan Manuel Carmona):
+Alcance: el cliente consulta disponibilidad (elige lavadero Activo, tipo de vehículo, servicio y fecha; ve horas de inicio disponibles); crea una reserva (confirmación automática) y ve sus reservas activas. Reglas de disponibilidad: duración real del servicio, capacidad = puestos Activos, sin superposición ni sobrecupo, dentro del horario, alineada a la franja, anticipación mínima, dentro del horizonte, y sin pasar el máximo de reservas activas por cliente (parámetros de SPEC-002). Concurrencia: si dos clientes piden el último cupo a la vez, solo uno lo obtiene; el otro recibe mensaje claro y puede elegir otra hora. Fuera de alcance (SPEC-004): modificar y cancelar reservas, cambios de estado, agenda del operario, historial.
+
+Decisiones ya tomadas (escríbelas como BR y regístralas como DEC; IDs desde 200):
+D1. Al crear la reserva el sistema asigna un puesto Activo concreto libre durante todo el servicio; el cliente no elige puesto. Si el administrador desactiva un pu
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "ae27635cc6407c8a7", "description": "Escribir SPEC-003 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Escribe la v1.0 de SPEC-003 — Disponibilidad y reservas (núcleo del sistema) para ReservaLavadero. Responde en español de Colombia. Guárdala como borrador en docs/specs/borradores/ (siguiendo la convención de nombres de las demás SPEC) con estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No modifiques SPEC-001 ni SPEC-002 (aprobadas y congeladas). Lee solo lo necesario de ellas y de RESERVALAVADERO_CONTEXTO.md.\n\nPetición original del estudiante (Juan Manuel Carmona):\nAlcance: el cliente consulta disponibilidad (elige lavadero Activo, tipo de vehículo, servicio y fecha; ve horas de inicio disponibles); crea una reserva (confirmación automática) y ve sus reservas activas. Reglas de disponibilidad: duración real del servicio, capacidad = puestos Activos, sin superposición ni sobrecupo, dentro del horario, alineada a la franja, anticipación mínima, dentro del horizonte, y sin pasar el máximo de reservas activas por cliente (parámetros de SPEC-002). Concurrencia: si dos clientes piden el último cupo a la vez, solo uno lo obtiene; el otro recibe mensaje claro y puede elegir otra hora. Fuera de alcance (SPEC-004): modificar y cancelar reservas, cambios de estado, agenda del operario, historial.\n\nDecisiones ya tomadas (escríbelas como BR y regístralas como DEC; IDs de
+[... recortado ...]
+```
+
+## USO-010 | 2026-11-20 19:26 | user-story-reviewer
+
+- Tarea: Revisar SPEC-003 v1.0
+- Sesión: 0781a111-9967-48dd-842e-d7d2abe0af89
+
+Prompt suministrado:
+
+```text
+Revisa la SPEC-003 v1.0 (Disponibilidad y reservas) de ReservaLavadero. Responde en español de Colombia.
+
+Archivo: C:\Proyectos\reservalavadero\docs\specs\borradores\SPEC-003\SPEC-003_v1.0.md (Candidata). Lee solo de SPEC-001 v1.4 y SPEC-002 v1.1 (aprobadas, congeladas) lo necesario para verificar coherencia, y RESERVALAVADERO_CONTEXTO.md si hace falta.
+
+Revisa HU (INVEST), criterios de aceptación (Dado/Cuando/Entonces), cobertura de la regla crítica de concurrencia, coherencia con SPEC-001/002 y con las decisiones del estudiante (D1-D3, DEC-203 a DEC-212), límites de forma (máx. 8 HU, 15 BR, ≤30 AC, ~300 líneas, IDs desde 200) y ausencia de decisiones técnicas. Verifica en especial: ≥2 AC de concurrencia, ≥1 AC de reasignación al desactivar un puesto, el condición "reservas simultáneas ≤ puestos Activos", la regla todo-o-nada, la zona horaria America/Bogota, y las 4 preguntas abiertas restantes (OPEN-Q-210 a 213).
+
+No modifiques la SPEC. Guarda tu informe en docs/specs/revisiones/ (crea el archivo con la convención de nombres de los informes existentes en esa carpeta, si hay). Al terminar, reporta la ruta del informe, el veredicto y los hallazgos ordenados por severidad.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "ac5c22c923bd3c526", "description": "Revisar SPEC-003 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la SPEC-003 v1.0 (Disponibilidad y reservas) de ReservaLavadero. Responde en español de Colombia.\n\nArchivo: C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-003\\SPEC-003_v1.0.md (Candidata). Lee solo de SPEC-001 v1.4 y SPEC-002 v1.1 (aprobadas, congeladas) lo necesario para verificar coherencia, y RESERVALAVADERO_CONTEXTO.md si hace falta.\n\nRevisa HU (INVEST), criterios de aceptación (Dado/Cuando/Entonces), cobertura de la regla crítica de concurrencia, coherencia con SPEC-001/002 y con las decisiones del estudiante (D1-D3, DEC-203 a DEC-212), límites de forma (máx. 8 HU, 15 BR, ≤30 AC, ~300 líneas, IDs desde 200) y ausencia de decisiones técnicas. Verifica en especial: ≥2 AC de concurrencia, ≥1 AC de reasignación al desactivar un puesto, el condición \"reservas simultáneas ≤ puestos Activos\", la regla todo-o-nada, la zona horaria America/Bogota, y las 4 preguntas abiertas restantes (OPEN-Q-210 a 213).\n\nNo modifiques la SPEC. Guarda tu informe en docs/specs/revisiones/ (crea el archivo con la convención de nombres de los informes existentes en esa carpeta, si hay). Al terminar, reporta la ruta del informe, el veredicto y los hallazgos ordenados por severidad.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\f3a29ee4-4be4-48aa-aa3a-b8eeaa4f5fb6\\tasks\
+[... recortado ...]
+```
+
+## USO-011 | 2026-11-20 19:34 | specification-agent
+
+- Tarea: Generar SPEC-003 v1.1
+- Sesión: 0781a111-9967-48dd-842e-d7d2abe0af89
+
+Prompt suministrado:
+
+```text
+Genera la v1.1 de SPEC-003 (Disponibilidad y reservas) para ReservaLavadero, corrigiendo la revisión. Responde en español de Colombia.
+
+Archivos: parte de docs/specs/borradores/SPEC-003/SPEC-003_v1.0.md. Informe de revisión: docs/specs/revisiones/SPEC-003_v1.0_revision.md (léelo: trae el detalle de C1-C5 y menores; ojo, el revisor avisó que en m3 la frase de corrección quedó mal armada y que en el punto 5 del bloque para el specification-agent el ejemplo de BR-206 con P2 y P3 tiene horas sin ajustar a franja; el ejemplo bien armado está en C5). Guarda como SPEC-003_v1.1.md en la misma carpeta de borradores, estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No modifiques SPEC-001 ni SPEC-002.
+
+Respuestas del estudiante a las preguntas abiertas (ciérralas y regístralas como DEC):
+- OPEN-Q-210: Amplío: una reserva que ya empezó (inicio ≤ ahora < fin) no se mueve y cuenta para la simultaneidad hasta su hora de fin. No se permite desactivar un puesto mientras tenga una reserva en curso: se rechaza informando a qué hora termina. El tratamiento de estados de la reserva en curso queda para SPEC-004.
+- OPEN-Q-211: Acepto: al desactivar un puesto, el sistema puede reacomodar también otras reservas futuras con las condiciones de BR-205 (no iniciadas, mismo lavadero y día, todo o nada). Si aun así no caben, se aplica la regla de SPEC-002. Agrega un AC de reasignación con reacomodo.
+- OPEN-Q-212: Acepto: horizonte = inicio ≤ ahora + (días × 24
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a82110025fa9dac60", "description": "Generar SPEC-003 v1.1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Genera la v1.1 de SPEC-003 (Disponibilidad y reservas) para ReservaLavadero, corrigiendo la revisión. Responde en español de Colombia.\n\nArchivos: parte de docs/specs/borradores/SPEC-003/SPEC-003_v1.0.md. Informe de revisión: docs/specs/revisiones/SPEC-003_v1.0_revision.md (léelo: trae el detalle de C1-C5 y menores; ojo, el revisor avisó que en m3 la frase de corrección quedó mal armada y que en el punto 5 del bloque para el specification-agent el ejemplo de BR-206 con P2 y P3 tiene horas sin ajustar a franja; el ejemplo bien armado está en C5). Guarda como SPEC-003_v1.1.md en la misma carpeta de borradores, estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No modifiques SPEC-001 ni SPEC-002.\n\nRespuestas del estudiante a las preguntas abiertas (ciérralas y regístralas como DEC):\n- OPEN-Q-210: Amplío: una reserva que ya empezó (inicio ≤ ahora < fin) no se mueve y cuenta para la simultaneidad hasta su hora de fin. No se permite desactivar un puesto mientras tenga una reserva en curso: se rechaza informando a qué hora termina. El tratamiento de estados de la reserva en curso queda para SPEC-004.\n- OPEN-Q-211: Acepto: al desactivar un puesto, el sistema puede reacomodar también otras reservas futuras con las condiciones de BR-205 (no iniciadas, mismo lavadero y día,
+[... recortado ...]
+```
+
+## USO-012 | 2026-11-20 19:38 | user-story-reviewer
+
+- Tarea: Verificar C1-C5 en SPEC-003 v1.1
+- Sesión: 0781a111-9967-48dd-842e-d7d2abe0af89
+
+Prompt suministrado:
+
+```text
+Verificación acotada de SPEC-003 v1.1 (ReservaLavadero). Responde en español de Colombia.
+
+Archivo: C:\Proyectos\reservalavadero\docs\specs\borradores\SPEC-003\SPEC-003_v1.1.md. Tu informe anterior: docs/specs/revisiones/SPEC-003_v1.0_revision.md. Lee de SPEC-002 v1.1 solo RF-111, BR-107, BR-100, RF-110 y AC-109 si necesitas comprobar C5.
+
+Verifica SOLO que los hallazgos críticos C1 a C5 quedaron resueltos (NO hagas revisión completa; no reportes hallazgos nuevos salvo que sean errores graves que rompan lo corregido, y márcalos aparte como "observación"):
+- C1: HU-203 con rol válido (administrador o cliente).
+- C2: AC-210 prueba que una reserva ya iniciada no se mueve, sin que la rechace la anticipación (BR-207).
+- C3: AC-209 usa hora válida de franja (10:30-11:00) y prueba el todo o nada, no la franja.
+- C4: todos los AC tienen Dado, Cuando y Entonces (revisa los AC uno por uno, incluidos AC-201b, AC-202, AC-203, AC-204, AC-205, AC-223, AC-229), ejemplos en lista, cada rechazo con mensaje o motivo, existe AC de rechazo al confirmar hora inválida (AC-230) con ejemplos, y la sección "Verificación" dice la verdad (cuenta HU/BR/AC real).
+- C5: BR-206 alineada con SPEC-002 RF-111 y BR-107 (única condición de rechazo: más simultáneas que puestos Activos tras reacomodo todo o nada), y existe AC de reasignación con reacomodo (AC-231); comprueba que el ejemplo de AC-231 es coherente.
+
+No modifiques la SPEC. Guarda el informe en docs/specs/revisiones/SPEC-003_v1.1_revision.md. Reporta
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "aef26de7bd1e28a42", "description": "Verificar C1-C5 en SPEC-003 v1.1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verificación acotada de SPEC-003 v1.1 (ReservaLavadero). Responde en español de Colombia.\n\nArchivo: C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-003\\SPEC-003_v1.1.md. Tu informe anterior: docs/specs/revisiones/SPEC-003_v1.0_revision.md. Lee de SPEC-002 v1.1 solo RF-111, BR-107, BR-100, RF-110 y AC-109 si necesitas comprobar C5.\n\nVerifica SOLO que los hallazgos críticos C1 a C5 quedaron resueltos (NO hagas revisión completa; no reportes hallazgos nuevos salvo que sean errores graves que rompan lo corregido, y márcalos aparte como \"observación\"):\n- C1: HU-203 con rol válido (administrador o cliente).\n- C2: AC-210 prueba que una reserva ya iniciada no se mueve, sin que la rechace la anticipación (BR-207).\n- C3: AC-209 usa hora válida de franja (10:30-11:00) y prueba el todo o nada, no la franja.\n- C4: todos los AC tienen Dado, Cuando y Entonces (revisa los AC uno por uno, incluidos AC-201b, AC-202, AC-203, AC-204, AC-205, AC-223, AC-229), ejemplos en lista, cada rechazo con mensaje o motivo, existe AC de rechazo al confirmar hora inválida (AC-230) con ejemplos, y la sección \"Verificación\" dice la verdad (cuenta HU/BR/AC real).\n- C5: BR-206 alineada con SPEC-002 RF-111 y BR-107 (única condición de rechazo: más simultáneas que puestos Activos tras reacomodo todo o nada), y ex
+[... recortado ...]
+```
+
+## USO-013 | 2026-11-20 20:24 | specification-agent
+
+- Tarea: Generar SPEC-003 v1.2
+- Sesión: 0781a111-9967-48dd-842e-d7d2abe0af89
+
+Prompt suministrado:
+
+```text
+Genera la v1.2 de SPEC-003 (Disponibilidad y reservas) para ReservaLavadero a partir de docs/specs/borradores/SPEC-003/SPEC-003_v1.1.md. Responde en español de Colombia. Guárdala como SPEC-003_v1.2.md en la misma carpeta, estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No toques SPEC-001 ni SPEC-002.
+
+Cambios SOLO estos (el estudiante los aceptó):
+- OPEN-Q-214 aceptada: orden de validaciones al confirmar (BR-209): permisos; oferta, franja, horario, anticipación y horizonte; solicitud repetida; máximo de reservas activas; capacidad. Ciérrala y regístrala como DEC (siguiente número libre, DEC-217).
+- OPEN-Q-215 aceptada (las tres precisiones): a) "mensaje claro" = el motivo del rechazo y, si es por cupo, las horas libres actualizadas o la invitación a otra fecha; b) "de inmediato" = en la misma respuesta de la confirmación; c) el "mismo día" del reacomodo es el día de la reserva que se acomoda. Ciérrala y regístrala como DEC (DEC-218); aplica las precisiones donde corresponda en BR/AC/CL sin cambiar el sentido.
+- Quita de la SPEC cualquier marca de "inferido/pendiente" asociada a 214 y 215, y las preguntas abiertas correspondientes (que no quede ninguna OPEN-Q abierta si no hay más).
+- El estudiante decidió NO cambiar el formato de los ejemplos en los AC: déjalos como están. No cambies ningún otro AC, HU ni BR más allá de lo estrictamente necesario para 214 y 215. Mantén 7 HU, 15 BR y 32 AC.
+- Agrega la entrada v1.2 al historial d
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a7ca34c3461473ddd", "description": "Generar SPEC-003 v1.2", "resolvedModel": "claude-sonnet-5-5", "prompt": "Genera la v1.2 de SPEC-003 (Disponibilidad y reservas) para ReservaLavadero a partir de docs/specs/borradores/SPEC-003/SPEC-003_v1.1.md. Responde en español de Colombia. Guárdala como SPEC-003_v1.2.md en la misma carpeta, estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No toques SPEC-001 ni SPEC-002.\n\nCambios SOLO estos (el estudiante los aceptó):\n- OPEN-Q-214 aceptada: orden de validaciones al confirmar (BR-209): permisos; oferta, franja, horario, anticipación y horizonte; solicitud repetida; máximo de reservas activas; capacidad. Ciérrala y regístrala como DEC (siguiente número libre, DEC-217).\n- OPEN-Q-215 aceptada (las tres precisiones): a) \"mensaje claro\" = el motivo del rechazo y, si es por cupo, las horas libres actualizadas o la invitación a otra fecha; b) \"de inmediato\" = en la misma respuesta de la confirmación; c) el \"mismo día\" del reacomodo es el día de la reserva que se acomoda. Ciérrala y regístrala como DEC (DEC-218); aplica las precisiones donde corresponda en BR/AC/CL sin cambiar el sentido.\n- Quita de la SPEC cualquier marca de \"inferido/pendiente\" asociada a 214 y 215, y las preguntas abiertas correspondientes (que no quede ninguna OPEN-Q abierta si no hay más).\n- El estudiante decidió NO cambiar el formato de los ejemplos en los A
+[... recortado ...]
+```
