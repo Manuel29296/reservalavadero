@@ -492,3 +492,104 @@ Resultado devuelto:
 ```text
 {"isAsync": true, "status": "async_launched", "agentId": "a03564ae22dc536c6", "description": "Matriz: filas HU-400 a HU-404", "resolvedModel": "claude-sonnet-5-5", "prompt": "El estudiante aprobó hoy (2026-11-25) la SPEC-005 v1.2 \"Notificaciones y reportes\" (fusiona la antigua SPEC-006). El archivo fuente está en C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-005\\SPEC-005_v1.2.md (en paralelo otro agente lo está copiando a docs/specs/aprobadas/; usa la ruta en aprobadas si ya existe, con la misma convención que SPEC-001 a SPEC-004).\n\nTarea: agrega a C:\\Proyectos\\reservalavadero\\docs\\matriz-trazabilidad.md las filas de HU-400 a HU-404, con sus RF/BR/AC según la SPEC, siguiendo exactamente el formato y las columnas que ya usa la matriz (incluida la columna de diseño y la sección de transversales si aplica a los RNF/BR de SPEC-005). Código y pruebas: aún no existen, márcalos como pendientes con la convención que ya use la matriz. Si la matriz tiene una nota de SPEC-006, anota que se fusionó en SPEC-005.\n\nNo toques la SPEC ni docs/specs/registro.md. No hagas commits. Devuélveme en español de Colombia un resumen corto de lo que agregaste.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\cfd81fba-8b32-4c12-a769-faa9d72396e4\\tasks\\a03564ae22dc536c6.output", "canReadOutputFile": true, "canContinueAgent": true}
 ```
+
+## USO-020 | 2026-11-25 17:26 | specification-agent
+
+- Tarea: SPEC-005 v1.3 y SPEC-004 v1.2
+- Sesión: 0f85cb2a-8c33-4caf-8fa4-b1faf709b556
+
+Prompt suministrado:
+
+```text
+Petición del estudiante (Juan Manuel Carmona Villegas), cambio decidido por él el 25/11/2026: el administrador sí debe consultar el historial de los clientes de su lavadero, para saber a quién ofrecer descuentos. Haz dos versiones Candidatas, sin preguntar nada salvo una contradicción real (si encuentras una, regístrala como pregunta abierta con tu propuesta, no la resuelvas por tu cuenta). Lee RESERVALAVADERO_CONTEXTO.md, docs/specs/registro.md, y las SPEC aprobadas necesarias (SPEC-005 v1.2, SPEC-004 v1.1 en docs/specs/aprobadas/; consulta SPEC-001 a SPEC-003 solo en lo que necesites, p. ej. BR-002 de SPEC-001). No marques nada como aprobado.
+
+A) SPEC-005 v1.3 (desde la v1.2 aprobada): nueva HU-405 "Como administrador, quiero ver los clientes frecuentes de mi lavadero y el historial de cada uno, para decidir a quién ofrecer descuentos o beneficios". Reglas (regístralas como DEC-422 en adelante; usa los siguientes IDs libres de RF/BR/AC de la SPEC-005):
+1. Nuevo comando de reporte "clientes", con las mismas reglas de los otros reportes: solo administrador con su lavadero Activo y el rol administrador elegidos; mes actual por defecto o rango DD/MM/AAAA DD/MM/AAAA de máximo 31 días.
+2. Lista los clientes con al menos una reserva no Cancelada en el rango, cada uno con nombre, teléfono (si lo dio), cantidad de Finalizadas, cantidad de No asistió, cantidad de cancelaciones hechas por el cliente y valor de servicios finalizados; ordenados por Finalizadas de mayor a menor, luego po
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "aebc292f53b8bfd54", "description": "SPEC-005 v1.3 y SPEC-004 v1.2", "resolvedModel": "claude-sonnet-5-5", "prompt": "Petición del estudiante (Juan Manuel Carmona Villegas), cambio decidido por él el 25/11/2026: el administrador sí debe consultar el historial de los clientes de su lavadero, para saber a quién ofrecer descuentos. Haz dos versiones Candidatas, sin preguntar nada salvo una contradicción real (si encuentras una, regístrala como pregunta abierta con tu propuesta, no la resuelvas por tu cuenta). Lee RESERVALAVADERO_CONTEXTO.md, docs/specs/registro.md, y las SPEC aprobadas necesarias (SPEC-005 v1.2, SPEC-004 v1.1 en docs/specs/aprobadas/; consulta SPEC-001 a SPEC-003 solo en lo que necesites, p. ej. BR-002 de SPEC-001). No marques nada como aprobado.\n\nA) SPEC-005 v1.3 (desde la v1.2 aprobada): nueva HU-405 \"Como administrador, quiero ver los clientes frecuentes de mi lavadero y el historial de cada uno, para decidir a quién ofrecer descuentos o beneficios\". Reglas (regístralas como DEC-422 en adelante; usa los siguientes IDs libres de RF/BR/AC de la SPEC-005):\n1. Nuevo comando de reporte \"clientes\", con las mismas reglas de los otros reportes: solo administrador con su lavadero Activo y el rol administrador elegidos; mes actual por defecto o rango DD/MM/AAAA DD/MM/AAAA de máximo 31 días.\n2. Lista los clientes con al menos una reserva no Cancelada en el rango, cada uno con nombre, teléfono (si lo dio), 
+[... recortado ...]
+```
+
+## USO-021 | 2026-11-25 17:36 | user-story-reviewer
+
+- Tarea: Verificación corta SPEC-005/004
+- Sesión: 0f85cb2a-8c33-4caf-8fa4-b1faf709b556
+
+Prompt suministrado:
+
+```text
+Haz una verificación CORTA (no una revisión completa) de dos SPEC Candidatas de ReservaLavadero:
+- docs/specs/borradores/SPEC-005/SPEC-005_v1.3.md (nueva HU-405: reporte "clientes" e historial de un cliente para el administrador; DEC-422 a DEC-426, RF-409, RF-410, BR-414, AC-426 a AC-429, OPEN-Q-414)
+- docs/specs/borradores/SPEC-004/SPEC-004_v1.2.md (solo quita la prohibición del historial para el administrador: DEC-308, RF-309, BR-312 última frase, AC-300 g, Fuera de alcance)
+
+Concéntrate en las partes que cambiaron. Verifica:
+1. Coherencia entre las dos (remisiones cruzadas HU-405 ↔ RF-309/BR-312/AC-300 g; nada que una permita y la otra prohíba).
+2. Coherencia con SPEC-001 a SPEC-003 aprobadas (docs/specs/aprobadas/), sobre todo SPEC-001 BR-002 (rechazo a otros lavaderos), roles/lavadero Activo, y el aviso de datos SPEC-001 DEC-020 frente a OPEN-Q-414.
+3. Calidad de HU-405 y AC-426 a AC-429 (INVEST, Dado/Cuando/Entonces, datos concretos, cobertura de permisos y separación por lavadero) y el límite de 30 AC.
+4. Revisa también si AC-300 h) de SPEC-004 y las menciones a "Reportes (SPEC-006)" quedan incoherentes.
+
+Lee solo los archivos necesarios. No modifiques las SPEC. Guarda el informe en docs/specs/revisiones/ siguiendo la convención de nombres existente (si no hay, usa REV-SPEC-005-v1.3_SPEC-004-v1.2.md). Devuelve la ruta y un resumen de hallazgos clasificados por severidad (bloqueante / importante / menor), cada uno con su corrección propuesta.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "afcb00f8afdcc981c", "description": "Verificación corta SPEC-005/004", "resolvedModel": "claude-sonnet-5-5", "prompt": "Haz una verificación CORTA (no una revisión completa) de dos SPEC Candidatas de ReservaLavadero:\n- docs/specs/borradores/SPEC-005/SPEC-005_v1.3.md (nueva HU-405: reporte \"clientes\" e historial de un cliente para el administrador; DEC-422 a DEC-426, RF-409, RF-410, BR-414, AC-426 a AC-429, OPEN-Q-414)\n- docs/specs/borradores/SPEC-004/SPEC-004_v1.2.md (solo quita la prohibición del historial para el administrador: DEC-308, RF-309, BR-312 última frase, AC-300 g, Fuera de alcance)\n\nConcéntrate en las partes que cambiaron. Verifica:\n1. Coherencia entre las dos (remisiones cruzadas HU-405 ↔ RF-309/BR-312/AC-300 g; nada que una permita y la otra prohíba).\n2. Coherencia con SPEC-001 a SPEC-003 aprobadas (docs/specs/aprobadas/), sobre todo SPEC-001 BR-002 (rechazo a otros lavaderos), roles/lavadero Activo, y el aviso de datos SPEC-001 DEC-020 frente a OPEN-Q-414.\n3. Calidad de HU-405 y AC-426 a AC-429 (INVEST, Dado/Cuando/Entonces, datos concretos, cobertura de permisos y separación por lavadero) y el límite de 30 AC.\n4. Revisa también si AC-300 h) de SPEC-004 y las menciones a \"Reportes (SPEC-006)\" quedan incoherentes.\n\nLee solo los archivos necesarios. No modifiques las SPEC. Guarda el informe en docs/specs/revisiones/ siguiendo la convención de nombres existente (si no hay, usa REV-SPEC-005-v1.
+[... recortado ...]
+```
+
+## USO-022 | 2026-11-25 17:48 | specification-agent
+
+- Tarea: SPEC-005 v1.4 y SPEC-004 v1.3
+- Sesión: 0f85cb2a-8c33-4caf-8fa4-b1faf709b556
+
+Prompt suministrado:
+
+```text
+Continúa el cambio de HU-405. Parte de las Candidatas docs/specs/borradores/SPEC-005/SPEC-005_v1.3.md y docs/specs/borradores/SPEC-004/SPEC-004_v1.2.md y del informe docs/specs/revisiones/SPEC-005_v1.3_SPEC-004_v1.2_revision.md (lee su sección 5 con el texto de las correcciones). Escribe SPEC-005 v1.4 y SPEC-004 v1.3, ambas Candidatas, en docs/specs/borradores/ (misma convención). No toques las versiones aprobadas ni las v1.3/v1.2. No marques nada como aprobado.
+
+Respuestas del estudiante (Juan Manuel Carmona Villegas, 25/11/2026), regístralas en el historial de cambios como decisiones del estudiante:
+1. OPEN-Q-414: el aviso v1 (SPEC-001 DEC-020) sí cubre este uso. Cambia el beneficio de HU-405 a un uso operativo: "para conocer el historial de atención de mis clientes en mi lavadero", y quita la mención a descuentos de la HU (el uso comercial queda fuera de alcance, como dice la regla 5 / DEC-426). Registra DEC-427 con la limitación aceptada: el sistema no controla el uso que el administrador haga del teléfono fuera del bot. Se mantiene el teléfono en la lista. Cierra OPEN-Q-414.
+2. Autoriza tres cambios adicionales en SPEC-004: BR-300 remite a SPEC-005 BR-406 y BR-414; AC-300 h) pasa a: "ningún menú muestra mover reservas; el menú del operario no muestra historial de clientes; el administrador llega al historial de clientes solo desde Reportes (SPEC-005 AC-400 f y AC-428)" (ajusta las referencias de AC si cambian con la división de HU); SPEC-006 → SPEC-005 en las secciones 1
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a9db1865b629049d1", "description": "SPEC-005 v1.4 y SPEC-004 v1.3", "resolvedModel": "claude-sonnet-5-5", "prompt": "Continúa el cambio de HU-405. Parte de las Candidatas docs/specs/borradores/SPEC-005/SPEC-005_v1.3.md y docs/specs/borradores/SPEC-004/SPEC-004_v1.2.md y del informe docs/specs/revisiones/SPEC-005_v1.3_SPEC-004_v1.2_revision.md (lee su sección 5 con el texto de las correcciones). Escribe SPEC-005 v1.4 y SPEC-004 v1.3, ambas Candidatas, en docs/specs/borradores/ (misma convención). No toques las versiones aprobadas ni las v1.3/v1.2. No marques nada como aprobado.\n\nRespuestas del estudiante (Juan Manuel Carmona Villegas, 25/11/2026), regístralas en el historial de cambios como decisiones del estudiante:\n1. OPEN-Q-414: el aviso v1 (SPEC-001 DEC-020) sí cubre este uso. Cambia el beneficio de HU-405 a un uso operativo: \"para conocer el historial de atención de mis clientes en mi lavadero\", y quita la mención a descuentos de la HU (el uso comercial queda fuera de alcance, como dice la regla 5 / DEC-426). Registra DEC-427 con la limitación aceptada: el sistema no controla el uso que el administrador haga del teléfono fuera del bot. Se mantiene el teléfono en la lista. Cierra OPEN-Q-414.\n2. Autoriza tres cambios adicionales en SPEC-004: BR-300 remite a SPEC-005 BR-406 y BR-414; AC-300 h) pasa a: \"ningún menú muestra mover reservas; el menú del operario no muestra historial de clientes; el administrador ll
+[... recortado ...]
+```
+
+## USO-023 | 2026-11-25 17:57 | user-story-reviewer
+
+- Tarea: Verificación B1 e I1-I4
+- Sesión: 0f85cb2a-8c33-4caf-8fa4-b1faf709b556
+
+Prompt suministrado:
+
+```text
+Verificación CORTA y focalizada de dos SPEC Candidatas de ReservaLavadero. Revisa SOLO si quedaron resueltos el hallazgo bloqueante B1 y los importantes I1 a I4 del informe anterior docs/specs/revisiones/SPEC-005_v1.3_SPEC-004_v1.2_revision.md (léelo para saber qué eran).
+
+Archivos nuevos:
+- docs/specs/borradores/SPEC-005/SPEC-005_v1.4.md (DEC-427 cierra OPEN-Q-414 con finalidad operativa; DEC-428 rechazo con mensaje BR-002 para usuarios sin reservas en el lavadero, ejemplo g en AC-429; DEC-429 divide HU-405 en HU-405 lista y HU-406 historial; DEC-430/431)
+- docs/specs/borradores/SPEC-004/SPEC-004_v1.3.md (DEC-315; BR-300 remite a SPEC-005 BR-406 y BR-414; AC-300 h nuevo; secciones 12 y 14 con SPEC-005)
+
+Para cada uno (B1, I1, I2, I3, I4) di: resuelto / parcialmente / no, con evidencia breve (ID y sección). Señala solo problemas NUEVOS que introduzcan estas correcciones si son bloqueantes o importantes (no repases menores). Considera en particular este caso que dejó el autor: un cliente con solo reservas Canceladas en el lavadero (Gloria) no aparece en la lista, pero si se pide directo al backend recibe su historial (no aplica DEC-428): ¿es coherente con DEC-424, DEC-428, BR-406, BR-414 y SPEC-001 BR-002/BR-003?
+
+No modifiques las SPEC. Lee solo lo necesario (puedes consultar SPEC-001 aprobada para BR-002/BR-003/DEC-020). Guarda el informe en docs/specs/revisiones/ con la convención existente (p. ej. SPEC-005_v1.4_SPEC-004_v1.3_revision.md). Devuelve la ruta, el veredicto (li
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a6fe9837cb06b1948", "description": "Verificación B1 e I1-I4", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verificación CORTA y focalizada de dos SPEC Candidatas de ReservaLavadero. Revisa SOLO si quedaron resueltos el hallazgo bloqueante B1 y los importantes I1 a I4 del informe anterior docs/specs/revisiones/SPEC-005_v1.3_SPEC-004_v1.2_revision.md (léelo para saber qué eran).\n\nArchivos nuevos:\n- docs/specs/borradores/SPEC-005/SPEC-005_v1.4.md (DEC-427 cierra OPEN-Q-414 con finalidad operativa; DEC-428 rechazo con mensaje BR-002 para usuarios sin reservas en el lavadero, ejemplo g en AC-429; DEC-429 divide HU-405 en HU-405 lista y HU-406 historial; DEC-430/431)\n- docs/specs/borradores/SPEC-004/SPEC-004_v1.3.md (DEC-315; BR-300 remite a SPEC-005 BR-406 y BR-414; AC-300 h nuevo; secciones 12 y 14 con SPEC-005)\n\nPara cada uno (B1, I1, I2, I3, I4) di: resuelto / parcialmente / no, con evidencia breve (ID y sección). Señala solo problemas NUEVOS que introduzcan estas correcciones si son bloqueantes o importantes (no repases menores). Considera en particular este caso que dejó el autor: un cliente con solo reservas Canceladas en el lavadero (Gloria) no aparece en la lista, pero si se pide directo al backend recibe su historial (no aplica DEC-428): ¿es coherente con DEC-424, DEC-428, BR-406, BR-414 y SPEC-001 BR-002/BR-003?\n\nNo modifiques las SPEC. Lee solo lo necesario (puedes consultar SPEC-001 aprobada para BR-
+[... recortado ...]
+```

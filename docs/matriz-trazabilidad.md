@@ -28,17 +28,19 @@ La actualiza el agente `revisor-trazabilidad` al cerrar cada HU.
 | HU-204 | RF-206 | BR-208, BR-209 | pendiente | pendiente | AC-214, AC-216, AC-222, AC-223 | pendiente | Especificada (SPEC-003 v1.2 aprobada) |
 | HU-205 | RF-208, RF-211 | BR-213 | pendiente | pendiente | AC-225, AC-226 | pendiente | Especificada (SPEC-003 v1.2 aprobada) |
 | HU-206 | RF-209 | BR-206 | pendiente | pendiente | AC-227, AC-228, AC-231, AC-233, AC-234 | pendiente | Especificada (SPEC-003 v1.2 aprobada) |
-| HU-300 | RF-300, RF-302, RF-308, RF-310 | BR-300, BR-301, BR-304, BR-313 | pendiente | pendiente | AC-300 a AC-305, AC-313, AC-325 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-301 | RF-301, RF-302, RF-310 | BR-301, BR-302, BR-303, BR-313, BR-314 | pendiente | pendiente | AC-303, AC-305 a AC-312, AC-327 a AC-331 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-302 | RF-303 | BR-304, BR-305 | pendiente | pendiente | AC-300, AC-305, AC-313 a AC-315, AC-325 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-303 | RF-304, RF-309 | BR-309 | pendiente | pendiente | AC-300, AC-316 (SPEC-001 AC-027 a) | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-304 | RF-306 | BR-306, BR-307, BR-308, BR-311 | pendiente | pendiente | AC-318 a AC-322 (AC-322 = SPEC-001 AC-027 b), AC-326 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-305 | RF-305 | BR-310 | pendiente | pendiente | AC-300 (i), AC-317, AC-322 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-306 | RF-307 | BR-312 | pendiente | pendiente | AC-321, AC-323, AC-324 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
-| HU-400 | RF-400, RF-401 | BR-400, BR-401, BR-403, BR-404, BR-405, BR-413 | pendiente | pendiente | AC-401 a AC-404, AC-408, AC-423 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
-| HU-401 | RF-402 | BR-402 | pendiente | pendiente | AC-405 a AC-407, AC-409 a AC-411 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
-| HU-402 | RF-403, RF-407, RF-408 | BR-406, BR-407, BR-408, BR-412 | pendiente | pendiente | AC-400, AC-412 a AC-414, AC-421, AC-422, AC-424, AC-425 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
-| HU-403 | RF-404, RF-405, RF-407, RF-408 | BR-406, BR-407, BR-409, BR-410, BR-412 | pendiente | pendiente | AC-400, AC-414, AC-415, AC-416, AC-422, AC-425 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
-| HU-404 | RF-406, RF-407, RF-408 | BR-406, BR-407, BR-411, BR-412 | pendiente | pendiente | AC-400, AC-414, AC-417 a AC-420, AC-422, AC-424, AC-425 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
+| HU-300 | RF-300, RF-302, RF-308, RF-310 | BR-300, BR-301, BR-304, BR-313 | pendiente | pendiente | AC-300 a AC-305, AC-313, AC-325 | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-301 | RF-301, RF-302, RF-310 | BR-301, BR-302, BR-303, BR-313, BR-314 | pendiente | pendiente | AC-303, AC-305 a AC-312, AC-327 a AC-331 | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-302 | RF-303 | BR-304, BR-305 | pendiente | pendiente | AC-300, AC-305, AC-313 a AC-315, AC-325 | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-303 | RF-304, RF-309 | BR-309 | pendiente | pendiente | AC-300, AC-316 (SPEC-001 AC-027 a) | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-304 | RF-306 | BR-306, BR-307, BR-308, BR-311 | pendiente | pendiente | AC-318 a AC-322 (AC-322 = SPEC-001 AC-027 b), AC-326 | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-305 | RF-305 | BR-310 | pendiente | pendiente | AC-300 (i), AC-317, AC-322 | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-306 | RF-307 | BR-312 | pendiente | pendiente | AC-321, AC-323, AC-324 | pendiente | Especificada (SPEC-004 v1.3 aprobada) |
+| HU-400 | RF-400, RF-401 | BR-400, BR-401, BR-403, BR-404, BR-405, BR-413 | pendiente | pendiente | AC-401 a AC-404, AC-408, AC-423 | pendiente | Especificada (SPEC-005 v1.4 aprobada) |
+| HU-401 | RF-402 | BR-402 | pendiente | pendiente | AC-405 a AC-407, AC-409 a AC-411 | pendiente | Especificada (SPEC-005 v1.4 aprobada) |
+| HU-402 | RF-403, RF-407, RF-408 | BR-406, BR-407, BR-408, BR-412 | pendiente | pendiente | AC-400, AC-412 a AC-414, AC-421, AC-422, AC-424, AC-425 | pendiente | Especificada (SPEC-005 v1.4 aprobada) |
+| HU-403 | RF-404, RF-405, RF-407, RF-408 | BR-406, BR-407, BR-409, BR-410, BR-412 | pendiente | pendiente | AC-400, AC-414, AC-415, AC-416, AC-422, AC-425 | pendiente | Especificada (SPEC-005 v1.4 aprobada) |
+| HU-404 | RF-406, RF-407, RF-408 | BR-406, BR-407, BR-411, BR-412 | pendiente | pendiente | AC-400, AC-414, AC-417 a AC-420, AC-422, AC-424, AC-425 | pendiente | Especificada (SPEC-005 v1.4 aprobada) |
+| HU-405 | RF-407, RF-408, RF-409 | BR-405, BR-406, BR-407, BR-412, BR-414 | pendiente | pendiente | AC-400 f, AC-422, AC-424 d, AC-425, AC-426, AC-427, AC-429 a a e | pendiente | Especificada (SPEC-005 v1.4 aprobada) |
+| HU-406 | RF-408, RF-410 | BR-405, BR-406, BR-412, BR-414 (Historial; SPEC-004 BR-312) | pendiente | pendiente | AC-422, AC-425, AC-428, AC-429 a a g (SPEC-004 AC-300 g) | pendiente (incluir prueba adicional del caso Gloria: historial por solicitud directa de un cliente con solo reservas Canceladas) | Especificada (SPEC-005 v1.4 aprobada) |
 
 Elementos de SPEC-002 v1.1 sin HU asignada en su sección 16; se rastrean como transversales para no reabrir la SPEC aprobada.
