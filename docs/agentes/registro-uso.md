@@ -341,3 +341,57 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "a7ca34c3461473ddd", "description": "Generar SPEC-003 v1.2", "resolvedModel": "claude-sonnet-5-5", "prompt": "Genera la v1.2 de SPEC-003 (Disponibilidad y reservas) para ReservaLavadero a partir de docs/specs/borradores/SPEC-003/SPEC-003_v1.1.md. Responde en español de Colombia. Guárdala como SPEC-003_v1.2.md en la misma carpeta, estado Candidata, y actualiza docs/specs/registro.md. NO la apruebes ni la muevas a aprobadas/. No toques SPEC-001 ni SPEC-002.\n\nCambios SOLO estos (el estudiante los aceptó):\n- OPEN-Q-214 aceptada: orden de validaciones al confirmar (BR-209): permisos; oferta, franja, horario, anticipación y horizonte; solicitud repetida; máximo de reservas activas; capacidad. Ciérrala y regístrala como DEC (siguiente número libre, DEC-217).\n- OPEN-Q-215 aceptada (las tres precisiones): a) \"mensaje claro\" = el motivo del rechazo y, si es por cupo, las horas libres actualizadas o la invitación a otra fecha; b) \"de inmediato\" = en la misma respuesta de la confirmación; c) el \"mismo día\" del reacomodo es el día de la reserva que se acomoda. Ciérrala y regístrala como DEC (DEC-218); aplica las precisiones donde corresponda en BR/AC/CL sin cambiar el sentido.\n- Quita de la SPEC cualquier marca de \"inferido/pendiente\" asociada a 214 y 215, y las preguntas abiertas correspondientes (que no quede ninguna OPEN-Q abierta si no hay más).\n- El estudiante decidió NO cambiar el formato de los ejemplos en los A
 [... recortado ...]
 ```
+
+## USO-014 | 2026-11-25 15:18 | specification-agent
+
+- Tarea: Proponer decisiones SPEC-004
+- Sesión: 8dbc9aef-24c1-4ba5-82cc-d9026f7bf486
+
+Prompt suministrado:
+
+```text
+Petición del estudiante (Juan Manuel Carmona, proyecto ReservaLavadero):
+
+SPEC-004 Gestión y atención de reservas (IDs desde 300). Alcance: 1) el cliente modifica y cancela su reserva respetando el plazo de 2 h de SPEC-002; 2) estados de la reserva y quién los cambia, incluida la reserva en curso que dejó pendiente SPEC-003; 3) agenda del operario (BR-015 de SPEC-002 y lo que ve el operario según SPEC-001); 4) historial de reservas. Incluye una HU de operario que complete la parte de BR-015 pendiente de SPEC-001/HU-006 (verifica AC-027 (a) y (b): el operario ve nombre, vehículo, servicio y hora, sin teléfono ni datos de otros lavaderos, y se conserva lo que registró un operario desvinculado). Respeta la regla 12 (máximo 8 HU, 15 BR, 30 AC) y las decisiones de SPEC-001 v1.4, SPEC-002 v1.1 y SPEC-003 v1.2. Usa el mismo flujo que SPEC-003: primero propón las decisiones y hazme todas las preguntas en un solo bloque. No escribas la v1.0 hasta que yo responda.
+
+Instrucciones:
+- Lee RESERVALAVADERO_CONTEXTO.md, docs/specs/registro.md y las SPEC relevantes (SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2; localízalas en docs/specs/aprobadas/ o borradores/ según corresponda) y la matriz de trazabilidad solo si hace falta para BR-015/AC-027. Revisa cómo se manejó el flujo de SPEC-003 (propuesta de decisiones + preguntas en un bloque) para replicarlo.
+- En esta fase NO escribas la SPEC v1.0. Puedes, si así se hizo en SPEC-003, dejar un archivo de propuesta/preguntas en docs/specs/borradores
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a97d0ed532e8cdc9e", "description": "Proponer decisiones SPEC-004", "resolvedModel": "claude-sonnet-5-5", "prompt": "Petición del estudiante (Juan Manuel Carmona, proyecto ReservaLavadero):\n\nSPEC-004 Gestión y atención de reservas (IDs desde 300). Alcance: 1) el cliente modifica y cancela su reserva respetando el plazo de 2 h de SPEC-002; 2) estados de la reserva y quién los cambia, incluida la reserva en curso que dejó pendiente SPEC-003; 3) agenda del operario (BR-015 de SPEC-002 y lo que ve el operario según SPEC-001); 4) historial de reservas. Incluye una HU de operario que complete la parte de BR-015 pendiente de SPEC-001/HU-006 (verifica AC-027 (a) y (b): el operario ve nombre, vehículo, servicio y hora, sin teléfono ni datos de otros lavaderos, y se conserva lo que registró un operario desvinculado). Respeta la regla 12 (máximo 8 HU, 15 BR, 30 AC) y las decisiones de SPEC-001 v1.4, SPEC-002 v1.1 y SPEC-003 v1.2. Usa el mismo flujo que SPEC-003: primero propón las decisiones y hazme todas las preguntas en un solo bloque. No escribas la v1.0 hasta que yo responda.\n\nInstrucciones:\n- Lee RESERVALAVADERO_CONTEXTO.md, docs/specs/registro.md y las SPEC relevantes (SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2; localízalas en docs/specs/aprobadas/ o borradores/ según corresponda) y la matriz de trazabilidad solo si hace falta para BR-015/AC-027. Revisa cómo se manejó el flujo de SPEC-003 (propuesta de decisiones + pre
+[... recortado ...]
+```
+
+## USO-015 | 2026-11-25 15:32 | user-story-reviewer
+
+- Tarea: Revisar SPEC-004 v1.0
+- Sesión: 8dbc9aef-24c1-4ba5-82cc-d9026f7bf486
+
+Prompt suministrado:
+
+```text
+Revisa la SPEC-004 v1.0 Candidata de ReservaLavadero: C:\Proyectos\reservalavadero\docs\specs\borradores\SPEC-004\SPEC-004_v1.0.md
+
+Guarda tu informe en C:\Proyectos\reservalavadero\docs\specs\revisiones\SPEC-004_v1.0_revision.md (crea la carpeta si no existe; si existe, mira el formato de otros informes allí y síguelo). No modifiques la SPEC.
+
+Revisa con tu método habitual (INVEST, Dado/Cuando/Entonces, cobertura de la regla crítica de no superposición/sobrecupo, regla 12: máx. 8 HU, 15 BR, 30 AC con los de concurrencia del contexto 3.6 como excepción). Puntos a verificar en particular:
+- El conteo: 7 HU, 15 BR, 27 AC dentro del límite (AC-300 a AC-326) y 4 de concurrencia (AC-327 a AC-330) como excepción. ¿Es válido contar AC-325/AC-326 dentro y AC-327..330 como excepción?
+- Que AC-316 cubra AC-027 (a) y AC-322 cubra AC-027 (b) de SPEC-001 (léelos en docs/specs/aprobadas/SPEC-001_v1.4.md, solo la parte necesaria).
+- Coherencia con SPEC-002 v1.1 (plazo, DEC-105/RF-111 cubierto solo con cancelación) y SPEC-003 v1.2 (BR-203, BR-209, DEC-213: "en curso" como condición de tiempo).
+- Las derivaciones anotadas en "No invención" y la OPEN-Q-310 residual (En atención con fin pasado en el historial).
+- Rechazos por rol y separación por lavadero.
+
+Lee solo los archivos necesarios. Devuelve: ruta del informe, veredicto (lista para aprobar / requiere cambios) y los hallazgos numerados por severidad, cada uno con la corrección sugerida. En español de Colombia.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "aae8e978255a53168", "description": "Revisar SPEC-004 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la SPEC-004 v1.0 Candidata de ReservaLavadero: C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-004\\SPEC-004_v1.0.md\n\nGuarda tu informe en C:\\Proyectos\\reservalavadero\\docs\\specs\\revisiones\\SPEC-004_v1.0_revision.md (crea la carpeta si no existe; si existe, mira el formato de otros informes allí y síguelo). No modifiques la SPEC.\n\nRevisa con tu método habitual (INVEST, Dado/Cuando/Entonces, cobertura de la regla crítica de no superposición/sobrecupo, regla 12: máx. 8 HU, 15 BR, 30 AC con los de concurrencia del contexto 3.6 como excepción). Puntos a verificar en particular:\n- El conteo: 7 HU, 15 BR, 27 AC dentro del límite (AC-300 a AC-326) y 4 de concurrencia (AC-327 a AC-330) como excepción. ¿Es válido contar AC-325/AC-326 dentro y AC-327..330 como excepción?\n- Que AC-316 cubra AC-027 (a) y AC-322 cubra AC-027 (b) de SPEC-001 (léelos en docs/specs/aprobadas/SPEC-001_v1.4.md, solo la parte necesaria).\n- Coherencia con SPEC-002 v1.1 (plazo, DEC-105/RF-111 cubierto solo con cancelación) y SPEC-003 v1.2 (BR-203, BR-209, DEC-213: \"en curso\" como condición de tiempo).\n- Las derivaciones anotadas en \"No invención\" y la OPEN-Q-310 residual (En atención con fin pasado en el historial).\n- Rechazos por rol y separación por lavadero.\n\nLee solo los archivos necesarios. Devuelve: ru
+[... recortado ...]
+```
