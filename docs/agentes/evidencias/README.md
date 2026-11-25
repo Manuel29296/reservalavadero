@@ -9,3 +9,4 @@
 | [EV-005](EV-005.md) | 2026-11-20 | specification-agent y user-story-reviewer | Especificación funcional | Generación y revisión de la SPEC-002 (configuración del lavadero) |
 | [EV-006](EV-006.md) | 2026-11-20 | Ninguno (revisión del estudiante con IA externa) | Especificación funcional | Revisión humana cruzada de la SPEC-001 v1.4 y la SPEC-002 v1.1 |
 | [EV-007](EV-007.md) | 2026-11-20 | specification-agent y user-story-reviewer | Especificación funcional | Generación, revisión y aprobación de la SPEC-003 (disponibilidad y reservas) |
+| [EV-008](EV-008.md) | 2026-11-25 | specification-agent y user-story-reviewer | Especificación funcional | Generación, revisión (3 críticos y 14 menores), corrección y aprobación de la SPEC-004 (gestión y atención de reservas) |
