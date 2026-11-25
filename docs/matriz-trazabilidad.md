@@ -35,5 +35,10 @@ La actualiza el agente `revisor-trazabilidad` al cerrar cada HU.
 | HU-304 | RF-306 | BR-306, BR-307, BR-308, BR-311 | pendiente | pendiente | AC-318 a AC-322 (AC-322 = SPEC-001 AC-027 b), AC-326 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
 | HU-305 | RF-305 | BR-310 | pendiente | pendiente | AC-300 (i), AC-317, AC-322 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
 | HU-306 | RF-307 | BR-312 | pendiente | pendiente | AC-321, AC-323, AC-324 | pendiente | Especificada (SPEC-004 v1.1 aprobada) |
+| HU-400 | RF-400, RF-401 | BR-400, BR-401, BR-403, BR-404, BR-405, BR-413 | pendiente | pendiente | AC-401 a AC-404, AC-408, AC-423 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
+| HU-401 | RF-402 | BR-402 | pendiente | pendiente | AC-405 a AC-407, AC-409 a AC-411 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
+| HU-402 | RF-403, RF-407, RF-408 | BR-406, BR-407, BR-408, BR-412 | pendiente | pendiente | AC-400, AC-412 a AC-414, AC-421, AC-422, AC-424, AC-425 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
+| HU-403 | RF-404, RF-405, RF-407, RF-408 | BR-406, BR-407, BR-409, BR-410, BR-412 | pendiente | pendiente | AC-400, AC-414, AC-415, AC-416, AC-422, AC-425 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
+| HU-404 | RF-406, RF-407, RF-408 | BR-406, BR-407, BR-411, BR-412 | pendiente | pendiente | AC-400, AC-414, AC-417 a AC-420, AC-422, AC-424, AC-425 | pendiente | Especificada (SPEC-005 v1.2 aprobada) |
 
 Elementos de SPEC-002 v1.1 sin HU asignada en su sección 16; se rastrean como transversales para no reabrir la SPEC aprobada.

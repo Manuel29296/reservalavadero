@@ -395,3 +395,100 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "aae8e978255a53168", "description": "Revisar SPEC-004 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la SPEC-004 v1.0 Candidata de ReservaLavadero: C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-004\\SPEC-004_v1.0.md\n\nGuarda tu informe en C:\\Proyectos\\reservalavadero\\docs\\specs\\revisiones\\SPEC-004_v1.0_revision.md (crea la carpeta si no existe; si existe, mira el formato de otros informes allí y síguelo). No modifiques la SPEC.\n\nRevisa con tu método habitual (INVEST, Dado/Cuando/Entonces, cobertura de la regla crítica de no superposición/sobrecupo, regla 12: máx. 8 HU, 15 BR, 30 AC con los de concurrencia del contexto 3.6 como excepción). Puntos a verificar en particular:\n- El conteo: 7 HU, 15 BR, 27 AC dentro del límite (AC-300 a AC-326) y 4 de concurrencia (AC-327 a AC-330) como excepción. ¿Es válido contar AC-325/AC-326 dentro y AC-327..330 como excepción?\n- Que AC-316 cubra AC-027 (a) y AC-322 cubra AC-027 (b) de SPEC-001 (léelos en docs/specs/aprobadas/SPEC-001_v1.4.md, solo la parte necesaria).\n- Coherencia con SPEC-002 v1.1 (plazo, DEC-105/RF-111 cubierto solo con cancelación) y SPEC-003 v1.2 (BR-203, BR-209, DEC-213: \"en curso\" como condición de tiempo).\n- Las derivaciones anotadas en \"No invención\" y la OPEN-Q-310 residual (En atención con fin pasado en el historial).\n- Rechazos por rol y separación por lavadero.\n\nLee solo los archivos necesarios. Devuelve: ru
 [... recortado ...]
 ```
+
+## USO-016 | 2026-11-25 16:24 | specification-agent
+
+- Tarea: SPEC-005 notificaciones y reportes
+- Sesión: 9d27d0cc-6cad-4329-aeff-344dc5887c87
+
+Prompt suministrado:
+
+```text
+Petición del estudiante (Juan Manuel Carmona), textual:
+
+SPEC-005 Notificaciones y reportes (IDs desde 400). Esta SPEC reemplaza a SPEC-005 y SPEC-006; anota en docs/specs/registro.md que SPEC-006 se fusionó aquí. Debe ser corta: máximo 5 HU. Decisiones ya tomadas por el estudiante (regístralas como DEC-4xx):
+1. Un solo recordatorio al cliente por Telegram, 3 h antes del inicio (para que aún pueda cancelar antes del plazo de 2 h). Si la reserva se crea con menos de 3 h de anticipación, no hay recordatorio. Si la reserva se cancela o modifica, el recordatorio se anula o se reprograma. Si no se entrega, no se reintenta.
+2. No hay avisos nuevos al lavadero; el aviso al cliente cuando el administrador cancela ya está en SPEC-004.
+3. Reportes solo para el administrador, como comandos de texto en Telegram, para un rango de fechas (por defecto el mes actual): a) cantidad de reservas por estado; b) ingresos = suma del precio de las Finalizadas; c) servicios más pedidos; d) ocupación por día = horas reservadas / horas disponibles de puestos Activos.
+4. Sin exportar a archivos ni gráficas; el operario y el cliente no ven reportes.
+
+Instrucciones:
+- Lee RESERVALAVADERO_CONTEXTO.md, docs/specs/registro.md y las SPEC aprobadas SPEC-001 a SPEC-004 (en docs/specs/aprobadas/) solo en lo necesario para detectar contradicciones (plazo de cancelación de 2 h, estados de reserva, precios, puestos Activos, horario de atención, roles, aviso de cancelación por el administrador en SPEC-004).
+- Si enc
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a7126fffc6ffb4b24", "description": "SPEC-005 notificaciones y reportes", "resolvedModel": "claude-sonnet-5-5", "prompt": "Petición del estudiante (Juan Manuel Carmona), textual:\n\nSPEC-005 Notificaciones y reportes (IDs desde 400). Esta SPEC reemplaza a SPEC-005 y SPEC-006; anota en docs/specs/registro.md que SPEC-006 se fusionó aquí. Debe ser corta: máximo 5 HU. Decisiones ya tomadas por el estudiante (regístralas como DEC-4xx):\n1. Un solo recordatorio al cliente por Telegram, 3 h antes del inicio (para que aún pueda cancelar antes del plazo de 2 h). Si la reserva se crea con menos de 3 h de anticipación, no hay recordatorio. Si la reserva se cancela o modifica, el recordatorio se anula o se reprograma. Si no se entrega, no se reintenta.\n2. No hay avisos nuevos al lavadero; el aviso al cliente cuando el administrador cancela ya está en SPEC-004.\n3. Reportes solo para el administrador, como comandos de texto en Telegram, para un rango de fechas (por defecto el mes actual): a) cantidad de reservas por estado; b) ingresos = suma del precio de las Finalizadas; c) servicios más pedidos; d) ocupación por día = horas reservadas / horas disponibles de puestos Activos.\n4. Sin exportar a archivos ni gráficas; el operario y el cliente no ven reportes.\n\nInstrucciones:\n- Lee RESERVALAVADERO_CONTEXTO.md, docs/specs/registro.md y las SPEC aprobadas SPEC-001 a SPEC-004 (en docs/specs/aprobadas/) solo en lo necesario para dete
+[... recortado ...]
+```
+
+## USO-017 | 2026-11-25 16:36 | user-story-reviewer
+
+- Tarea: Revisar SPEC-005 v1.0
+- Sesión: 9d27d0cc-6cad-4329-aeff-344dc5887c87
+
+Prompt suministrado:
+
+```text
+Revisa la SPEC-005 v1.0 Candidata en C:\Proyectos\reservalavadero\docs\specs\borradores\SPEC-005\SPEC-005_v1.0.md (Notificaciones y reportes; fusiona la antigua SPEC-006).
+
+Revisa las HU, reglas (BR) y criterios de aceptación (AC): INVEST, Dado/Cuando/Entonces, cobertura de las reglas críticas (un solo recordatorio por reserva a la hora M = inicio − (plazo vigente + 1 h), anulación/reprogramación al cancelar/modificar, sin reintento; reportes solo para administrador de su propio lavadero). Verifica coherencia con SPEC-001 a SPEC-004 aprobadas (docs/specs/aprobadas/), leyendo solo lo necesario. Señala también si las decisiones DEC-401 a DEC-404 y DEC-414 (tomadas por el agente con la regla "opción más simple", pendientes de confirmación del estudiante) tienen problemas.
+
+No modifiques la SPEC. Guarda el informe en C:\Proyectos\reservalavadero\docs\specs\revisiones\SPEC-005_v1.0_revision.md. Devuélveme un resumen corto en español de Colombia: veredicto, hallazgos clasificados por severidad (bloqueante / importante / menor) con su ID afectado y la corrección sugerida.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "af395da882e46f139", "description": "Revisar SPEC-005 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la SPEC-005 v1.0 Candidata en C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-005\\SPEC-005_v1.0.md (Notificaciones y reportes; fusiona la antigua SPEC-006).\n\nRevisa las HU, reglas (BR) y criterios de aceptación (AC): INVEST, Dado/Cuando/Entonces, cobertura de las reglas críticas (un solo recordatorio por reserva a la hora M = inicio − (plazo vigente + 1 h), anulación/reprogramación al cancelar/modificar, sin reintento; reportes solo para administrador de su propio lavadero). Verifica coherencia con SPEC-001 a SPEC-004 aprobadas (docs/specs/aprobadas/), leyendo solo lo necesario. Señala también si las decisiones DEC-401 a DEC-404 y DEC-414 (tomadas por el agente con la regla \"opción más simple\", pendientes de confirmación del estudiante) tienen problemas.\n\nNo modifiques la SPEC. Guarda el informe en C:\\Proyectos\\reservalavadero\\docs\\specs\\revisiones\\SPEC-005_v1.0_revision.md. Devuélveme un resumen corto en español de Colombia: veredicto, hallazgos clasificados por severidad (bloqueante / importante / menor) con su ID afectado y la corrección sugerida.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\cfd81fba-8b32-4c12-a769-faa9d72396e4\\tasks\\af395da882e46f139.output", "canReadOutputFile": true, "canContinueAgent": true}
+```
+
+## USO-018 | 2026-11-25 16:45 | user-story-reviewer
+
+- Tarea: Verificación corta SPEC-005 v1.1
+- Sesión: 9d27d0cc-6cad-4329-aeff-344dc5887c87
+
+Prompt suministrado:
+
+```text
+Verificación CORTA (no una revisión completa) de la SPEC-005 v1.1 Candidata: C:\Proyectos\reservalavadero\docs\specs\borradores\SPEC-005\SPEC-005_v1.1.md. La revisión anterior de la v1.0 está en C:\Proyectos\reservalavadero\docs\specs\revisiones\SPEC-005_v1.0_revision.md.
+
+Verifica solo:
+1. Que el hallazgo bloqueante B1 quedó resuelto: BR-402, RF-402, la sección de estados del recordatorio, DEC-400 y DEC-403 dicen lo mismo, incluidos los casos Enviado, No entregado, Descartado y "sin recordatorio" al modificar (AC-406 c, AC-407 b).
+2. Que estas decisiones del estudiante están bien reflejadas, son coherentes entre sí y tienen AC verificable: DEC-403 (al modificar se anula el pendiente y se programa uno nuevo; nunca más de uno pendiente), DEC-415 (comparación al minuto, ejemplo 7:00:40 en AC-402), DEC-416 (tolerancia: nunca antes de M, a más tardar 1 min después), DEC-417 (recordatorio atrasado: se envía solo si no pasó la hora límite; si no, Descartado), DEC-418 (limitación de subir el plazo ligada a HU-400), DEC-419 (rango máximo 31 días, AC-424), DEC-420 (reportes solo con lavadero Activo, AC-425), y la confirmación de DEC-401, DEC-402, DEC-404 y DEC-414.
+3. Señala en una línea si DEC-421 (tomada por el agente, pendiente de confirmación del estudiante) tiene algún problema.
+
+No revises de nuevo los menores ni hagas una revisión INVEST completa. No modifiques la SPEC. Guarda un informe breve en C:\Proyectos\reservalavadero\docs\specs\revisiones\SPEC-005_v1.1_revision.md. Devu
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a333e92fc7caccbe7", "description": "Verificación corta SPEC-005 v1.1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verificación CORTA (no una revisión completa) de la SPEC-005 v1.1 Candidata: C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-005\\SPEC-005_v1.1.md. La revisión anterior de la v1.0 está en C:\\Proyectos\\reservalavadero\\docs\\specs\\revisiones\\SPEC-005_v1.0_revision.md.\n\nVerifica solo:\n1. Que el hallazgo bloqueante B1 quedó resuelto: BR-402, RF-402, la sección de estados del recordatorio, DEC-400 y DEC-403 dicen lo mismo, incluidos los casos Enviado, No entregado, Descartado y \"sin recordatorio\" al modificar (AC-406 c, AC-407 b).\n2. Que estas decisiones del estudiante están bien reflejadas, son coherentes entre sí y tienen AC verificable: DEC-403 (al modificar se anula el pendiente y se programa uno nuevo; nunca más de uno pendiente), DEC-415 (comparación al minuto, ejemplo 7:00:40 en AC-402), DEC-416 (tolerancia: nunca antes de M, a más tardar 1 min después), DEC-417 (recordatorio atrasado: se envía solo si no pasó la hora límite; si no, Descartado), DEC-418 (limitación de subir el plazo ligada a HU-400), DEC-419 (rango máximo 31 días, AC-424), DEC-420 (reportes solo con lavadero Activo, AC-425), y la confirmación de DEC-401, DEC-402, DEC-404 y DEC-414.\n3. Señala en una línea si DEC-421 (tomada por el agente, pendiente de confirmación del estudiante) tiene algún problema.\n\nNo 
+[... recortado ...]
+```
+
+## USO-019 | 2026-11-25 16:51 | revisor-trazabilidad
+
+- Tarea: Matriz: filas HU-400 a HU-404
+- Sesión: 9d27d0cc-6cad-4329-aeff-344dc5887c87
+
+Prompt suministrado:
+
+```text
+El estudiante aprobó hoy (2026-11-25) la SPEC-005 v1.2 "Notificaciones y reportes" (fusiona la antigua SPEC-006). El archivo fuente está en C:\Proyectos\reservalavadero\docs\specs\borradores\SPEC-005\SPEC-005_v1.2.md (en paralelo otro agente lo está copiando a docs/specs/aprobadas/; usa la ruta en aprobadas si ya existe, con la misma convención que SPEC-001 a SPEC-004).
+
+Tarea: agrega a C:\Proyectos\reservalavadero\docs\matriz-trazabilidad.md las filas de HU-400 a HU-404, con sus RF/BR/AC según la SPEC, siguiendo exactamente el formato y las columnas que ya usa la matriz (incluida la columna de diseño y la sección de transversales si aplica a los RNF/BR de SPEC-005). Código y pruebas: aún no existen, márcalos como pendientes con la convención que ya use la matriz. Si la matriz tiene una nota de SPEC-006, anota que se fusionó en SPEC-005.
+
+No toques la SPEC ni docs/specs/registro.md. No hagas commits. Devuélveme en español de Colombia un resumen corto de lo que agregaste.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a03564ae22dc536c6", "description": "Matriz: filas HU-400 a HU-404", "resolvedModel": "claude-sonnet-5-5", "prompt": "El estudiante aprobó hoy (2026-11-25) la SPEC-005 v1.2 \"Notificaciones y reportes\" (fusiona la antigua SPEC-006). El archivo fuente está en C:\\Proyectos\\reservalavadero\\docs\\specs\\borradores\\SPEC-005\\SPEC-005_v1.2.md (en paralelo otro agente lo está copiando a docs/specs/aprobadas/; usa la ruta en aprobadas si ya existe, con la misma convención que SPEC-001 a SPEC-004).\n\nTarea: agrega a C:\\Proyectos\\reservalavadero\\docs\\matriz-trazabilidad.md las filas de HU-400 a HU-404, con sus RF/BR/AC según la SPEC, siguiendo exactamente el formato y las columnas que ya usa la matriz (incluida la columna de diseño y la sección de transversales si aplica a los RNF/BR de SPEC-005). Código y pruebas: aún no existen, márcalos como pendientes con la convención que ya use la matriz. Si la matriz tiene una nota de SPEC-006, anota que se fusionó en SPEC-005.\n\nNo toques la SPEC ni docs/specs/registro.md. No hagas commits. Devuélveme en español de Colombia un resumen corto de lo que agregaste.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\cfd81fba-8b32-4c12-a769-faa9d72396e4\\tasks\\a03564ae22dc536c6.output", "canReadOutputFile": true, "canContinueAgent": true}
+```
