@@ -10,7 +10,13 @@ from datetime import datetime
 import pytest
 from sqlalchemy import func, select
 
-from app.persistencia.modelos import RegistroAuditoria, Usuario, Vinculacion
+from app.persistencia.modelos import (
+    AsociacionCliente,
+    Lavadero,
+    RegistroAuditoria,
+    Usuario,
+    Vinculacion,
+)
 from app.reloj import ZONA_BOGOTA
 from tests.fabricas import crear_codigo_usado, crear_lavadero, crear_usuario, crear_vinculacion
 
@@ -282,37 +288,62 @@ def test_ac_031_b_persona_sin_registrar_recibe_aviso_requerido_sin_guardar_nada(
     assert _contar(sesion, RegistroAuditoria) == auditoria_antes  # QA: no guarda ningún dato
 
 
-# DEC-504: cada caso se activa con la HU que crea su endpoint (skip con motivo propio).
+# DEC-504: cada caso de AC-031 b se activa con la HU que crea su endpoint.
+def test_ac_031_b_persona_sin_registrar_no_registra_lavadero_y_no_se_guarda_nada(cliente, sesion):
+    """Activado en HU-003: POST /v1/lavaderos responde aviso_requerido y no crea nada."""
+    telegram_id = 700000023
+    lavaderos_antes = _contar(sesion, Lavadero)
+    vinculaciones_antes = _contar(sesion, Vinculacion)
+    auditoria_antes = _contar(sesion, RegistroAuditoria)
+
+    respuesta = cliente.post(
+        "/v1/lavaderos",
+        headers=_tg(telegram_id),
+        json={
+            "nombre": "Lavadero El Sol",
+            "direccion": "Calle 10 # 5-20",
+            "ciudad": "Manizales",
+            "telefono": "3001234567",
+        },
+    )
+
+    assert respuesta.status_code == 403
+    assert respuesta.json()["codigo"] == "aviso_requerido"
+    assert _usuarios_de(sesion, telegram_id) == 0
+    assert _contar(sesion, Lavadero) == lavaderos_antes
+    assert _contar(sesion, Vinculacion) == vinculaciones_antes
+    assert _contar(sesion, RegistroAuditoria) == auditoria_antes
+
+
+def test_ac_031_b_persona_sin_registrar_con_enlace_de_lavadero_activo_no_queda_asociada(
+    cliente, sesion, reloj
+):
+    """Activado en HU-002: POST /v1/asociaciones con el código del lavadero A Activo."""
+    telegram_id = 700000024
+    lavadero_a = crear_lavadero(sesion, reloj.ahora(), nombre="Lavadero El Sol", estado="Activo")
+    asociaciones_antes = _contar(sesion, AsociacionCliente)
+
+    respuesta = cliente.post(
+        "/v1/asociaciones",
+        headers=_tg(telegram_id),
+        json={"codigo_publico": lavadero_a.codigo_publico},
+    )
+
+    assert respuesta.status_code == 403
+    assert respuesta.json()["codigo"] == "aviso_requerido"
+    assert _usuarios_de(sesion, telegram_id) == 0
+    assert _contar(sesion, AsociacionCliente) == asociaciones_antes
+
+
 @pytest.mark.parametrize(
     ("ruta", "cuerpo"),
     [
-        pytest.param(
-            "/v1/lavaderos",
-            {
-                "nombre": "Lavadero El Sol",
-                "direccion": "Calle 10 # 5-20",
-                "ciudad": "Manizales",
-                "telefono": "3001234567",
-            },
-            id="registrar-lavadero",
-            marks=pytest.mark.skip(
-                reason="Se activa en HU-003 (registrar lavadero): POST /v1/lavaderos aún no existe"
-            ),
-        ),
         pytest.param(
             "/v1/codigos/canje",
             {"codigo": "ABCD2345"},
             id="ingresar-codigo",
             marks=pytest.mark.skip(
                 reason="Se activa en HU-005 (canje de código): POST /v1/codigos/canje aún no existe"
-            ),
-        ),
-        pytest.param(
-            "/v1/asociaciones",
-            {"codigo_publico": "LAV-ABC234"},
-            id="enlace-lavadero",
-            marks=pytest.mark.skip(
-                reason="Se activa en HU-002 (asociación): POST /v1/asociaciones aún no existe"
             ),
         ),
     ],

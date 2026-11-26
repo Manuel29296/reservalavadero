@@ -1,18 +1,22 @@
-"""COMP-003. Identidad: aviso de datos, registro y reconocimiento del usuario (HU-001, SPEC-001)
-y elección de lavadero y rol (HU-008).
+"""COMP-003. Identidad: aviso de datos, registro y reconocimiento del usuario (HU-001, SPEC-001),
+elección de lavadero y rol (HU-008), registro de lavadero (HU-003) y asociación de clientes (HU-002).
 
 Cada caso de uso abre y confirma su propia transacción; la auditoría va en la
 misma transacción que la acción (COMP-012).
 """
 
+import secrets
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errores import ErrorDominio
+from app.dominio import lavadero as datos_lavadero
+from app.dominio.normalizacion import normalizar
 from app.dominio.opciones_menu import opciones_menu
-from app.persistencia.modelos import Usuario
+from app.persistencia.modelos import ALFABETO_CODIGOS, Lavadero, Usuario
 from app.persistencia.repositorios import identidad as repositorio
 from app.reloj import Reloj
 from app.servicios import auditoria, permisos
@@ -168,3 +172,174 @@ def elegir_contexto(sesion: Session, usuario: Usuario, *, lavadero_id: int, rol:
     usuario.lavadero_elegido_id = lavadero_id
     usuario.rol_elegido = rol
     sesion.commit()
+
+
+# ---------------------------------------------------------------- HU-003: registrar lavadero
+
+ESTADO_ACTIVO = "Activo"
+INTENTOS_CODIGO_PUBLICO = 5
+
+
+def _error_campo(error: datos_lavadero.ErrorCampo) -> ErrorDominio:
+    """RF-006: 422 con el dato que tiene el problema y la regla que no cumple."""
+    return ErrorDominio(
+        422, "dato_invalido", error.mensaje, {"campo": error.campo, "regla": error.regla}
+    )
+
+
+# RF-006, BR-012: validación paso a paso de los datos que ya escribió la persona (DEC-520).
+# No guarda nada (BR-005: sin datos parciales).
+def validar_datos_lavadero(datos: dict[str, str | None]) -> list[dict[str, str]]:
+    return [
+        {"campo": e.campo, "regla": e.regla, "mensaje": e.mensaje}
+        for e in datos_lavadero.validar_datos(datos)
+    ]
+
+
+def _codigo_publico() -> str:
+    """ARQ-001 sección 11 (TQ-006): "LAV-" más 6 caracteres aleatorios del alfabeto."""
+    return "LAV-" + "".join(secrets.choice(ALFABETO_CODIGOS) for _ in range(6))
+
+
+def _lavadero_existente(lavadero: Lavadero | None) -> Lavadero:
+    if lavadero is None:  # DEC-513: error explícito en vez de assert
+        raise ErrorDominio(500, "error_interno", "No se pudo completar la operación.")
+    return lavadero
+
+
+# RF-005, RF-006, RF-013, RF-016, BR-006, BR-008, BR-012, BR-018, AC-007
+def registrar_lavadero(
+    sesion: Session,
+    reloj: Reloj,
+    usuario: Usuario,
+    *,
+    nombre: str,
+    direccion: str,
+    ciudad: str,
+    telefono: str,
+) -> Lavadero:
+    """Crea el lavadero que la persona confirmó. El backend valida todo de nuevo (ADR-009).
+
+    BR-018: lo puede hacer todo usuario registrado, sin importar su lavadero y rol elegidos;
+    por eso no se llama a la guardia autorizar(). La persona sin registrar ya fue rechazada
+    con 403 "aviso_requerido" por la dependencia UsuarioRegistrado (AC-031 b).
+    """
+    datos = {"nombre": nombre, "direccion": direccion, "ciudad": ciudad, "telefono": telefono}
+    # RF-006, BR-012: se rechaza indicando el primer dato con problema.
+    errores = datos_lavadero.validar_datos(datos)
+    if errores:
+        raise _error_campo(errores[0])
+    nombre, direccion, ciudad = (datos_lavadero.limpiar(v) for v in (nombre, direccion, ciudad))
+
+    ahora = reloj.ahora()
+    lavadero_id: int | None = None
+    for intento in range(INTENTOS_CODIGO_PUBLICO):
+        try:
+            # BR-012, ADR-010: el duplicado lo detecta el índice único de las columnas normalizadas.
+            lavadero_id = repositorio.insertar_lavadero_si_no_es_duplicado(
+                sesion,
+                nombre=nombre,
+                direccion=direccion,
+                ciudad=ciudad,
+                telefono=telefono,
+                nombre_norm=normalizar(nombre),
+                direccion_norm=normalizar(direccion),
+                ciudad_norm=normalizar(ciudad),
+                codigo_publico=_codigo_publico(),
+                ahora=ahora,
+            )
+        except IntegrityError:
+            # El código público aleatorio ya existía (muy improbable): se intenta con otro.
+            if intento == INTENTOS_CODIGO_PUBLICO - 1:
+                raise ErrorDominio(
+                    500, "error_interno", "No se pudo registrar el lavadero. Intente de nuevo."
+                ) from None
+            continue
+        break
+    if lavadero_id is None:
+        # RF-006, BR-002 (E3): rechazo por duplicado, sin datos del otro lavadero. No se escribió nada.
+        raise ErrorDominio(
+            409,
+            "lavadero_duplicado",
+            "Ya existe un lavadero registrado con ese nombre, dirección y ciudad.",
+        )
+
+    # BR-008, RF-005: quien lo registra queda como su único administrador; no se tocan
+    # sus roles en otros lavaderos (AC-007 c, CL-030).
+    repositorio.insertar_vinculacion_administrador(
+        sesion, usuario_id=usuario.id, lavadero_id=lavadero_id, ahora=ahora
+    )
+    # BR-006, RF-013: fecha, hora y responsable del registro del lavadero (sin teléfono).
+    auditoria.registrar(
+        sesion,
+        accion="lavadero_registrado",
+        ahora=ahora,
+        responsable_id=usuario.id,
+        lavadero_id=lavadero_id,
+        entidad="lavadero",
+        entidad_id=lavadero_id,
+        datos={"nombre": nombre, "direccion": direccion, "ciudad": ciudad},
+    )
+    sesion.commit()
+    return _lavadero_existente(sesion.get(Lavadero, lavadero_id))
+
+
+# ---------------------------------------------------------------- HU-002: asociación de clientes
+
+
+# RF-004, BR-016, AC-026 a: lista de lavaderos para clientes; solo los Activos.
+def listar_lavaderos_activos(sesion: Session) -> list[dict[str, Any]]:
+    return [{"id": lav.id, "nombre": lav.nombre} for lav in repositorio.lavaderos_activos(sesion)]
+
+
+@dataclass(frozen=True)
+class ResultadoAsociacion:
+    lavadero: Lavadero
+    ya_asociado: bool
+
+
+def _codigo_lavadero_invalido() -> ErrorDominio:
+    # RF-004, CL-021 (E9): no válido, sin mostrar otros lavaderos.
+    return ErrorDominio(409, "codigo_lavadero_invalido", "El enlace o código no es válido.")
+
+
+def _lavadero_no_disponible() -> ErrorDominio:
+    # BR-016, CL-016 (E8): el lavadero no está disponible; no se entregan sus datos.
+    return ErrorDominio(409, "lavadero_no_disponible", "El lavadero no está disponible.")
+
+
+# RF-004, RF-016, BR-009, BR-016, BR-018, AC-006, AC-026 b y c
+def asociar_cliente(
+    sesion: Session,
+    reloj: Reloj,
+    usuario: Usuario,
+    *,
+    codigo_publico: str | None = None,
+    lavadero_id: int | None = None,
+) -> ResultadoAsociacion:
+    """Asocia al usuario como cliente de un lavadero Activo, por su código o desde la lista.
+
+    BR-018: permitido a todo usuario registrado, incluidos el operario y el administrador
+    de ese lavadero, sin importar su elección. No da permisos de administrador ni de
+    operario (RF-004), no toca sus vinculaciones (AC-006 c) ni cambia su elección (DEC-013).
+    """
+    if codigo_publico is not None:
+        # DEC-521: el código se compara sin espacios en los extremos y en mayúsculas.
+        lavadero = repositorio.buscar_lavadero_por_codigo_publico(
+            sesion, codigo_publico.strip().upper()
+        )
+        if lavadero is None:
+            raise _codigo_lavadero_invalido()
+    else:
+        lavadero = sesion.get(Lavadero, lavadero_id)
+        if lavadero is None:
+            raise _lavadero_no_disponible()  # DEC-522
+    # BR-016: solo los lavaderos Activos admiten asociaciones, también con enlace o código.
+    if lavadero.estado != ESTADO_ACTIVO:
+        raise _lavadero_no_disponible()
+    # BR-009, AC-082: una sola asociación por usuario y lavadero; se conservan las anteriores.
+    creada = repositorio.insertar_asociacion_si_no_existe(
+        sesion, usuario_id=usuario.id, lavadero_id=lavadero.id, ahora=reloj.ahora()
+    )
+    sesion.commit()
+    return ResultadoAsociacion(lavadero, ya_asociado=not creada)

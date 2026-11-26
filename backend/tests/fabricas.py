@@ -1,14 +1,15 @@
 """Fábricas de datos ficticios para las pruebas (sin datos reales).
 
 Crean filas válidas directamente en la base para preparar el "Dado" de cada AC.
-La normalización de *_norm aquí es simple; HU-003 la cambiará por la función
-de dominio de BR-012 cuando exista.
+Las columnas *_norm usan la misma función de dominio de BR-012 que el servicio (HU-003).
 """
 
 import secrets
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
+
+from app.dominio.normalizacion import normalizar
 
 from app.persistencia.modelos import (
     ALFABETO_CODIGOS,
@@ -58,9 +59,9 @@ def crear_lavadero(
         direccion=direccion,
         ciudad=ciudad,
         telefono=telefono,
-        nombre_norm=nombre.strip().casefold(),
-        direccion_norm=direccion.strip().casefold(),
-        ciudad_norm=ciudad.strip().casefold(),
+        nombre_norm=normalizar(nombre),
+        direccion_norm=normalizar(direccion),
+        ciudad_norm=normalizar(ciudad),
         estado=estado,
         codigo_publico=f"LAV-{_codigo(6)}",
         creado_en=ahora,

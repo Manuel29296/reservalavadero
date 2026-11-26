@@ -1,4 +1,5 @@
-"""COMP-009. Consultas del módulo de identidad (SPEC-001)."""
+"""COMP-009. Consultas del módulo de identidad (SPEC-001): usuarios, roles,
+registro de lavaderos (HU-003) y asociación de clientes (HU-002)."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -65,3 +66,97 @@ def roles_del_usuario(sesion: Session, usuario_id: int) -> list[RolEnLavadero]:
     roles = [RolEnLavadero(lid, nombre, rol) for lid, nombre, rol in trabajo]
     roles += [RolEnLavadero(lid, nombre, "cliente") for lid, nombre in clientes]
     return sorted(roles, key=lambda r: (r.lavadero_id, _ORDEN_ROL[r.rol]))
+
+
+# ---------------------------------------------------------------- HU-003: registro de lavadero
+
+
+# ADR-010, BR-012, AC-081: el duplicado por nombre, dirección y ciudad normalizados lo rechaza
+# la base (uq_lavadero_identidad), también si dos registros llegan al mismo tiempo.
+def insertar_lavadero_si_no_es_duplicado(
+    sesion: Session,
+    *,
+    nombre: str,
+    direccion: str,
+    ciudad: str,
+    telefono: str,
+    nombre_norm: str,
+    direccion_norm: str,
+    ciudad_norm: str,
+    codigo_publico: str,
+    ahora: datetime,
+) -> int | None:
+    """Inserta el lavadero En configuración (RF-016). Devuelve None si es duplicado.
+
+    Si el código público choca con otro (muy improbable), lanza IntegrityError dentro
+    de un savepoint, para que quien llama pueda reintentar con otro código.
+    """
+    sentencia = (
+        insert(Lavadero)
+        .values(
+            nombre=nombre,
+            direccion=direccion,
+            ciudad=ciudad,
+            telefono=telefono,
+            nombre_norm=nombre_norm,
+            direccion_norm=direccion_norm,
+            ciudad_norm=ciudad_norm,
+            estado="En configuración",
+            codigo_publico=codigo_publico,
+            creado_en=ahora,
+        )
+        .on_conflict_do_nothing(constraint="uq_lavadero_identidad")
+        .returning(Lavadero.id)
+    )
+    with sesion.begin_nested():
+        return sesion.execute(sentencia).scalar_one_or_none()
+
+
+def insertar_vinculacion_administrador(
+    sesion: Session, *, usuario_id: int, lavadero_id: int, ahora: datetime
+) -> Vinculacion:
+    """BR-008: el que registra el lavadero queda como su único administrador (uq_vinculacion_administrador)."""
+    vinculacion = Vinculacion(
+        usuario_id=usuario_id,
+        lavadero_id=lavadero_id,
+        rol="administrador",
+        estado="Activa",
+        codigo_id=None,
+        creado_en=ahora,
+    )
+    sesion.add(vinculacion)
+    sesion.flush()
+    return vinculacion
+
+
+# ---------------------------------------------------------------- HU-002: asociación de clientes
+
+
+def buscar_lavadero_por_codigo_publico(sesion: Session, codigo_publico: str) -> Lavadero | None:
+    return sesion.scalars(
+        select(Lavadero).where(Lavadero.codigo_publico == codigo_publico)
+    ).first()
+
+
+# BR-016: solo los lavaderos Activos aparecen en la lista para clientes.
+def lavaderos_activos(sesion: Session) -> list[Lavadero]:
+    return list(
+        sesion.scalars(
+            select(Lavadero).where(Lavadero.estado == "Activo").order_by(Lavadero.nombre, Lavadero.id)
+        )
+    )
+
+
+# ADR-010, BR-009, AC-082: una sola asociación por usuario y lavadero (uq_asociacion_cliente).
+def insertar_asociacion_si_no_existe(
+    sesion: Session, *, usuario_id: int, lavadero_id: int, ahora: datetime
+) -> bool:
+    """Devuelve True si creó la asociación y False si ya existía."""
+    sentencia = (
+        insert(AsociacionCliente)
+        .values(usuario_id=usuario_id, lavadero_id=lavadero_id, creado_en=ahora)
+        .on_conflict_do_nothing(constraint="uq_asociacion_cliente")
+        .returning(AsociacionCliente.id)
+    )
+    return sesion.execute(sentencia).scalar_one_or_none() is not None
+

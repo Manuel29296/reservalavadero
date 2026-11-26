@@ -70,6 +70,8 @@ def teclado_aviso(version: int) -> InlineKeyboardMarkup:
 OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
     {
         "cambiar_contexto",  # HU-008
+        "registrar_lavadero",  # HU-003
+        "asociarse_lavadero",  # HU-002
     }
 )
 
@@ -109,3 +111,57 @@ def teclado_contextos(roles: Sequence[dict], con_menu: bool = True) -> InlineKey
 def teclado_menu_solo() -> InlineKeyboardMarkup:
     """Fin de un flujo con error: solo el botón 🏠 Menú (guía, sección 2)."""
     return InlineKeyboardMarkup([[boton(textos.BOTON_MENU, "menu")]])
+
+
+# HU-003: botones de cada pregunta del formulario (guía, sección 2): Volver y Cancelar.
+def teclado_formulario(prefijo: str, con_volver: bool = True) -> InlineKeyboardMarkup:
+    botones = [boton(textos.BOTON_CANCELAR, f"{prefijo}:cancelar")]
+    if con_volver:
+        botones.insert(0, boton(textos.BOTON_VOLVER, f"{prefijo}:volver"))
+    return InlineKeyboardMarkup([botones])
+
+
+# HU-003, BR-005: elegir qué dato corregir desde el resumen.
+def teclado_corregir_lavadero(campos: Sequence[str]) -> InlineKeyboardMarkup:
+    botones = [
+        boton(textos.NOMBRES_CAMPO_LAVADERO[campo], f"lav:campo:{indice}")
+        for indice, campo in enumerate(campos)
+    ]
+    filas = en_filas(botones)
+    filas.append([boton(textos.BOTON_CANCELAR, "lav:cancelar")])
+    return InlineKeyboardMarkup(filas)
+
+
+# HU-003, RF-006: después de un rechazo por duplicado se puede corregir o cancelar.
+def teclado_corregir_o_cancelar(prefijo: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_CORREGIR, f"{prefijo}:corregir"),
+                boton(textos.BOTON_CANCELAR, f"{prefijo}:cancelar"),
+            ]
+        ]
+    )
+
+
+# HU-002, RF-004, BR-016: lista de lavaderos Activos que entrega la API (uno por fila, DEC-511),
+# la opción de escribir el código del lavadero y 🏠 Menú.
+def teclado_lavaderos_activos(lavaderos: Sequence[dict]) -> InlineKeyboardMarkup:
+    filas = [
+        [boton(textos.boton_lavadero(lav["nombre"]), f"asoc:{int(lav['id'])}")]
+        for lav in lavaderos
+    ]
+    filas.append([boton(textos.BOTON_ESCRIBIR_CODIGO, "asoc:codigo")])
+    filas.append([boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+# DEC-533: callback de 🔁 Reintentar para una asociación que no llegó a la API.
+# Lista: "asoc:<id>"; código o enlace: "asocr:<código>" si cabe en 64 bytes; si no, la lista.
+def accion_reintentar_asociacion(cuerpo: dict) -> str:
+    if cuerpo.get("lavadero_id") is not None:
+        return f"asoc:{int(cuerpo['lavadero_id'])}"
+    accion = f"asocr:{cuerpo.get('codigo_publico', '')}"
+    if len(accion.encode()) <= LIMITE_CALLBACK_BYTES:
+        return accion
+    return "op:asociarse_lavadero"

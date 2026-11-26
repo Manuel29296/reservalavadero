@@ -918,3 +918,74 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "aea6ba04a85d33fc5", "description": "Trazabilidad de HU-008", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-008 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementada solo con su AC P1: AC-021 (a, b, c). Cadena: HU-008 ↔ RF-011, BR-009, RNF-001, CL-013 (y BR-002, BR-018 usados por la guardia) ↔ código ↔ AC ↔ pruebas.\n\nCódigo: backend/app/servicios/permisos.py (nuevo: eleccion_vigente, autorizar), backend/app/servicios/identidad.py (consultar_yo, elegir_contexto; assert cambiados por ErrorDominio), backend/app/api/identidad.py (PUT /v1/yo/eleccion), bot/bot/handlers/inicio.py, bot/bot/teclados.py, bot/bot/textos.py. Pruebas: backend/tests/api/test_hu008_eleccion.py, bot/tests/test_eleccion.py. Evidencia QA: docs/pruebas/evidencias/20261126-HU-008.md (backend 62 pasan, 5 omitidas; bot 45 pasan tras agregar la prueba de DEC-517).\n\nDecisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-518. Importante: DEC-512 — AC-021 b y c se verifican sobre la guardia; las 2 pruebas de punta a punta de generar código están omitidas hasta HU-004: ANÓTALO COMO PENDIENTE en la matriz.\n\nAdemás actualiza en la matriz lo de HU-001 que cambió: los hallazgos de docs/revisiones/20261126-revision.md resueltos ahora — media 2 (elección pendiente sin salida, resuelto por DEC-505/DEC-514/DEC-517), media 3 (skip de AC-031 b ahora por caso con su HU en el motiv
 [... recortado ...]
 ```
+
+## USO-036 | 2026-11-26 15:47 | implementador
+
+- Tarea: Implementar HU-003 y HU-002
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Implementa HU-003 y HU-002 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md) siguiendo ARQ-001 v1.2 (docs/arquitectura/aprobadas/ARQ-001_v1.2.md; lee solo las secciones de contrato de API, modelo de datos de lavadero/asociación, permisos, formularios del bot y 12D/12E que necesites). Solo sus AC P1:
+- HU-003 (línea ~95; RF-005, RF-006, RF-013, RF-016, BR-005, BR-006, BR-008, BR-012, RNF-003, RNF-004): AC-007 a, b, c (línea ~284): registrar lavadero con nombre, dirección, ciudad y teléfono, resumen y confirmación (BR-005), estado "En configuración", único administrador, auditoría (BR-006); un administrador de A puede registrar B.
+- HU-002 (línea ~94; RF-004, RF-016, BR-009, BR-016, BR-018, RNF-004): AC-006 a, b, c (línea ~283) y AC-026 a, b, c (línea ~298): asociarse como cliente por enlace (/start con parámetro) o código del lavadero, o desde la lista de lavaderos Activos; idempotente; el operario conserva su vinculación; lavaderos En configuración no aparecen ni se asocian; enlace/código inexistente informa "no válido" sin mostrar otros lavaderos.
+AC P2 de estas HU (AC-008, AC-010, AC-011, AC-059, AC-079, AC-081, AC-082, AC-083, AC-085, etc.) NO entran; si para AC-007 hace falta algo de duplicados (BR-012) o validaciones, implementa lo mínimo que exija la SPEC para que AC-007 sea correcto y registra la decisión.
+
+Lee RESERVALAVADERO_CONTEXTO.md, docs/guia-estilo-bot.md y docs/decisiones-implementacion.md (DEC-500 a DEC-518) antes de empezar. Ya existen HU-001 y HU-008
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a83976b828cee9b63", "description": "Implementar HU-003 y HU-002", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa HU-003 y HU-002 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md) siguiendo ARQ-001 v1.2 (docs/arquitectura/aprobadas/ARQ-001_v1.2.md; lee solo las secciones de contrato de API, modelo de datos de lavadero/asociación, permisos, formularios del bot y 12D/12E que necesites). Solo sus AC P1:\n- HU-003 (línea ~95; RF-005, RF-006, RF-013, RF-016, BR-005, BR-006, BR-008, BR-012, RNF-003, RNF-004): AC-007 a, b, c (línea ~284): registrar lavadero con nombre, dirección, ciudad y teléfono, resumen y confirmación (BR-005), estado \"En configuración\", único administrador, auditoría (BR-006); un administrador de A puede registrar B.\n- HU-002 (línea ~94; RF-004, RF-016, BR-009, BR-016, BR-018, RNF-004): AC-006 a, b, c (línea ~283) y AC-026 a, b, c (línea ~298): asociarse como cliente por enlace (/start con parámetro) o código del lavadero, o desde la lista de lavaderos Activos; idempotente; el operario conserva su vinculación; lavaderos En configuración no aparecen ni se asocian; enlace/código inexistente informa \"no válido\" sin mostrar otros lavaderos.\nAC P2 de estas HU (AC-008, AC-010, AC-011, AC-059, AC-079, AC-081, AC-082, AC-083, AC-085, etc.) NO entran; si para AC-007 hace falta algo de duplicados (BR-012) o validaciones, implementa lo mínimo que exija la SPEC para que AC-007 sea correcto y 
+[... recortado ...]
+```
+
+## USO-037 | 2026-11-26 15:57 | qa-tester
+
+- Tarea: QA de HU-003 y HU-002
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Verifica HU-003 y HU-002 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-007 a, b, c (HU-003, línea ~284), AC-006 a, b, c (línea ~283) y AC-026 a, b, c (línea ~298) (HU-002); y las pruebas de AC-031 b activadas para registrar lavadero y asociación (backend/tests/api/test_hu001_identificacion.py; la de canje HU-005 sigue omitida). Decisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-527 (en especial DEC-519 a DEC-527).
+
+Código: backend/app/dominio/normalizacion.py, backend/app/dominio/lavadero.py, backend/app/persistencia/repositorios/identidad.py, backend/app/servicios/identidad.py (registrar_lavadero, asociar_cliente, listar_lavaderos_activos), backend/app/api/identidad.py (POST /v1/lavaderos/validacion, POST /v1/lavaderos, GET /v1/lavaderos/activos, POST /v1/asociaciones), bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py (/start LAV-XXXXXX), bot/bot/textos.py, bot/bot/teclados.py. Pruebas del implementador: backend/tests/api/test_hu003_registrar_lavadero.py, backend/tests/api/test_hu002_asociacion.py, backend/tests/unit/test_datos_lavadero.py, bot/tests/test_lavadero.py.
+
+Tareas:
+1. Revisa que cada ejemplo de AC-007, AC-006, AC-026 y AC-031 b (registrar/asociación) tenga prueba con el ID del AC; incluye permisos y separación por lavadero (RNF-001: el cliente asociado no obtiene permisos de admin/operario; la lista no filtra lavaderos En configuración; un código inexistente no revela otros lav
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a739837bc508a4a29", "description": "QA de HU-003 y HU-002", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verifica HU-003 y HU-002 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-007 a, b, c (HU-003, línea ~284), AC-006 a, b, c (línea ~283) y AC-026 a, b, c (línea ~298) (HU-002); y las pruebas de AC-031 b activadas para registrar lavadero y asociación (backend/tests/api/test_hu001_identificacion.py; la de canje HU-005 sigue omitida). Decisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-527 (en especial DEC-519 a DEC-527).\n\nCódigo: backend/app/dominio/normalizacion.py, backend/app/dominio/lavadero.py, backend/app/persistencia/repositorios/identidad.py, backend/app/servicios/identidad.py (registrar_lavadero, asociar_cliente, listar_lavaderos_activos), backend/app/api/identidad.py (POST /v1/lavaderos/validacion, POST /v1/lavaderos, GET /v1/lavaderos/activos, POST /v1/asociaciones), bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py (/start LAV-XXXXXX), bot/bot/textos.py, bot/bot/teclados.py. Pruebas del implementador: backend/tests/api/test_hu003_registrar_lavadero.py, backend/tests/api/test_hu002_asociacion.py, backend/tests/unit/test_datos_lavadero.py, bot/tests/test_lavadero.py.\n\nTareas:\n1. Revisa que cada ejemplo de AC-007, AC-006, AC-026 y AC-031 b (registrar/asociación) tenga prueba con el ID del AC; incluye permisos y separació
+[... recortado ...]
+```
+
+## USO-038 | 2026-11-26 16:06 | revisor-trazabilidad
+
+- Tarea: Trazabilidad de HU-003 y HU-002
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Revisa la trazabilidad y calidad SOLO de HU-003 y HU-002 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-007 (HU-003), AC-006 y AC-026 (HU-002), más las pruebas de AC-031 b activadas (registrar lavadero y asociación; la de canje sigue omitida hasta HU-005).
+Cadenas: HU-003 ↔ RF-005, RF-006, RF-013, RF-016, BR-005, BR-006, BR-008, BR-012, RNF-003, RNF-004; HU-002 ↔ RF-004, RF-016, BR-009, BR-016, BR-018, RNF-004 ↔ código ↔ AC ↔ pruebas. Las RF/BR que también cubren AC P2/P3 (AC-008, AC-010, AC-011, AC-059, AC-079, AC-081, AC-082, AC-083, AC-085, RF-014) márcalas como parciales o pendientes según corresponda; QA dejó pruebas de concurrencia de AC-079/081/082 (marca p2) que pasan: anótalas como adelantadas.
+
+Código: backend/app/dominio/normalizacion.py, backend/app/dominio/lavadero.py, backend/app/persistencia/repositorios/identidad.py, backend/app/servicios/identidad.py, backend/app/api/identidad.py; bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py, bot/bot/textos.py, bot/bot/teclados.py, bot/bot/main.py. Pruebas: backend/tests/api/test_hu003_registrar_lavadero.py, test_hu002_asociacion.py, tests/unit/test_datos_lavadero.py, tests/concurrencia/test_ac_079_081_082_lavadero_y_asociacion.py, test_hu001_identificacion.py (AC-031 b); bot/tests/test_lavadero.py. Evidencia QA: docs/pruebas/evidencias/20261126-HU-003-HU-002.md (backend 120 pasan, 3 omitidas; bot 98 pasan).
+Decisiones en docs/decisiones-implementacion.md: DEC-510 a DE
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a32afffdb82a345fd", "description": "Trazabilidad de HU-003 y HU-002", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-003 y HU-002 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-007 (HU-003), AC-006 y AC-026 (HU-002), más las pruebas de AC-031 b activadas (registrar lavadero y asociación; la de canje sigue omitida hasta HU-005).\nCadenas: HU-003 ↔ RF-005, RF-006, RF-013, RF-016, BR-005, BR-006, BR-008, BR-012, RNF-003, RNF-004; HU-002 ↔ RF-004, RF-016, BR-009, BR-016, BR-018, RNF-004 ↔ código ↔ AC ↔ pruebas. Las RF/BR que también cubren AC P2/P3 (AC-008, AC-010, AC-011, AC-059, AC-079, AC-081, AC-082, AC-083, AC-085, RF-014) márcalas como parciales o pendientes según corresponda; QA dejó pruebas de concurrencia de AC-079/081/082 (marca p2) que pasan: anótalas como adelantadas.\n\nCódigo: backend/app/dominio/normalizacion.py, backend/app/dominio/lavadero.py, backend/app/persistencia/repositorios/identidad.py, backend/app/servicios/identidad.py, backend/app/api/identidad.py; bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py, bot/bot/textos.py, bot/bot/teclados.py, bot/bot/main.py. Pruebas: backend/tests/api/test_hu003_registrar_lavadero.py, test_hu002_asociacion.py, tests/unit/test_datos_lavadero.py, tests/concurrencia/test_ac_079_081_082_lavadero_y_asociacion.py, test_hu001_identificacion.py (AC-031 b); bot/tests/test_lavad
+[... recortado ...]
+```

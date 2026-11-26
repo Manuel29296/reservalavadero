@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from telegram.ext import ApplicationBuilder, CallbackQueryHandler
+from telegram.ext import ApplicationBuilder, CallbackQueryHandler, ConversationHandler
 
 from bot import perfil, teclados, textos
 from bot.api_cliente import ApiNoDisponible
@@ -239,10 +239,16 @@ def test_dec_506_toda_opcion_implementada_tiene_su_handler_registrado():
     """Evita ofrecer un botón que nadie atiende: cada código implementado debe tener handler."""
     aplicacion = ApplicationBuilder().token("123:ABC").build()
     registrar_handlers(aplicacion)
-    patrones = [
-        h.pattern
+    # Los formularios (ConversationHandler, HU-003 y HU-002) empiezan con un CallbackQueryHandler.
+    manejadores = [
+        m
         for grupo in aplicacion.handlers.values()
         for h in grupo
+        for m in (h.entry_points if isinstance(h, ConversationHandler) else [h])
+    ]
+    patrones = [
+        h.pattern
+        for h in manejadores
         if isinstance(h, CallbackQueryHandler) and h.pattern is not None
     ]
     for codigo in teclados.OPCIONES_IMPLEMENTADAS:

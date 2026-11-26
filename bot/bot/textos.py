@@ -112,3 +112,117 @@ ERRORES_API = {
 def error_api(codigo: str | None) -> str:
     """Traduce el código de error de la API a un texto para la persona (guía, sección 7)."""
     return ERRORES_API.get(codigo or "", ERROR_INESPERADO)
+
+
+# ---------------------------------------------------------------- HU-003: registrar lavadero
+# Formulario con un dato por mensaje, siempre con ejemplo (guía, sección 2). BR-012 lo valida la API.
+NOMBRES_CAMPO_LAVADERO = {
+    "nombre": "Nombre",
+    "direccion": "Dirección",
+    "ciudad": "Ciudad",
+    "telefono": "Teléfono",
+}
+PREGUNTAS_LAVADERO = {
+    "nombre": "Escriba el nombre del lavadero. Ej.: Lavadero El Sol",
+    "direccion": "Escriba la dirección. Ej.: Calle 10 # 5-20",
+    "ciudad": "Escriba la ciudad. Ej.: Manizales",
+    "telefono": "Escriba el teléfono de contacto (10 dígitos). Ej.: 3001234567",
+}
+_ARTICULO_CAMPO = {"nombre": "el", "direccion": "la", "ciudad": "la", "telefono": "el"}
+
+
+def pregunta_lavadero(campo: str, paso: int, total: int) -> str:
+    """Encabezado del formulario con el avance y la pregunta con su ejemplo."""
+    return f"📍 Registrar lavadero ({paso} de {total})\n{PREGUNTAS_LAVADERO[campo]}"
+
+
+def error_dato_lavadero(campo: str, regla: str | None) -> str:
+    """RF-006: indica el dato con problema y la regla que no cumple (qué pasó y qué hacer)."""
+    nombre = f"{_ARTICULO_CAMPO[campo]} {NOMBRES_CAMPO_LAVADERO[campo].lower()}"
+    if regla == "maximo_100":
+        que_paso = f"❌ {nombre[0].upper()}{nombre[1:]} debe tener máximo 100 caracteres."
+    elif regla == "telefono_10_digitos":
+        que_paso = "❌ El teléfono debe tener solo dígitos, exactamente 10."
+    else:  # obligatorio
+        que_paso = f"❌ Falta {nombre}."
+    return f"{que_paso}\n👉 Escriba el dato de nuevo."
+
+
+def resumen_lavadero(datos: dict[str, str]) -> str:
+    """BR-005, AC-007 b: resumen con los cuatro datos, uno por línea, antes de confirmar."""
+    lineas = [f"{NOMBRES_CAMPO_LAVADERO[c]}: {datos[c]}" for c in NOMBRES_CAMPO_LAVADERO]
+    return "📍 Confirme el registro del lavadero:\n" + "\n".join(lineas)
+
+
+ELIJA_DATO_A_CORREGIR = "✏️ ¿Qué dato quiere corregir?"
+REGISTRO_CANCELADO = "❌ Registro cancelado. No se guardó ningún dato."
+OPERACION_CANCELADA = "❌ Operación cancelada."
+
+
+def lavadero_registrado(nombre: str) -> str:
+    """AC-007 a: el lavadero queda En configuración y la persona es su administradora."""
+    # DEC-530: queda claro que el LAVADERO queda en configuración y que la persona lo administra.
+    # Una sola línea: con la pista y el menú el mensaje no pasa de 4 líneas.
+    return (
+        f"✅ Lavadero «{nombre}» registrado: el lavadero queda en configuración "
+        "y usted lo administra."
+    )
+
+
+# ---------------------------------------------------------------- HU-002: asociarse a un lavadero
+ELIJA_LAVADERO = "📍 Elija el lavadero al que quiere asociarse:"
+SIN_LAVADEROS_ACTIVOS = (
+    "⚠️ Todavía no hay lavaderos disponibles.\n"
+    "👉 Si tiene el código de un lavadero, pulse «🔑 Escribir código»."  # DEC-529
+)
+BOTON_ESCRIBIR_CODIGO = "🔑 Escribir código"
+PEDIR_CODIGO_LAVADERO = "🔑 Escriba el código del lavadero. Ej.: LAV-AB23CD"
+LARGO_MAXIMO_BOTON_LAVADERO = 32  # DEC-511
+
+
+def boton_lavadero(nombre: str) -> str:
+    """DEC-511: los botones con el nombre de un lavadero se recortan con "…"."""
+    if len(nombre) > LARGO_MAXIMO_BOTON_LAVADERO:
+        return nombre[: LARGO_MAXIMO_BOTON_LAVADERO - 1].rstrip() + "…"
+    return nombre
+
+
+def asociado(nombre: str, ya_asociado: bool) -> str:
+    """AC-006 a y b: resultado de la asociación como cliente."""
+    if ya_asociado:
+        return f"✅ Ya está asociado a {nombre}."
+    return f"✅ Ahora es cliente de {nombre}."
+
+
+# DEC-013, RF-011: se conserva la elección; se indica cómo trabajar con el lavadero nuevo.
+PISTA_CAMBIAR_CONTEXTO = "👉 Para trabajar con él, use «Cambiar lavadero o rol»."
+
+# Rechazos 409 de HU-002 y HU-003 (guía, sección 7): qué pasó y qué hacer, sin datos ajenos.
+ERRORES_API.update(
+    {
+        # RF-006, E3: sin datos del otro lavadero.
+        # DEC-531 (AC-079): texto neutro; si fue una doble confirmación propia, el lavadero
+        # ya aparece en «Cambiar lavadero o rol».
+        "lavadero_duplicado": (
+            "❌ Ya existe un lavadero con ese nombre, dirección y ciudad.\n"
+            "👉 Si lo registró usted, está en «Cambiar lavadero o rol»; si no, corrija los datos."
+        ),
+        # BR-016, AC-026 b
+        "lavadero_no_disponible": (
+            "❌ Ese lavadero no está disponible por ahora.\n"
+            "👉 Elija otro lavadero o intente más tarde."
+        ),
+        # RF-004, AC-026 c: no válido, sin mostrar otros lavaderos.
+        "codigo_lavadero_invalido": (
+            "❌ El enlace o código del lavadero no es válido.\n"
+            "👉 Revíselo o pídale uno nuevo al lavadero."
+        ),
+    }
+)
+
+# DEC-528: cuando el menú sigue a un resultado (❌ y 👉), la indicación de elegir va sin ⚠️
+# para no pasar de dos emojis en el cuerpo (guía, sección 5; DEC-518).
+MENU_ELIJA_CONTEXTO_TRAS_RESULTADO = "Elija con qué lavadero y rol quiere trabajar."
+
+# DEC-532: botón viejo de un formulario que ya terminó (qué pasó y qué hacer).
+FORMULARIO_TERMINADO = "⚠️ Ese formulario ya terminó.\n👉 Vuelva al menú para empezar de nuevo."

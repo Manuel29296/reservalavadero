@@ -1,12 +1,13 @@
 """COMP-002. Endpoints de identidad del Inc 1 (ARQ-001 12B): aviso, registro y perfil (HU-001),
-elección de lavadero y rol (HU-008)."""
+elección de lavadero y rol (HU-008), registro de lavadero (HU-003) y asociación de clientes (HU-002)."""
 
 from typing import Any, Literal
 
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, StrictBool, StrictInt
+from pydantic import BaseModel, StrictBool, StrictInt, StrictStr
 
 from app.api.dependencias import RelojActual, SesionBD, TelegramId, UsuarioRegistrado
+from app.api.errores import ErrorDominio
 from app.servicios import identidad
 
 router = APIRouter(tags=["identidad"])
@@ -27,6 +28,25 @@ class SolicitudPerfil(BaseModel):
 class SolicitudEleccion(BaseModel):
     lavadero_id: StrictInt
     rol: Literal["administrador", "operario", "cliente"]
+
+
+class SolicitudLavadero(BaseModel):
+    nombre: StrictStr
+    direccion: StrictStr
+    ciudad: StrictStr
+    telefono: StrictStr
+
+
+class SolicitudValidacionLavadero(BaseModel):
+    nombre: StrictStr | None = None
+    direccion: StrictStr | None = None
+    ciudad: StrictStr | None = None
+    telefono: StrictStr | None = None
+
+
+class SolicitudAsociacion(BaseModel):
+    codigo_publico: StrictStr | None = None
+    lavadero_id: StrictInt | None = None
 
 
 # RF-001, AC-001 c: texto literal del aviso de DEC-020 con su versión. No guarda nada (AC-001 d).
@@ -71,6 +91,81 @@ def actualizar_perfil(
 @router.get("/yo")
 def consultar_yo(usuario: UsuarioRegistrado, sesion: SesionBD) -> dict[str, Any]:
     return identidad.consultar_yo(sesion, usuario)
+
+
+# ---------------------------------------------------------------- HU-003: registrar lavadero
+
+
+# RF-006, BR-012: validación paso a paso; no guarda nada. Errores por campo con su regla.
+@router.post("/lavaderos/validacion")
+def validar_lavadero(datos: SolicitudValidacionLavadero, _usuario: UsuarioRegistrado) -> dict[str, Any]:
+    return {"errores": identidad.validar_datos_lavadero(datos.model_dump())}
+
+
+# RF-005, RF-006, RF-013, RF-016, BR-008, BR-018, AC-007. Rol: registrado (sin guardia de elección).
+@router.post("/lavaderos", status_code=201)
+def registrar_lavadero(
+    datos: SolicitudLavadero, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    lavadero = identidad.registrar_lavadero(
+        sesion,
+        reloj,
+        usuario,
+        nombre=datos.nombre,
+        direccion=datos.direccion,
+        ciudad=datos.ciudad,
+        telefono=datos.telefono,
+    )
+    # DEC-523: no se entrega el código público; consultarlo es RF-017 (HU-007).
+    return {
+        "id": lavadero.id,
+        "nombre": lavadero.nombre,
+        "direccion": lavadero.direccion,
+        "ciudad": lavadero.ciudad,
+        "telefono": lavadero.telefono,
+        "estado": lavadero.estado,
+    }
+
+
+# ---------------------------------------------------------------- HU-002: asociación de clientes
+
+
+# RF-004, BR-016, AC-026 a: solo lavaderos Activos (id y nombre).
+@router.get("/lavaderos/activos")
+def lavaderos_activos(_usuario: UsuarioRegistrado, sesion: SesionBD) -> list[dict[str, Any]]:
+    return identidad.listar_lavaderos_activos(sesion)
+
+
+# RF-004, RF-016, BR-009, BR-016, BR-018, AC-006, AC-026 b y c. Idempotente: 200 si ya existía.
+@router.post("/asociaciones", status_code=201)
+def asociarse(
+    datos: SolicitudAsociacion,
+    usuario: UsuarioRegistrado,
+    sesion: SesionBD,
+    reloj: RelojActual,
+    respuesta: Response,
+) -> dict[str, Any]:
+    if (datos.codigo_publico is None) == (datos.lavadero_id is None):
+        raise ErrorDominio(
+            422,
+            "dato_invalido",
+            "Envíe el código del lavadero o el lavadero elegido de la lista, no ambos.",
+            {"campo": "codigo_publico"},
+        )
+    resultado = identidad.asociar_cliente(
+        sesion,
+        reloj,
+        usuario,
+        codigo_publico=datos.codigo_publico,
+        lavadero_id=datos.lavadero_id,
+    )
+    if resultado.ya_asociado:
+        respuesta.status_code = 200
+    return {
+        "ya_asociado": resultado.ya_asociado,
+        "lavadero": {"id": resultado.lavadero.id, "nombre": resultado.lavadero.nombre},
+        "yo": identidad.consultar_yo(sesion, usuario),
+    }
 
 
 # RF-011, BR-009, BR-018, AC-021 a: elegir lavadero y rol entre los propios. 403 si no es propia.

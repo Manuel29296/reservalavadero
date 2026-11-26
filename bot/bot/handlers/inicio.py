@@ -1,5 +1,5 @@
 """COMP-001. Inicio: /start, aviso de tratamiento de datos y menú (HU-001, SPEC-001),
-y elección de lavadero y rol (HU-008).
+elección de lavadero y rol (HU-008) y /start con el enlace de un lavadero (HU-002).
 
 El bot no decide nada: pregunta a la API quién es la persona (GET /v1/yo). Si la API
 responde "aviso_requerido", muestra el aviso que entrega la API (GET /v1/aviso) y solo
@@ -76,7 +76,71 @@ def _codigo_error(respuesta: httpx.Response) -> str | None:
         return None
 
 
-async def _inicio(usuario: User, enviar: Enviar, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+def vista_resultado(
+    resultado: str, yo: dict, lavadero_id: int | None = None, rol: str | None = None
+) -> tuple[str, InlineKeyboardMarkup | None]:
+    """Resultado de una operación seguido del menú (HU-002, HU-003).
+
+    DEC-013, RF-011: la elección no cambia sola; si la persona quedó con un lavadero o rol
+    nuevo que no es el elegido, se le indica cómo trabajar con él.
+    """
+    lineas = [resultado]
+    eleccion = yo.get("eleccion")
+    if (
+        lavadero_id is not None
+        and eleccion
+        and (eleccion["lavadero_id"], eleccion["rol"]) != (lavadero_id, rol)
+    ):
+        lineas.append(textos.PISTA_CAMBIAR_CONTEXTO)
+    texto_menu, teclado = _vista_menu(yo)
+    # DEC-528: sin ⚠️ cuando va después de un resultado (máximo dos emojis en el cuerpo).
+    texto_menu = texto_menu.replace(
+        textos.MENU_ELIJA_CONTEXTO, textos.MENU_ELIJA_CONTEXTO_TRAS_RESULTADO
+    )
+    return "\n".join([*lineas, texto_menu]), teclado
+
+
+# HU-002, RF-004, BR-016, BR-018: asocia como cliente por el código del enlace o por el
+# lavadero elegido de la lista. La API decide; el bot muestra el resultado y el menú.
+async def asociar_y_mostrar(
+    api: ClienteApi, telegram_id: int, cuerpo: dict, enviar: Enviar, yo_previo: dict | None = None
+) -> None:
+    try:
+        respuesta = await api.solicitar("POST", "/v1/asociaciones", telegram_id, json=cuerpo)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, telegram_id, enviar)  # BR-001
+            return
+    except ApiNoDisponible:
+        # DEC-533: 🔁 Reintentar repite la misma asociación, no lleva al menú.
+        await enviar(
+            textos.SERVICIO_NO_DISPONIBLE,
+            reply_markup=teclados.teclado_reintentar(teclados.accion_reintentar_asociacion(cuerpo)),
+        )
+        return
+    if respuesta.status_code in (200, 201):
+        datos = respuesta.json()
+        lavadero = datos["lavadero"]
+        # AC-006 a y b: asociado ahora o ya estaba asociado.
+        texto, teclado = vista_resultado(
+            textos.asociado(lavadero["nombre"], datos["ya_asociado"]),
+            datos["yo"],
+            lavadero["id"],
+            "cliente",
+        )
+    elif yo_previo is not None:
+        # AC-026 b y c: no disponible o no válido, sin datos de otros lavaderos (BR-002).
+        texto, teclado = vista_resultado(textos.error_api(_codigo_error(respuesta)), yo_previo)
+    else:
+        texto, teclado = textos.error_api(_codigo_error(respuesta)), teclados.teclado_menu_solo()
+    await enviar(texto, reply_markup=teclado)
+
+
+async def _inicio(
+    usuario: User,
+    enviar: Enviar,
+    contexto: ContextTypes.DEFAULT_TYPE,
+    codigo_lavadero: str | None = None,
+) -> None:
     api = _api(contexto)
     try:
         respuesta = await api.solicitar("GET", "/v1/yo", usuario.id)
@@ -93,13 +157,25 @@ async def _inicio(usuario: User, enviar: Enviar, contexto: ContextTypes.DEFAULT_
     except ApiNoDisponible:
         await enviar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar("inicio"))
         return
+    if codigo_lavadero:
+        # HU-002, AC-006: llegó con el enlace https://t.me/<bot>?start=LAV-XXXXXX.
+        await asociar_y_mostrar(
+            api, usuario.id, {"codigo_publico": codigo_lavadero}, enviar, yo_previo=yo
+        )
+        return
     texto, teclado = _vista_menu(yo)
     await enviar(texto, reply_markup=teclado)
 
 
-# RF-001, RF-002: /start (con o sin parámetro de enlace).
+# RF-001, RF-002: /start. RF-004: con parámetro, es el enlace o código de un lavadero (HU-002).
 async def cmd_start(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
-    await _inicio(update.effective_user, update.effective_message.reply_text, contexto)
+    argumentos = getattr(contexto, "args", None) or []
+    await _inicio(
+        update.effective_user,
+        update.effective_message.reply_text,
+        contexto,
+        codigo_lavadero=argumentos[0] if argumentos else None,
+    )
 
 
 # Botones "🏠 Menú" y "🔁 Reintentar": se edita el mismo mensaje (guía de estilo, sección 2).

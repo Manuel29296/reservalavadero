@@ -160,7 +160,12 @@ def test_dec_505_con_eleccion_y_varias_opciones_el_menu_ofrece_cambiar_lavadero_
     texto, teclado = inicio._vista_menu(YO_CARLOS_EN_A)
 
     assert texto.splitlines() == ["📍 Lavadero El Sol · 👤 Cliente", textos.MENU_ELIJA_OPCION]
-    assert _callbacks(teclado) == ["op:cambiar_contexto"]
+    # DEC-506: solo las implementadas; desde HU-003 y HU-002 también registrar y asociarse.
+    assert _callbacks(teclado) == [
+        "op:asociarse_lavadero",
+        "op:registrar_lavadero",
+        "op:cambiar_contexto",
+    ]
 
 
 # ---------------------------------------------------------------- Enrutamiento y estilo
