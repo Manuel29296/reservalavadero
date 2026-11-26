@@ -1,0 +1,61 @@
+# ARQ-001 v1.2 (12D, ADR-003): base de datos, API y bot.
+# Los secretos (TELEGRAM_TOKEN, API_CLAVE_SERVICIO) se leen de .env, que nunca se sube.
+# TELEGRAM_BOT_TOKEN se acepta como nombre alterno del token y llega a los contenedores como TELEGRAM_TOKEN.
+# La base no se publica fuera de Docker; la API solo en 127.0.0.1:8000.
+name: reservalavadero
+
+x-credenciales-db: &credenciales-db
+  POSTGRES_USER: ${POSTGRES_USER:-reservalavadero}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reservalavadero_local}
+  POSTGRES_DB: ${POSTGRES_DB:-reservalavadero}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      <<: *credenciales-db
+      TZ: UTC
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Se arma aquí para que siempre apunte al servicio db de Compose.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-reservalavadero}:${POSTGRES_PASSWORD:-reservalavadero_local}@db:5432/${POSTGRES_DB:-reservalavadero}
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-${TELEGRAM_BOT_TOKEN:-}}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  bot:
+    build: ./bot
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-${TELEGRAM_BOT_TOKEN:-}}
+      TZ: UTC
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  datos_db:

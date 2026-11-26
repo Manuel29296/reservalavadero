@@ -1,0 +1,24 @@
+"""Punto de entrada de la API (ARQ-001 12D).
+
+Todas las rutas de negocio cuelgan del router /v1, que exige la clave de
+servicio (ADR-006). Los routers de cada módulo se agregan con sus HU.
+El programador de recordatorios se agrega en el Inc 5.
+"""
+
+from fastapi import APIRouter, Depends, FastAPI
+
+from app.api.dependencias import verificar_clave_servicio
+from app.api.errores import registrar_manejadores
+
+
+def crear_app() -> FastAPI:
+    app = FastAPI(title="ReservaLavadero API", version="0.1.0")
+    registrar_manejadores(app)
+
+    v1 = APIRouter(prefix="/v1", dependencies=[Depends(verificar_clave_servicio)])
+    # Los routers de identidad, configuración, reservas, atención y reportes se incluyen aquí.
+    app.include_router(v1)
+    return app
+
+
+app = crear_app()
