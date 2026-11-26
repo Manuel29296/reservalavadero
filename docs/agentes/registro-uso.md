@@ -1058,3 +1058,67 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "a02cdcd2539f148fb", "description": "Trazabilidad de HU-004 y HU-005", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-004 y HU-005 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-012 (HU-004) y AC-013 (HU-005), más las pruebas activadas: AC-021 b y c de punta a punta (HU-008) y AC-031 b canje (HU-001). Ya no queda ninguna prueba omitida.\nCadenas: HU-004 ↔ RF-007, RF-013, RF-015, RF-018, RF-019, BR-005, BR-006, BR-010, RNF-003, RNF-005; HU-005 ↔ RF-008, RF-014, BR-008, BR-009, BR-010, RNF-004 ↔ código ↔ AC ↔ pruebas. Marca como parciales/pendientes lo que depende de AC P2/P3 (AC-008, AC-015, AC-029, AC-033, AC-041, AC-048; RF-015 aviso al administrador no implementado, DEC-541). AC-080 (P2) quedó adelantado con pruebas de concurrencia (backend/tests/concurrencia/test_ac_080_mismo_codigo.py): anótalo.\n\nCódigo: backend/app/servicios/identidad.py (generar_codigo, canjear_codigo), backend/app/servicios/permisos.py, backend/app/persistencia/repositorios/identidad.py, backend/app/api/identidad.py (POST /v1/lavaderos/{id}/codigos, POST /v1/codigos/canje); bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py, bot/bot/textos.py, bot/bot/teclados.py. Pruebas: backend/tests/api/test_hu004_generar_codigo.py, test_hu005_ingresar_codigo.py, test_hu008_eleccion.py, test_hu001_identificacion.py, tests/concurrencia/test_ac_080_mismo_codigo.p
 [... recortado ...]
 ```
+
+## USO-042 | 2026-11-26 17:22 | implementador
+
+- Tarea: Implementar HU-006 y HU-007 P1
+- Sesión: 033e62da-128a-4e4b-b68d-097c23194e54
+
+Prompt suministrado:
+
+```text
+Implementa HU-006 y HU-007 de docs/specs/aprobadas/SPEC-001_v1.4.md, SOLO con los AC P1: AC-016, AC-017, AC-032 y AC-084 (busca con grep esas IDs, RF-009, RF-010, RF-012, RF-017, BR-002, BR-003, BR-018 y lee solo esas secciones; en docs/arquitectura/aprobadas/ARQ-001_v1.2.md busca con grep los endpoints de operarios, desvincular, enlace y la guardia `autorizar`). Último commit ya tiene HU-001..HU-005 y HU-008; reutiliza la guardia `autorizar()` y los patrones existentes (backend/app/servicios/identidad.py, bot/bot/textos.py, bot/bot/teclados.py).
+
+Decisiones que aplican (están en docs/decisiones-implementacion.md):
+- DEC-503: HU-006 va solo con los endpoints y la guardia necesarios para AC-016, AC-017 y AC-084 (ver operarios, desvincular operario). Las pruebas P2 de HU-006 (AC-008, AC-018, AC-019, AC-020) NO se hacen ahora.
+- DEC-510: si surge una duda menor que no contradice SPEC ni ARQ, aplica tu recomendación, regístrala en docs/decisiones-implementacion.md como DEC-547 en adelante (la última es DEC-546) con "Claude Code, por DEC-510" y continúa. Solo detente si algo contradice una SPEC o la ARQ.
+- DEC-546 (nueva, también en docs/guia-estilo-bot.md sección 10): los resultados que el usuario debe guardar o compartir (código de operario, enlace del lavadero, confirmaciones de reserva) se envían como MENSAJE NUEVO, sin botones, y nunca se editan; el menú va en OTRO mensaje aparte. Corrige el defecto actual: al generar un código de operario (HU-004) y tocar 🏠 Menú, el mensaje 
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a5b303e9b2d28360b", "description": "Implementar HU-006 y HU-007 P1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa HU-006 y HU-007 de docs/specs/aprobadas/SPEC-001_v1.4.md, SOLO con los AC P1: AC-016, AC-017, AC-032 y AC-084 (busca con grep esas IDs, RF-009, RF-010, RF-012, RF-017, BR-002, BR-003, BR-018 y lee solo esas secciones; en docs/arquitectura/aprobadas/ARQ-001_v1.2.md busca con grep los endpoints de operarios, desvincular, enlace y la guardia `autorizar`). Último commit ya tiene HU-001..HU-005 y HU-008; reutiliza la guardia `autorizar()` y los patrones existentes (backend/app/servicios/identidad.py, bot/bot/textos.py, bot/bot/teclados.py).\n\nDecisiones que aplican (están en docs/decisiones-implementacion.md):\n- DEC-503: HU-006 va solo con los endpoints y la guardia necesarios para AC-016, AC-017 y AC-084 (ver operarios, desvincular operario). Las pruebas P2 de HU-006 (AC-008, AC-018, AC-019, AC-020) NO se hacen ahora.\n- DEC-510: si surge una duda menor que no contradice SPEC ni ARQ, aplica tu recomendación, regístrala en docs/decisiones-implementacion.md como DEC-547 en adelante (la última es DEC-546) con \"Claude Code, por DEC-510\" y continúa. Solo detente si algo contradice una SPEC o la ARQ.\n- DEC-546 (nueva, también en docs/guia-estilo-bot.md sección 10): los resultados que el usuario debe guardar o compartir (código de operario, enlace del lavadero, confirmaciones de reserva) se envían 
+[... recortado ...]
+```
+
+## USO-043 | 2026-11-26 17:29 | qa-tester
+
+- Tarea: QA de HU-006 y HU-007 P1
+- Sesión: 033e62da-128a-4e4b-b68d-097c23194e54
+
+Prompt suministrado:
+
+```text
+Verifica HU-006 y HU-007 (SPEC-001 v1.4), solo los AC P1: AC-016, AC-017, AC-032 y AC-084 (busca con grep esas IDs y lee solo esas secciones). El implementador ya dejó pruebas en backend/tests/api/test_hu006_hu007_operarios_y_enlace.py, backend/tests/api/test_guardia_operaciones_administrador.py, bot/tests/test_enlace.py y bot/tests/test_codigos.py. Revisa que cada AC P1 (y sus partes a, b, c...) tenga prueba con su ID en el nombre o docstring, completa lo que falte, y verifica DEC-546 (docs/guia-estilo-bot.md sección 10): el código de operario y el enlace salen en mensaje nuevo sin botones y el menú en otro mensaje. Omisiones aceptadas: DEC-550 (AC-016 b y e, partes de AC-017 que dependen de RF-018/RF-019) y DEC-503 (P2 de HU-006).
+
+Regla DEC-545: si encuentras DEFECTOS reales (un AC P1 no se cumple), repórtalos claramente. Las observaciones menores (estilo, textos, mejoras) NO las corrijas: solo anótalas en docs/mejoras-futuras.md con fecha 2026-11-26 y origen "QA HU-006/HU-007".
+
+Corre: `MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps -v "$(pwd -W)/backend:/app" api pytest -q -rs` y lo mismo con el servicio bot (y "$(pwd -W)/bot:/app"). Deja evidencia en docs/pruebas/evidencias/20261126-HU-006-HU-007.md siguiendo el formato de las evidencias existentes. No hagas commit. Respuesta corta: AC que pasan, defectos (si hay), resultado de pytest.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a2be3f507634f3287", "description": "QA de HU-006 y HU-007 P1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verifica HU-006 y HU-007 (SPEC-001 v1.4), solo los AC P1: AC-016, AC-017, AC-032 y AC-084 (busca con grep esas IDs y lee solo esas secciones). El implementador ya dejó pruebas en backend/tests/api/test_hu006_hu007_operarios_y_enlace.py, backend/tests/api/test_guardia_operaciones_administrador.py, bot/tests/test_enlace.py y bot/tests/test_codigos.py. Revisa que cada AC P1 (y sus partes a, b, c...) tenga prueba con su ID en el nombre o docstring, completa lo que falte, y verifica DEC-546 (docs/guia-estilo-bot.md sección 10): el código de operario y el enlace salen en mensaje nuevo sin botones y el menú en otro mensaje. Omisiones aceptadas: DEC-550 (AC-016 b y e, partes de AC-017 que dependen de RF-018/RF-019) y DEC-503 (P2 de HU-006).\n\nRegla DEC-545: si encuentras DEFECTOS reales (un AC P1 no se cumple), repórtalos claramente. Las observaciones menores (estilo, textos, mejoras) NO las corrijas: solo anótalas en docs/mejoras-futuras.md con fecha 2026-11-26 y origen \"QA HU-006/HU-007\".\n\nCorre: `MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps -v \"$(pwd -W)/backend:/app\" api pytest -q -rs` y lo mismo con el servicio bot (y \"$(pwd -W)/bot:/app\"). Deja evidencia en docs/pruebas/evidencias/20261126-HU-006-HU-007.md siguiendo el formato de las evidencias existentes. No hagas commit. Respuesta corta: AC q
+[... recortado ...]
+```
+
+## USO-044 | 2026-11-26 17:32 | revisor-trazabilidad
+
+- Tarea: Trazabilidad única del Inc 1
+- Sesión: 033e62da-128a-4e4b-b68d-097c23194e54
+
+Prompt suministrado:
+
+```text
+Revisión única de cierre del Incremento 1 (DEC-545): HU-001, HU-002, HU-003, HU-004, HU-005, HU-006 y HU-007 (solo AC P1) y HU-008, de docs/specs/aprobadas/SPEC-001_v1.4.md. No leas SPEC ni ARQ completas: usa grep por ID. Verifica la cadena HU ↔ RF/BR ↔ código (comentarios # BR-xxx en backend/ y bot/) ↔ AC ↔ prueba (IDs en nombres/docstrings de backend/tests y bot/tests). Actualiza docs/matriz-trazabilidad.md con el estado de todo el Inc 1 (incluye omisiones aceptadas DEC-503, DEC-504, DEC-550 y P2/P3 pendientes). Revisa calidad: seguridad por rol y lavadero (toda operación de administrador pasa por autorizar(); existe backend/app/api/operaciones.py y test_guardia_operaciones_administrador.py), código muerto, funciones sin especificación.
+Escribe el informe en docs/revisiones/20261126-revision-Inc1.md (formato de las revisiones existentes en docs/revisiones/). Clasifica hallazgos en alta/media/baja. Los bajos solo se anotan también en docs/mejoras-futuras.md (no se corrigen). No modifiques código. Respuesta corta: cuántos hallazgos por nivel, y el detalle solo de los altos y medios con archivo:línea.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "ac1ab22aac1d5bc05", "description": "Trazabilidad única del Inc 1", "resolvedModel": "claude-haiku-5-5", "prompt": "Revisión única de cierre del Incremento 1 (DEC-545): HU-001, HU-002, HU-003, HU-004, HU-005, HU-006 y HU-007 (solo AC P1) y HU-008, de docs/specs/aprobadas/SPEC-001_v1.4.md. No leas SPEC ni ARQ completas: usa grep por ID. Verifica la cadena HU ↔ RF/BR ↔ código (comentarios # BR-xxx en backend/ y bot/) ↔ AC ↔ prueba (IDs en nombres/docstrings de backend/tests y bot/tests). Actualiza docs/matriz-trazabilidad.md con el estado de todo el Inc 1 (incluye omisiones aceptadas DEC-503, DEC-504, DEC-550 y P2/P3 pendientes). Revisa calidad: seguridad por rol y lavadero (toda operación de administrador pasa por autorizar(); existe backend/app/api/operaciones.py y test_guardia_operaciones_administrador.py), código muerto, funciones sin especificación.\nEscribe el informe en docs/revisiones/20261126-revision-Inc1.md (formato de las revisiones existentes en docs/revisiones/). Clasifica hallazgos en alta/media/baja. Los bajos solo se anotan también en docs/mejoras-futuras.md (no se corrigen). No modifiques código. Respuesta corta: cuántos hallazgos por nivel, y el detalle solo de los altos y medios con archivo:línea.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\08d6ea4c-05e1-411e-bb63-4b1d93f30555\\tasks\\ac1ab22aac1d5bc05.output", "canReadOutputFile": true, "canContinueAgent": true}
+```

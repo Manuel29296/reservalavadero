@@ -263,7 +263,8 @@ def resumen_generar_codigo(lavadero_nombre: str) -> str:
 
 
 def codigo_generado(codigo: str, vence_en_iso: str) -> str:
-    """AC-012 a, RF-007: el código con su vencimiento, para compartirlo."""
+    """AC-012 a, RF-007: el código con su vencimiento, para compartirlo.
+    DEC-546: va en un mensaje propio, sin botones, que nunca se edita."""
     return (
         f"✅ Código de operario: {codigo}\n"
         f"Compártalo con quien será operario; vence el {fecha_hora(vence_en_iso)}"
@@ -297,3 +298,22 @@ ERRORES_API.update(
         ),
     }
 )
+
+
+# ---------------------------------------------------------------- DEC-546: menú aparte del resultado
+# Si no se pudo traer el menú después de un resultado que se guarda, solo se ofrece 🏠 Menú.
+VOLVER_AL_MENU = "👉 Cuando quiera, vuelva al menú."
+
+
+# ---------------------------------------------------------------- HU-007: enlace del lavadero
+
+
+def enlace_lavadero(lavadero_nombre: str, codigo_publico: str, enlace: str | None) -> str:
+    """AC-032, RF-017: enlace y código del lavadero para compartir con los clientes.
+    DEC-546: va en un mensaje propio, sin botones, que nunca se edita."""
+    lineas = [f"📍 Enlace de {lavadero_nombre} para sus clientes:"]
+    if enlace:
+        lineas.append(enlace)
+    lineas.append(f"Código: {codigo_publico}")
+    lineas.append("👉 Compártalo para que sus clientes se asocien.")
+    return "\n".join(lineas)

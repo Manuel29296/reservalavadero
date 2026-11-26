@@ -100,6 +100,22 @@ def vista_resultado(
     return "\n".join([*lineas, texto_menu]), teclado
 
 
+async def enviar_menu_aparte(
+    api: ClienteApi, telegram_id: int, enviar: Enviar, yo: dict | None = None
+) -> None:
+    """DEC-546 (guía, sección 10): después de un resultado que se guarda o se comparte (código de
+    operario, enlace del lavadero), el menú va en OTRO mensaje. Así, al tocar un botón del menú,
+    se edita ese mensaje y el resultado queda intacto en el chat."""
+    if yo is None:
+        try:
+            respuesta = await api.solicitar("GET", "/v1/yo", telegram_id)
+            yo = respuesta.json() if respuesta.status_code == 200 else None
+        except ApiNoDisponible:
+            yo = None
+    texto, teclado = _vista_menu(yo) if yo else (textos.VOLVER_AL_MENU, None)
+    await enviar(texto, reply_markup=teclado or teclados.teclado_menu_solo())
+
+
 # HU-002, RF-004, BR-016, BR-018: asocia como cliente por el código del enlace o por el
 # lavadero elegido de la lista. La API decide; el bot muestra el resultado y el menú.
 async def asociar_y_mostrar(

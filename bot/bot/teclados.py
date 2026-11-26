@@ -74,6 +74,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "asociarse_lavadero",  # HU-002
         "generar_codigo",  # HU-004
         "ingresar_codigo",  # HU-005
+        "ver_enlace",  # HU-007
     }
 )
 

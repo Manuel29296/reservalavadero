@@ -1,6 +1,7 @@
 """COMP-003. Identidad: aviso de datos, registro y reconocimiento del usuario (HU-001, SPEC-001),
 elección de lavadero y rol (HU-008), registro de lavadero (HU-003), asociación de clientes (HU-002),
-generación de códigos de invitación (HU-004) y vinculación de operarios con un código (HU-005).
+generación de códigos de invitación (HU-004), vinculación de operarios con un código (HU-005),
+ver y desvincular operarios (HU-006) y enlace del lavadero para clientes (HU-007).
 
 Cada caso de uso abre y confirma su propia transacción; la auditoría va en la
 misma transacción que la acción (COMP-012).
@@ -15,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errores import ErrorDominio
+from app.config import obtener_configuracion
 from app.dominio import lavadero as datos_lavadero
 from app.dominio.normalizacion import normalizar
 from app.dominio.opciones_menu import opciones_menu
@@ -494,3 +496,98 @@ def canjear_codigo(sesion: Session, reloj: Reloj, usuario: Usuario, *, codigo: s
     sesion.commit()
     # RF-015 (aviso al administrador, AC-041) es P2: se agrega en su pasada (DEC-541).
     return ResultadoCanje(vinculacion, _lavadero_existente(sesion.get(Lavadero, lavadero_id)))
+
+
+# ---------------------------------------------------------------- HU-006: ver y desvincular operarios
+# DEC-503: en esta pasada P1 van los endpoints y la guardia que necesitan AC-016, AC-017 y AC-084.
+
+ROL_OPERARIO = "operario"
+ESTADO_ACTIVA = "Activa"
+ESTADO_DESVINCULADA = "Desvinculada"
+
+
+# RF-012, RF-010, BR-002, BR-003, BR-018: solo el administrador de ese lavadero, con ese lavadero y
+# el rol administrador elegidos. Si la guardia rechaza, no se lee ningún dato (AC-016 d, AC-084).
+def listar_operarios(sesion: Session, usuario: Usuario, *, lavadero_id: int) -> list[dict[str, Any]]:
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    operarios = [
+        {"vinculacion_id": vinculacion.id, "nombre": nombre, "estado": vinculacion.estado}
+        for vinculacion, nombre in repositorio.operarios_del_lavadero(sesion, lavadero_id)
+    ]
+    sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
+    return operarios
+
+
+def _vinculacion_no_encontrada() -> ErrorDominio:
+    # DEC-547: no existe o es de otro lavadero; no se dice cuál de los dos (BR-003).
+    return ErrorDominio(404, "vinculacion_no_encontrada", "Ese operario no está en su lavadero.")
+
+
+@dataclass(frozen=True)
+class ResultadoDesvinculacion:
+    vinculacion: Vinculacion
+    nombre: str
+
+
+# RF-009, RF-010, RF-013, BR-002, BR-003, BR-006, BR-008, BR-018, AC-016 c, AC-017 a y b
+def desvincular_operario(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, vinculacion_id: int
+) -> ResultadoDesvinculacion:
+    """Pasa la vinculación de operario a Desvinculada. La confirmación explícita (BR-005) la pide
+    el bot con el resumen antes de llamar; el backend vuelve a verificar todo aquí."""
+    # ARQ-001 sección 11, decisión H-11: guardia, bloqueo del lavadero y guardia otra vez.
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    bloqueos.bloquear_lavadero(sesion, lavadero_id)
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+
+    vinculacion = repositorio.buscar_vinculacion_del_lavadero(sesion, vinculacion_id, lavadero_id)
+    if vinculacion is None:
+        raise _vinculacion_no_encontrada()
+    if vinculacion.rol != ROL_OPERARIO:
+        # BR-008: la desvinculación con el administrador como objetivo se rechaza siempre.
+        raise ErrorDominio(
+            409,
+            "no_se_puede_desvincular_administrador",
+            "El administrador del lavadero no se puede desvincular.",
+        )
+    if vinculacion.estado != ESTADO_ACTIVA:
+        # Estado final (SPEC-001 sección de estados): una vinculación Desvinculada no cambia (DEC-547).
+        raise ErrorDominio(409, "vinculacion_no_activa", "Ese operario ya estaba desvinculado.")
+
+    ahora = reloj.ahora()
+    # RF-009: pierde el acceso de operario en ese lavadero desde este momento.
+    vinculacion.estado = ESTADO_DESVINCULADA
+    vinculacion.desvinculado_en = ahora
+    vinculacion.desvinculado_por = usuario.id
+    # BR-006, RF-013: fecha, hora y responsable de la desvinculación.
+    auditoria.registrar(
+        sesion,
+        accion="operario_desvinculado",
+        ahora=ahora,
+        responsable_id=usuario.id,
+        lavadero_id=lavadero_id,
+        entidad="vinculacion",
+        entidad_id=vinculacion.id,
+    )
+    sesion.commit()
+    operario = sesion.get(Usuario, vinculacion.usuario_id)
+    return ResultadoDesvinculacion(vinculacion, operario.nombre if operario else "")
+
+
+# ---------------------------------------------------------------- HU-007: enlace del lavadero
+
+
+# RF-017, RF-010, BR-002, BR-003, BR-018, AC-032, AC-016 f, AC-017 a
+def consultar_enlace(sesion: Session, usuario: Usuario, *, lavadero_id: int) -> dict[str, Any]:
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    lavadero = _lavadero_existente(sesion.get(Lavadero, lavadero_id))
+    sesion.commit()  # DEC-514
+    # TQ-006: enlace https://t.me/<usuario_del_bot>?start=LAV-XXXXXX (DEC-549 si falta el usuario).
+    bot_usuario = obtener_configuracion().telegram_bot_usuario
+    enlace = f"https://t.me/{bot_usuario}?start={lavadero.codigo_publico}" if bot_usuario else None
+    return {
+        "lavadero_id": lavadero.id,
+        "lavadero_nombre": lavadero.nombre,
+        "codigo_publico": lavadero.codigo_publico,
+        "enlace": enlace,
+    }

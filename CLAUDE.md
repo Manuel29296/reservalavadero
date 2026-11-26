@@ -17,7 +17,7 @@ Proyecto final de Ingeniería de Software 3 (Universidad de Caldas). Estudiante:
 | Especificación técnica | `architecture-agent` | Arquitectura, modelo de datos, contrato de API (ARQ-001) |
 | Desarrollo | `implementador` | Implementar UNA historia de usuario aprobada |
 | Pruebas | `qa-tester` | Escribir y ejecutar pruebas desde los criterios de aceptación |
-| Trazabilidad | `revisor-trazabilidad` | Verificar HU ↔ RF/BR ↔ código ↔ prueba y actualizar la matriz |
+| Trazabilidad | `revisor-trazabilidad` | Una sola vez al final de cada incremento (DEC-545): verificar HU ↔ RF/BR ↔ código ↔ prueba y actualizar la matriz. Hallazgos bajos y observaciones menores de QA solo se anotan |
 | Documentación | `documentador` | Manual de uso, documentación técnica, README |
 
 Comandos: `/spec`, `/arquitectura`, `/implementar HU-XXX`, `/evidencia`, `/estado`.

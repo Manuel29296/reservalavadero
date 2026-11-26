@@ -252,3 +252,30 @@ def insertar_vinculacion_operario(
     sesion.add(vinculacion)
     sesion.flush()
     return vinculacion
+
+
+# ---------------------------------------------------------------- HU-006: operarios del lavadero
+
+
+# RF-012, BR-003: solo las vinculaciones de operario de ESE lavadero (Activas y Desvinculadas).
+def operarios_del_lavadero(sesion: Session, lavadero_id: int) -> list[tuple[Vinculacion, str]]:
+    """Vinculaciones de operario del lavadero con el nombre vigente del usuario.
+    Orden: Activas primero y luego por nombre, para que la lista sea estable."""
+    filas = sesion.execute(
+        select(Vinculacion, Usuario.nombre)
+        .join(Usuario, Usuario.id == Vinculacion.usuario_id)
+        .where(Vinculacion.lavadero_id == lavadero_id, Vinculacion.rol == "operario")
+        .order_by(Vinculacion.estado, Usuario.nombre, Vinculacion.id)
+    ).all()
+    return [(vinculacion, nombre) for vinculacion, nombre in filas]
+
+
+# RF-009, BR-003: la vinculación debe pertenecer al lavadero sobre el que actúa el administrador.
+def buscar_vinculacion_del_lavadero(
+    sesion: Session, vinculacion_id: int, lavadero_id: int
+) -> Vinculacion | None:
+    return sesion.scalars(
+        select(Vinculacion).where(
+            Vinculacion.id == vinculacion_id, Vinculacion.lavadero_id == lavadero_id
+        )
+    ).first()

@@ -1,6 +1,9 @@
 """COMP-002. Endpoints de identidad del Inc 1 (ARQ-001 12B): aviso, registro y perfil (HU-001),
 elección de lavadero y rol (HU-008), registro de lavadero (HU-003), asociación de clientes (HU-002),
-generación de códigos de invitación (HU-004) y canje de códigos (HU-005)."""
+generación de códigos de invitación (HU-004), canje de códigos (HU-005), ver y desvincular
+operarios (HU-006) y enlace del lavadero (HU-007).
+
+Cada ruta nueva se clasifica en app/api/operaciones.py (DEC-548)."""
 
 from typing import Any, Literal
 
@@ -222,3 +225,42 @@ def canjear_codigo(
         "lavadero": {"id": resultado.lavadero.id, "nombre": resultado.lavadero.nombre},
         "yo": identidad.consultar_yo(sesion, usuario),
     }
+
+
+# ---------------------------------------------------------------- HU-006: operarios del lavadero
+
+
+# RF-012, RF-010, BR-002, BR-003, BR-018, AC-016 d, AC-017, AC-084. Rol: administrador.
+@router.get("/lavaderos/{lavadero_id}/operarios")
+def ver_operarios(lavadero_id: int, usuario: UsuarioRegistrado, sesion: SesionBD) -> dict[str, Any]:
+    return {"operarios": identidad.listar_operarios(sesion, usuario, lavadero_id=lavadero_id)}
+
+
+# RF-009, RF-013, BR-006, BR-008, BR-018, AC-016 c, AC-017. Rol: administrador.
+# Toma el bloqueo del lavadero (H-11). Errores: 409 "no_se_puede_desvincular_administrador",
+# 409 "vinculacion_no_activa" y 404 "vinculacion_no_encontrada" (DEC-547).
+@router.post("/lavaderos/{lavadero_id}/operarios/{vinculacion_id}/desvinculacion")
+def desvincular_operario(
+    lavadero_id: int,
+    vinculacion_id: int,
+    usuario: UsuarioRegistrado,
+    sesion: SesionBD,
+    reloj: RelojActual,
+) -> dict[str, Any]:
+    resultado = identidad.desvincular_operario(
+        sesion, reloj, usuario, lavadero_id=lavadero_id, vinculacion_id=vinculacion_id
+    )
+    return {
+        "vinculacion_id": resultado.vinculacion.id,
+        "nombre": resultado.nombre,
+        "estado": resultado.vinculacion.estado,
+    }
+
+
+# ---------------------------------------------------------------- HU-007: enlace del lavadero
+
+
+# RF-017, BR-018, AC-032, AC-016 f, AC-017 a. Rol: administrador. Salida: código público y enlace.
+@router.get("/lavaderos/{lavadero_id}/enlace")
+def ver_enlace(lavadero_id: int, usuario: UsuarioRegistrado, sesion: SesionBD) -> dict[str, Any]:
+    return identidad.consultar_enlace(sesion, usuario, lavadero_id=lavadero_id)

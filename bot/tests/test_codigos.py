@@ -121,18 +121,44 @@ def test_ac_012_a_el_resumen_muestra_el_lavadero_y_todavia_no_genera():
 
 
 def test_ac_012_a_al_confirmar_genera_quita_botones_y_muestra_el_codigo_con_su_vencimiento():
-    api = ApiFalsa({("POST", "/v1/lavaderos/10/codigos"): httpx.Response(201, json=CODIGO_GENERADO)})
+    api = ApiFalsa(
+        {
+            ("POST", "/v1/lavaderos/10/codigos"): httpx.Response(201, json=CODIGO_GENERADO),
+            ("GET", "/v1/yo"): httpx.Response(200, json=YO_ADMIN),
+        }
+    )
 
     _, consulta, mensaje = _pulsar(lavadero.confirmar_generacion, _contexto(api), "cod:si:10")
 
     assert consulta.botones_quitados  # guía: evita el doble clic
-    assert api.llamadas == [("POST", "/v1/lavaderos/10/codigos", None)]
+    assert api.llamadas[0] == ("POST", "/v1/lavaderos/10/codigos", None)
     texto, teclado = mensaje.enviados[0]
     assert texto.splitlines() == [
         "✅ Código de operario: ABCD2345",
         "Compártalo con quien será operario; vence el sáb 21 nov 2026, 10:00 a. m.",
     ]
-    assert _callbacks(teclado) == ["menu"]
+    # DEC-546: el código va solo, sin botones, y el menú en otro mensaje.
+    assert teclado is None
+    texto_menu, teclado_menu = mensaje.enviados[1]
+    assert texto_menu.splitlines()[0] == "📍 Lavadero El Sol · 👤 Administrador"
+    assert "op:generar_codigo" in _callbacks(teclado_menu)
+    assert "ABCD2345" not in texto_menu
+    assert consulta.editados == []  # nada edita el mensaje del código
+
+
+def test_dec_546_si_el_menu_no_llega_el_codigo_igual_queda_solo_y_se_ofrece_volver():
+    api = ApiFalsa(
+        {
+            ("POST", "/v1/lavaderos/10/codigos"): httpx.Response(201, json=CODIGO_GENERADO),
+            ("GET", "/v1/yo"): ApiNoDisponible("ReadTimeout"),
+        }
+    )
+
+    _, _, mensaje = _pulsar(lavadero.confirmar_generacion, _contexto(api), "cod:si:10")
+
+    assert mensaje.enviados[0][1] is None
+    assert mensaje.enviados[1] == (textos.VOLVER_AL_MENU, mensaje.enviados[1][1])
+    assert _callbacks(mensaje.enviados[1][1]) == ["menu"]
 
 
 def test_ac_021_b_rechazo_de_la_api_se_muestra_sin_generar_nada():

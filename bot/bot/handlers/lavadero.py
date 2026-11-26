@@ -1,5 +1,6 @@
 """COMP-001. Registrar un lavadero (HU-003), asociarse como cliente (HU-002), generar un
-código de invitación (HU-004) e ingresar un código de invitación (HU-005), SPEC-001.
+código de invitación (HU-004), ingresar un código de invitación (HU-005) y ver el enlace del
+lavadero (HU-007), SPEC-001.
 
 El bot no decide nada: cada dato lo valida la API (POST /v1/lavaderos/validacion), el
 registro lo hace la API al confirmar (POST /v1/lavaderos) y la asociación también
@@ -35,6 +36,7 @@ from bot.handlers.inicio import (
     _mostrar_aviso,
     _vista_menu,
     asociar_y_mostrar,
+    enviar_menu_aparte,
     vista_resultado,
 )
 
@@ -397,10 +399,9 @@ async def confirmar_generacion(update: Update, contexto: ContextTypes.DEFAULT_TY
         )
         return
     datos = respuesta.json()
-    await responder(
-        textos.codigo_generado(datos["codigo"], datos["vence_en"]),
-        reply_markup=teclados.teclado_menu_solo(),
-    )
+    # DEC-546: el código va en un mensaje nuevo, sin botones, que nunca se edita; el menú va aparte.
+    await responder(textos.codigo_generado(datos["codigo"], datos["vence_en"]))
+    await enviar_menu_aparte(api, usuario.id, responder)
 
 
 # BR-005: si no confirma, no se genera ningún código.
@@ -410,6 +411,68 @@ async def cancelar_generacion(update: Update, contexto: ContextTypes.DEFAULT_TYP
     await consulta.edit_message_text(
         textos.GENERACION_CANCELADA, reply_markup=teclados.teclado_menu_solo()
     )
+
+
+# ---------------------------------------------------------------- HU-007: enlace del lavadero
+
+
+def _usuario_del_bot(contexto: ContextTypes.DEFAULT_TYPE) -> str | None:
+    """DEC-549: usuario del bot que Telegram entregó al arrancar (get_me), para armar el enlace
+    cuando la API no lo trae porque falta TELEGRAM_BOT_USUARIO."""
+    return getattr(getattr(contexto, "bot", None), "username", None)
+
+
+# RF-017, AC-032, BR-018: la API decide si puede verlo (guardia autorizar()); el bot solo lo muestra.
+async def ver_enlace(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    api = _api(contexto)
+    editar = consulta.edit_message_text
+    try:
+        respuesta = await api.solicitar("GET", "/v1/yo", usuario.id)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, editar)  # BR-001
+            return
+    except ApiNoDisponible:
+        await editar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code != 200:
+        await editar(textos.ERROR_INESPERADO, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    yo = respuesta.json()
+    eleccion = yo.get("eleccion")
+    if eleccion is None or "ver_enlace" not in yo.get("opciones", []):
+        # DEC-538: botón viejo (por ejemplo, ya cambió de rol): se muestra el menú vigente.
+        texto, teclado = _vista_menu(yo)
+        await editar(texto, reply_markup=teclado)
+        return
+    # DEC-546: el enlace va en un mensaje nuevo; al menú pulsado se le quitan los botones.
+    await consulta.edit_message_reply_markup(reply_markup=None)
+    responder = consulta.message.reply_text
+    try:
+        respuesta = await api.solicitar(
+            "GET", f"/v1/lavaderos/{int(eleccion['lavadero_id'])}/enlace", usuario.id
+        )
+    except ApiNoDisponible:
+        await responder(
+            textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data)
+        )
+        return
+    if respuesta.status_code != 200:
+        # BR-002, AC-016 f: rechazo traducido, sin datos ajenos.
+        await responder(
+            textos.error_api(_codigo_error(respuesta)), reply_markup=teclados.teclado_menu_solo()
+        )
+        return
+    datos = respuesta.json()
+    enlace = datos.get("enlace")
+    if not enlace and _usuario_del_bot(contexto):
+        # DEC-549: formato de TQ-006 con el usuario del bot.
+        enlace = f"https://t.me/{_usuario_del_bot(contexto)}?start={datos['codigo_publico']}"
+    # AC-032: mensaje propio, sin botones, que nunca se edita (DEC-546); el menú va aparte.
+    await responder(textos.enlace_lavadero(datos["lavadero_nombre"], datos["codigo_publico"], enlace))
+    await enviar_menu_aparte(api, usuario.id, responder, yo)
 
 
 # ---------------------------------------------------------------- HU-005: ingresar código
@@ -612,3 +675,5 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(cancelar_generacion, pattern=r"^cod:no$"))
     # HU-005
     aplicacion.add_handler(formulario_invitacion(), group=GRUPO_INVITACION)
+    # HU-007
+    aplicacion.add_handler(CallbackQueryHandler(ver_enlace, pattern=r"^op:ver_enlace$"))

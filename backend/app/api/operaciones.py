@@ -1,0 +1,44 @@
+"""COMP-002. Clasificación central de las operaciones de la API por el rol que exige la guardia
+(RF-010, RNF-001, BR-018 de SPEC-001; DEC-548).
+
+Cada ruta de /v1 debe aparecer aquí con el permiso que exige:
+- "sin_registrar": no pide registro (aviso y registro, BR-001).
+- "registrado": cualquier usuario registrado, sin importar su lavadero y rol elegidos.
+- "administrador": guardia autorizar() con el lavadero de la ruta y el rol administrador.
+
+La prueba tests/api/test_guardia_operaciones_administrador.py compara esta lista con las rutas
+registradas en la app: si alguien agrega una ruta sin clasificarla, o una ruta sobre un lavadero
+({lavadero_id}) como "registrado", o una operación de administrador que no pasa por la guardia,
+la prueba falla.
+"""
+
+SIN_REGISTRAR = "sin_registrar"
+REGISTRADO = "registrado"
+ADMINISTRADOR = "administrador"
+
+PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
+    # HU-001
+    ("GET", "/v1/aviso"): SIN_REGISTRAR,
+    ("POST", "/v1/usuarios"): SIN_REGISTRAR,
+    ("PUT", "/v1/yo/perfil"): REGISTRADO,
+    ("GET", "/v1/yo"): REGISTRADO,
+    # HU-008: solo entre sus propios lavaderos y roles (BR-018), lo verifica el servicio.
+    ("PUT", "/v1/yo/eleccion"): REGISTRADO,
+    # HU-003
+    ("POST", "/v1/lavaderos/validacion"): REGISTRADO,
+    ("POST", "/v1/lavaderos"): REGISTRADO,
+    # HU-002
+    ("GET", "/v1/lavaderos/activos"): REGISTRADO,
+    ("POST", "/v1/asociaciones"): REGISTRADO,
+    # HU-005
+    ("POST", "/v1/codigos/canje"): REGISTRADO,
+    # BR-018: operaciones de administrador (HU-004, HU-006, HU-007).
+    ("POST", "/v1/lavaderos/{lavadero_id}/codigos"): ADMINISTRADOR,
+    ("GET", "/v1/lavaderos/{lavadero_id}/operarios"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/operarios/{vinculacion_id}/desvinculacion"): ADMINISTRADOR,
+    ("GET", "/v1/lavaderos/{lavadero_id}/enlace"): ADMINISTRADOR,
+}
+
+
+def operaciones_de_administrador() -> list[tuple[str, str]]:
+    return sorted(op for op, permiso in PERMISO_POR_OPERACION.items() if permiso == ADMINISTRADOR)

@@ -34,7 +34,7 @@ def registrar_handlers(aplicacion: Application) -> None:
     """Handlers por HU. Cada HU que atiende una opción del menú la agrega a
     teclados.OPCIONES_IMPLEMENTADAS al registrar su handler "op:<codigo>" (DEC-506)."""
     inicio.registrar(aplicacion)  # HU-001 y HU-008
-    lavadero.registrar(aplicacion)  # HU-003 y HU-002
+    lavadero.registrar(aplicacion)  # HU-003, HU-002, HU-004, HU-005 y HU-007
 
 
 async def _al_iniciar(aplicacion: Application) -> None:
