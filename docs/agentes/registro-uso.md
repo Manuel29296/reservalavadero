@@ -593,3 +593,164 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "a6fe9837cb06b1948", "description": "Verificación B1 e I1-I4", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verificación CORTA y focalizada de dos SPEC Candidatas de ReservaLavadero. Revisa SOLO si quedaron resueltos el hallazgo bloqueante B1 y los importantes I1 a I4 del informe anterior docs/specs/revisiones/SPEC-005_v1.3_SPEC-004_v1.2_revision.md (léelo para saber qué eran).\n\nArchivos nuevos:\n- docs/specs/borradores/SPEC-005/SPEC-005_v1.4.md (DEC-427 cierra OPEN-Q-414 con finalidad operativa; DEC-428 rechazo con mensaje BR-002 para usuarios sin reservas en el lavadero, ejemplo g en AC-429; DEC-429 divide HU-405 en HU-405 lista y HU-406 historial; DEC-430/431)\n- docs/specs/borradores/SPEC-004/SPEC-004_v1.3.md (DEC-315; BR-300 remite a SPEC-005 BR-406 y BR-414; AC-300 h nuevo; secciones 12 y 14 con SPEC-005)\n\nPara cada uno (B1, I1, I2, I3, I4) di: resuelto / parcialmente / no, con evidencia breve (ID y sección). Señala solo problemas NUEVOS que introduzcan estas correcciones si son bloqueantes o importantes (no repases menores). Considera en particular este caso que dejó el autor: un cliente con solo reservas Canceladas en el lavadero (Gloria) no aparece en la lista, pero si se pide directo al backend recibe su historial (no aplica DEC-428): ¿es coherente con DEC-424, DEC-428, BR-406, BR-414 y SPEC-001 BR-002/BR-003?\n\nNo modifiques las SPEC. Lee solo lo necesario (puedes consultar SPEC-001 aprobada para BR-
 [... recortado ...]
 ```
+
+## USO-024 | 2026-11-25 21:00 | architecture-agent
+
+- Tarea: Crear ARQ-001 v1.0
+- Sesión: e420d0f3-778a-42f1-a178-079d5b2f1b85
+
+Prompt suministrado:
+
+```text
+Petición del estudiante (Juan Manuel Carmona, proyecto ReservaLavadero, entrega 3 de diciembre de 2026; hoy es 25 de noviembre de 2026). Lee primero RESERVALAVADERO_CONTEXTO.md y las SPEC aprobadas: docs/specs/aprobadas/SPEC-001_v1.4.md, SPEC-002_v1.1.md, SPEC-003_v1.2.md, SPEC-004_v1.3.md, SPEC-005_v1.4.md. No existe aún ninguna versión de ARQ-001 (docs/arquitectura/borradores/ y aprobadas/ están vacías).
+
+Crear ARQ-001 a partir de esas SPEC. Propuesta técnica a validar: Python 3.12 + FastAPI, SQLAlchemy + Alembic, PostgreSQL, python-telegram-bot con botones en línea y modo polling (la demo corre en el PC del estudiante, sin servidor público), APScheduler con almacén persistente en la base de datos, pytest parametrizado y Docker Compose (que todo arranque con "docker compose up").
+
+Debe incluir:
+1. Diagrama de componentes y capas (bot, API, servicios de dominio, repositorios, programador de recordatorios).
+2. Modelo de datos completo (entidades, campos, relaciones, índices y restricciones), cubriendo usuarios y roles por lavadero, configuración, reservas con puesto asignado, historial de cambios de estado con quién y cuándo, y recordatorios.
+3. Estrategia de concurrencia para que nunca haya sobrecupo con reservas simultáneas, ni en confirmar, modificar, reacomodar o desactivar puestos (por ejemplo, bloqueo por lavadero y día con SELECT FOR UPDATE), y cómo se prueba.
+4. Cómo se cumplen DEC-202 (zona horaria America/Bogota) y DEC-415 a DEC-417 (recordatorio al minuto, margen d
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a968a4e018d7adf82", "description": "Crear ARQ-001 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Petición del estudiante (Juan Manuel Carmona, proyecto ReservaLavadero, entrega 3 de diciembre de 2026; hoy es 25 de noviembre de 2026). Lee primero RESERVALAVADERO_CONTEXTO.md y las SPEC aprobadas: docs/specs/aprobadas/SPEC-001_v1.4.md, SPEC-002_v1.1.md, SPEC-003_v1.2.md, SPEC-004_v1.3.md, SPEC-005_v1.4.md. No existe aún ninguna versión de ARQ-001 (docs/arquitectura/borradores/ y aprobadas/ están vacías).\n\nCrear ARQ-001 a partir de esas SPEC. Propuesta técnica a validar: Python 3.12 + FastAPI, SQLAlchemy + Alembic, PostgreSQL, python-telegram-bot con botones en línea y modo polling (la demo corre en el PC del estudiante, sin servidor público), APScheduler con almacén persistente en la base de datos, pytest parametrizado y Docker Compose (que todo arranque con \"docker compose up\").\n\nDebe incluir:\n1. Diagrama de componentes y capas (bot, API, servicios de dominio, repositorios, programador de recordatorios).\n2. Modelo de datos completo (entidades, campos, relaciones, índices y restricciones), cubriendo usuarios y roles por lavadero, configuración, reservas con puesto asignado, historial de cambios de estado con quién y cuándo, y recordatorios.\n3. Estrategia de concurrencia para que nunca haya sobrecupo con reservas simultáneas, ni en confirmar, modificar, reacomodar o desactivar puestos (por ejemplo, bloque
+[... recortado ...]
+```
+
+## USO-025 | 2026-11-25 21:10 | revisor-trazabilidad
+
+- Tarea: Revisar ARQ-001 v1.0
+- Sesión: e420d0f3-778a-42f1-a178-079d5b2f1b85
+
+Prompt suministrado:
+
+```text
+Revisa la arquitectura candidata docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.0.md (estado Candidata, NO aprobada) de ReservaLavadero contra las SPEC aprobadas en docs/specs/aprobadas/ (SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2, SPEC-004 v1.3, SPEC-005 v1.4). Todavía no hay código: esta es una revisión del diseño, no de código.
+
+Verifica y reporta hallazgos (con severidad Alta/Media/Baja y la sección afectada):
+1. Cobertura: cada RF, BR y AC de las 5 SPEC tiene componente, endpoint, tabla o regla que lo atiende; señala los huérfanos (incluido si los 158 AC están todos en la priorización P1/P2/P3 de la sección 12F y si la clasificación es coherente con lo pedido: P1 = identificación y roles, configuración y activación, disponibilidad y reserva con concurrencia, cancelar/modificar, estados y agenda, recordatorio, reportes).
+2. Modelo de datos: separación por lavadero (lavadero_id), roles por lavadero, historial de estados con quién y cuándo, recordatorios, restricciones e índices.
+3. Concurrencia: que la estrategia (bloqueo de la fila del lavadero + restricción de exclusión) evite el sobrecupo en crear, confirmar, modificar, reacomodar y desactivar puestos, y que la prueba propuesta sea creíble.
+4. DEC-202 (America/Bogota) y DEC-415 a DEC-417 (recordatorio al minuto, margen de 1 minuto, envío tarde tras una caída).
+5. Simplicidad: componentes, capas o endpoints que sobren para la demo (entrega el 3 de diciembre de 2026, hoy 25 de noviembre); el código es la prioridad.
+6. C
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a4e64ae70824f125b", "description": "Revisar ARQ-001 v1.0", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la arquitectura candidata docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.0.md (estado Candidata, NO aprobada) de ReservaLavadero contra las SPEC aprobadas en docs/specs/aprobadas/ (SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2, SPEC-004 v1.3, SPEC-005 v1.4). Todavía no hay código: esta es una revisión del diseño, no de código.\n\nVerifica y reporta hallazgos (con severidad Alta/Media/Baja y la sección afectada):\n1. Cobertura: cada RF, BR y AC de las 5 SPEC tiene componente, endpoint, tabla o regla que lo atiende; señala los huérfanos (incluido si los 158 AC están todos en la priorización P1/P2/P3 de la sección 12F y si la clasificación es coherente con lo pedido: P1 = identificación y roles, configuración y activación, disponibilidad y reserva con concurrencia, cancelar/modificar, estados y agenda, recordatorio, reportes).\n2. Modelo de datos: separación por lavadero (lavadero_id), roles por lavadero, historial de estados con quién y cuándo, recordatorios, restricciones e índices.\n3. Concurrencia: que la estrategia (bloqueo de la fila del lavadero + restricción de exclusión) evite el sobrecupo en crear, confirmar, modificar, reacomodar y desactivar puestos, y que la prueba propuesta sea creíble.\n4. DEC-202 (America/Bogota) y DEC-415 a DEC-417 (recordatorio al minuto, margen de 1 minuto, envío tarde tras 
+[... recortado ...]
+```
+
+## USO-026 | 2026-11-25 21:20 | architecture-agent
+
+- Tarea: Crear ARQ-001 v1.1
+- Sesión: e420d0f3-778a-42f1-a178-079d5b2f1b85
+
+Prompt suministrado:
+
+```text
+Continuar ARQ-001 de ReservaLavadero. Versión actual: docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.0.md (Candidata). Revisión de la v1.0: docs/specs/revisiones/REV-ARQ-001_v1.0.md (léela para el detalle de cada hallazgo H-01 a H-15). SPEC aprobadas en docs/specs/aprobadas/. Hoy es 25 de noviembre de 2026; entrega el 3 de diciembre. No escribas código.
+
+Escribe la v1.1 Candidata en docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.1.md (no modifiques la v1.0), con una sección "Cambios frente a la v1.0" que liste cada cambio con su TQ/H de origen. Actualiza docs/arquitectura/registro.md con esta ejecución. NO marques nada como aprobado: la ARQ sigue Candidata. Las TQ quedan respondidas por el estudiante (regístralas como respondidas con su decisión) y los ADR afectados pueden reflejar la decisión, pero ningún ADR ni la ARQ quedan "Aprobados"/"Aceptados" por aprobación final; eso lo decide el estudiante después.
+
+Decisiones del estudiante (Juan Manuel Carmona Villegas), textuales:
+
+TQ:
+- TQ-001: acepto, pero con la repriorización de H-03.
+- TQ-002: acepto. La tabla recordatorio es la única fuente de verdad, revisada cada 10 segundos y también al arrancar. Que el ADR explique por qué se cambió mi propuesta de almacén persistente de APScheduler.
+- TQ-003: cambio la propuesta por H-04. Se elimina el endpoint POST /v1/recordatorios/inmediatos. La tarea periódica no toma recordatorios de reservas confirmadas hace menos de 20 segundos. Así el bot siempre muestra primero la confirmaci
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a17514bd040945686", "description": "Crear ARQ-001 v1.1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Continuar ARQ-001 de ReservaLavadero. Versión actual: docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.0.md (Candidata). Revisión de la v1.0: docs/specs/revisiones/REV-ARQ-001_v1.0.md (léela para el detalle de cada hallazgo H-01 a H-15). SPEC aprobadas en docs/specs/aprobadas/. Hoy es 25 de noviembre de 2026; entrega el 3 de diciembre. No escribas código.\n\nEscribe la v1.1 Candidata en docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.1.md (no modifiques la v1.0), con una sección \"Cambios frente a la v1.0\" que liste cada cambio con su TQ/H de origen. Actualiza docs/arquitectura/registro.md con esta ejecución. NO marques nada como aprobado: la ARQ sigue Candidata. Las TQ quedan respondidas por el estudiante (regístralas como respondidas con su decisión) y los ADR afectados pueden reflejar la decisión, pero ningún ADR ni la ARQ quedan \"Aprobados\"/\"Aceptados\" por aprobación final; eso lo decide el estudiante después.\n\nDecisiones del estudiante (Juan Manuel Carmona Villegas), textuales:\n\nTQ:\n- TQ-001: acepto, pero con la repriorización de H-03.\n- TQ-002: acepto. La tabla recordatorio es la única fuente de verdad, revisada cada 10 segundos y también al arrancar. Que el ADR explique por qué se cambió mi propuesta de almacén persistente de APScheduler.\n- TQ-003: cambio la propuesta por H-04. Se elimina el endpo
+[... recortado ...]
+```
+
+## USO-027 | 2026-11-25 21:31 | revisor-trazabilidad
+
+- Tarea: Verificar ARQ-001 v1.1
+- Sesión: e420d0f3-778a-42f1-a178-079d5b2f1b85
+
+Prompt suministrado:
+
+```text
+Verificación corta (NO revisión completa) de docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.1.md (Candidata, no aprobada) de ReservaLavadero, frente a la revisión anterior docs/specs/revisiones/REV-ARQ-001_v1.0.md y las SPEC aprobadas en docs/specs/aprobadas/. Sin código todavía.
+
+Verifica SOLO si quedaron resueltos estos hallazgos, según lo que decidió el estudiante:
+- H-01: solo se descarta un recordatorio atrasado (pasó más de 1 minuto desde su hora de envío M Y además pasó la hora límite, BR-413). AC-403 b queda cubierto.
+- H-02: columna version en reserva; cancelar, modificar y cambiar de estado envían la versión esperada; si no coincide, la API rechaza indicando que la reserva cambió y muestra el estado actual; hay prueba de concurrencia para AC-325 b y c.
+- H-03: AC-331, AC-411, AC-429, AC-425, AC-031, AC-084, AC-128, AC-117, AC-231, AC-233 y AC-321 pasaron a P1, y los totales son coherentes (el agente declara P1 95, P2 54, P3 8, más AC-027; total 158). Recuenta.
+- H-04: se eliminó POST /v1/recordatorios/inmediatos; la tarea periódica (cada 10 s) no toma recordatorios de reservas confirmadas hace menos de 20 s, así el bot muestra primero la confirmación; sin restos del endpoint eliminado en ninguna sección.
+- H-05: ninguna llamada a Telegram ocurre con el bloqueo del lavadero tomado ni dentro de una transacción; primero se confirma en la base y luego se envía; toda llamada a Telegram tiene máximo 10 s.
+- H-06: una sola redacción del orden de trabajo (P1 de Inc 1 a Inc
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "ad41aaffc5c24984b", "description": "Verificar ARQ-001 v1.1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verificación corta (NO revisión completa) de docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.1.md (Candidata, no aprobada) de ReservaLavadero, frente a la revisión anterior docs/specs/revisiones/REV-ARQ-001_v1.0.md y las SPEC aprobadas en docs/specs/aprobadas/. Sin código todavía.\n\nVerifica SOLO si quedaron resueltos estos hallazgos, según lo que decidió el estudiante:\n- H-01: solo se descarta un recordatorio atrasado (pasó más de 1 minuto desde su hora de envío M Y además pasó la hora límite, BR-413). AC-403 b queda cubierto.\n- H-02: columna version en reserva; cancelar, modificar y cambiar de estado envían la versión esperada; si no coincide, la API rechaza indicando que la reserva cambió y muestra el estado actual; hay prueba de concurrencia para AC-325 b y c.\n- H-03: AC-331, AC-411, AC-429, AC-425, AC-031, AC-084, AC-128, AC-117, AC-231, AC-233 y AC-321 pasaron a P1, y los totales son coherentes (el agente declara P1 95, P2 54, P3 8, más AC-027; total 158). Recuenta.\n- H-04: se eliminó POST /v1/recordatorios/inmediatos; la tarea periódica (cada 10 s) no toma recordatorios de reservas confirmadas hace menos de 20 s, así el bot muestra primero la confirmación; sin restos del endpoint eliminado en ninguna sección.\n- H-05: ninguna llamada a Telegram ocurre con el bloqueo del lavadero tomado ni dentro de 
+[... recortado ...]
+```
+
+## USO-028 | 2026-11-25 22:22 | architecture-agent
+
+- Tarea: ARQ-001 v1.2 y aprobación
+- Sesión: e420d0f3-778a-42f1-a178-079d5b2f1b85
+
+Prompt suministrado:
+
+```text
+Continuar ARQ-001 de ReservaLavadero. Versión actual: docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.1.md (Candidata). Verificación: docs/specs/revisiones/REV-ARQ-001_v1.1.md (observaciones O-01 y O-02). Hoy es 25 de noviembre de 2026. No escribas código.
+
+Decisiones del estudiante (Juan Manuel Carmona Villegas), textuales:
+- TQ-010: acepto el bloqueo por reserva mientras se envía el recordatorio. Una cancelación puede esperar como máximo 10 segundos. Aplica O-01: ese bloqueo se toma y se libera en una misma conexión de la base de datos, reservada solo para la tarea. Escríbelo en la ARQ y cúbrelo con la prueba de AC-410.
+- TQ-011: acepto medir el margen "al minuto": con M = 7:00 cumple si sale a las 7:00 o a las 7:01, y desde las 7:02 se considera atrasado. Aplica O-02: corrige la cifra a "máximo unos 40 segundos" donde diga 30.
+- TQ-012: acepto que el bot actualice nombre y alias en la API cuando cambien en Telegram y la primera vez que vea al usuario después de arrancar.
+"Son cambios menores. Escríbelos como ARQ-001 v1.2, con su sección de cambios, sin nueva revisión."
+
+Aprobación explícita del estudiante, textual: "Apruebo ARQ-001 v1.2. Yo, Juan Manuel Carmona Villegas, revisé la verificación REV-ARQ-001_v1.1 y confirmo que los hallazgos H-01 a H-06 quedaron resueltos y que las TQ-001 a TQ-012 quedaron como las decidí. Acepto los ADR de esta versión."
+Los tres valores técnicos que propusiste en la v1.1 (espera larga del polling 5 s, tiempo máximo del bot ante la API 20 s,
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a269c2da94519ed72", "description": "ARQ-001 v1.2 y aprobación", "resolvedModel": "claude-sonnet-5-5", "prompt": "Continuar ARQ-001 de ReservaLavadero. Versión actual: docs/arquitectura/borradores/ARQ-001/ARQ-001_v1.1.md (Candidata). Verificación: docs/specs/revisiones/REV-ARQ-001_v1.1.md (observaciones O-01 y O-02). Hoy es 25 de noviembre de 2026. No escribas código.\n\nDecisiones del estudiante (Juan Manuel Carmona Villegas), textuales:\n- TQ-010: acepto el bloqueo por reserva mientras se envía el recordatorio. Una cancelación puede esperar como máximo 10 segundos. Aplica O-01: ese bloqueo se toma y se libera en una misma conexión de la base de datos, reservada solo para la tarea. Escríbelo en la ARQ y cúbrelo con la prueba de AC-410.\n- TQ-011: acepto medir el margen \"al minuto\": con M = 7:00 cumple si sale a las 7:00 o a las 7:01, y desde las 7:02 se considera atrasado. Aplica O-02: corrige la cifra a \"máximo unos 40 segundos\" donde diga 30.\n- TQ-012: acepto que el bot actualice nombre y alias en la API cuando cambien en Telegram y la primera vez que vea al usuario después de arrancar.\n\"Son cambios menores. Escríbelos como ARQ-001 v1.2, con su sección de cambios, sin nueva revisión.\"\n\nAprobación explícita del estudiante, textual: \"Apruebo ARQ-001 v1.2. Yo, Juan Manuel Carmona Villegas, revisé la verificación REV-ARQ-001_v1.1 y confirmo que los hallazgos H-01 a H-06 quedaron resueltos y que las TQ-001 a TQ
+[... recortado ...]
+```
+
+## USO-029 | 2026-11-25 22:30 | revisor-trazabilidad
+
+- Tarea: Prioridades AC en matriz
+- Sesión: e420d0f3-778a-42f1-a178-079d5b2f1b85
+
+Prompt suministrado:
+
+```text
+Actualiza docs/matriz-trazabilidad.md de ReservaLavadero con la prioridad (P1/P2/P3) de cada AC, tomada de la sección 12F de la arquitectura aprobada docs/arquitectura/aprobadas/ARQ-001_v1.2.md (Aprobada el 2026-11-25). Totales esperados: P1 95, P2 54, P3 8, y AC-027 cubierto por AC de SPEC-004 (indícalo así en vez de prioridad); 158 AC en total sobre SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2, SPEC-004 v1.3 y SPEC-005 v1.4.
+
+- Lee primero la matriz actual y conserva su estructura y contenido; agrega una columna de prioridad (o complétala si existe). Si falta algún AC en la matriz, agrégalo con sus HU/RF/BR desde la SPEC aprobada correspondiente.
+- Si la matriz tiene referencias a la arquitectura, apúntalas a ARQ-001 v1.2.
+- Agrega al final un resumen con los totales por SPEC y prioridad y verifica que coincidan con 12F.
+- Todavía no hay código ni pruebas: deja esas columnas como pendientes.
+- No modifiques la ARQ, las SPEC ni ningún otro archivo. No hagas commit.
+Devuélveme un resumen breve: AC actualizados, AC agregados, totales y cualquier discrepancia con 12F.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a0e03093608f4eaea", "description": "Prioridades AC en matriz", "resolvedModel": "claude-sonnet-5-5", "prompt": "Actualiza docs/matriz-trazabilidad.md de ReservaLavadero con la prioridad (P1/P2/P3) de cada AC, tomada de la sección 12F de la arquitectura aprobada docs/arquitectura/aprobadas/ARQ-001_v1.2.md (Aprobada el 2026-11-25). Totales esperados: P1 95, P2 54, P3 8, y AC-027 cubierto por AC de SPEC-004 (indícalo así en vez de prioridad); 158 AC en total sobre SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2, SPEC-004 v1.3 y SPEC-005 v1.4.\n\n- Lee primero la matriz actual y conserva su estructura y contenido; agrega una columna de prioridad (o complétala si existe). Si falta algún AC en la matriz, agrégalo con sus HU/RF/BR desde la SPEC aprobada correspondiente.\n- Si la matriz tiene referencias a la arquitectura, apúntalas a ARQ-001 v1.2.\n- Agrega al final un resumen con los totales por SPEC y prioridad y verifica que coincidan con 12F.\n- Todavía no hay código ni pruebas: deja esas columnas como pendientes.\n- No modifiques la ARQ, las SPEC ni ningún otro archivo. No hagas commit.\nDevuélveme un resumen breve: AC actualizados, AC agregados, totales y cualquier discrepancia con 12F.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\e420d0f3-778a-42f1-a178-079d5b2f1b85\\tasks\\a0e03093608f4eaea.output", "canReadOutputFile": true, "canContinueAgent": true}
+```
