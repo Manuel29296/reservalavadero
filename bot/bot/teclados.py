@@ -72,6 +72,8 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "cambiar_contexto",  # HU-008
         "registrar_lavadero",  # HU-003
         "asociarse_lavadero",  # HU-002
+        "generar_codigo",  # HU-004
+        "ingresar_codigo",  # HU-005
     }
 )
 
@@ -165,3 +167,29 @@ def accion_reintentar_asociacion(cuerpo: dict) -> str:
     if len(accion.encode()) <= LIMITE_CALLBACK_BYTES:
         return accion
     return "op:asociarse_lavadero"
+
+
+# HU-004, BR-005: confirmar o cancelar la generación. El lavadero viaja en el callback y la
+# API vuelve a verificar los permisos al confirmar (contexto 3.2). DEC-540: sin "Corregir",
+# porque la generación no tiene datos que corregir.
+def teclado_confirmar_generacion(lavadero_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_CONFIRMAR, f"cod:si:{int(lavadero_id)}"),
+                boton(textos.BOTON_CANCELAR, "cod:no"),
+            ]
+        ]
+    )
+
+
+# HU-005: después de un código no válido se puede escribir otro o volver al menú.
+def teclado_reintentar_codigo() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTONES_OPCION["ingresar_codigo"], "op:ingresar_codigo"),
+                boton(textos.BOTON_MENU, "menu"),
+            ]
+        ]
+    )

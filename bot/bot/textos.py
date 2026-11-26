@@ -5,6 +5,8 @@ Trato de usted, máximo 4 líneas, emojis con significado fijo.
 Excepción: los textos literales de una SPEC aprobada (aviso DEC-020) se copian tal cual.
 """
 
+from datetime import datetime
+
 # Botones comunes (máximo 24 caracteres)
 BOTON_MENU = "🏠 Menú"
 BOTON_VOLVER = "⬅️ Volver"
@@ -195,7 +197,7 @@ def asociado(nombre: str, ya_asociado: bool) -> str:
 
 
 # DEC-013, RF-011: se conserva la elección; se indica cómo trabajar con el lavadero nuevo.
-PISTA_CAMBIAR_CONTEXTO = "👉 Para trabajar con él, use «Cambiar lavadero o rol»."
+PISTA_CAMBIAR_CONTEXTO = "👉 Para trabajar con ese lavadero y rol, use «Cambiar lavadero o rol»."
 
 # Rechazos 409 de HU-002 y HU-003 (guía, sección 7): qué pasó y qué hacer, sin datos ajenos.
 ERRORES_API.update(
@@ -226,3 +228,72 @@ MENU_ELIJA_CONTEXTO_TRAS_RESULTADO = "Elija con qué lavadero y rol quiere traba
 
 # DEC-532: botón viejo de un formulario que ya terminó (qué pasó y qué hacer).
 FORMULARIO_TERMINADO = "⚠️ Ese formulario ya terminó.\n👉 Vuelva al menú para empezar de nuevo."
+
+
+# ---------------------------------------------------------------- Fechas y horas (guía, sección 4)
+_DIAS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+_MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+
+def fecha_hora(instante_iso: str) -> str:
+    """Formato de la guía: "sáb 21 nov 2026, 10:00 a. m.".
+
+    DEC-535: la API entrega el instante ya en hora de Bogotá (ISO 8601 con desfase); el bot
+    solo lo muestra, sin convertir zonas ni calcular nada.
+    """
+    instante = datetime.fromisoformat(instante_iso)
+    hora = instante.hour % 12 or 12
+    sufijo = "a. m." if instante.hour < 12 else "p. m."
+    return (
+        f"{_DIAS[instante.weekday()]} {instante.day} {_MESES[instante.month - 1]} {instante.year}, "
+        f"{hora}:{instante.minute:02d} {sufijo}"
+    )
+
+
+# ---------------------------------------------------------------- HU-004: generar código de invitación
+
+
+def resumen_generar_codigo(lavadero_nombre: str) -> str:
+    """BR-005, RNF-003: resumen con el nombre del lavadero antes de confirmar la generación."""
+    return (
+        "🔑 Confirme que quiere generar un código de operario:\n"
+        f"Lavadero: {lavadero_nombre}\n"
+        "Vence 24 horas después de generado y sirve una sola vez."
+    )
+
+
+def codigo_generado(codigo: str, vence_en_iso: str) -> str:
+    """AC-012 a, RF-007: el código con su vencimiento, para compartirlo."""
+    return (
+        f"✅ Código de operario: {codigo}\n"
+        f"Compártalo con quien será operario; vence el {fecha_hora(vence_en_iso)}"
+    )
+
+
+GENERACION_CANCELADA = "❌ Operación cancelada. No se generó ningún código."
+
+# ---------------------------------------------------------------- HU-005: ingresar código de invitación
+PEDIR_CODIGO_INVITACION = (
+    "🔑 Escriba el código de invitación que le dio el administrador. Ej.: ABCD2345"
+)
+
+
+def vinculado_como_operario(lavadero_nombre: str) -> str:
+    """AC-013: el usuario queda como operario de ese lavadero."""
+    return f"✅ Ahora es operario de {lavadero_nombre}."
+
+
+ERRORES_API.update(
+    {
+        # BR-010, E5: inexistente, usado, anulado o vencido (guía, sección 7).
+        "codigo_no_valido": (
+            "❌ Ese código no es válido: no existe, ya se usó, se anuló o venció.\n"
+            "👉 Revíselo o pídale uno nuevo al administrador del lavadero."
+        ),
+        # BR-009, E6: ya tiene un rol de trabajo en ese lavadero; no se usa el código (DEC-543).
+        "ya_tiene_rol": (
+            "❌ Usted ya tiene un rol de trabajo en ese lavadero.\n"
+            "👉 No necesita un código para ese lavadero; elíjalo en «Cambiar lavadero o rol»."
+        ),
+    }
+)

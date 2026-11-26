@@ -989,3 +989,72 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "a32afffdb82a345fd", "description": "Trazabilidad de HU-003 y HU-002", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-003 y HU-002 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-007 (HU-003), AC-006 y AC-026 (HU-002), más las pruebas de AC-031 b activadas (registrar lavadero y asociación; la de canje sigue omitida hasta HU-005).\nCadenas: HU-003 ↔ RF-005, RF-006, RF-013, RF-016, BR-005, BR-006, BR-008, BR-012, RNF-003, RNF-004; HU-002 ↔ RF-004, RF-016, BR-009, BR-016, BR-018, RNF-004 ↔ código ↔ AC ↔ pruebas. Las RF/BR que también cubren AC P2/P3 (AC-008, AC-010, AC-011, AC-059, AC-079, AC-081, AC-082, AC-083, AC-085, RF-014) márcalas como parciales o pendientes según corresponda; QA dejó pruebas de concurrencia de AC-079/081/082 (marca p2) que pasan: anótalas como adelantadas.\n\nCódigo: backend/app/dominio/normalizacion.py, backend/app/dominio/lavadero.py, backend/app/persistencia/repositorios/identidad.py, backend/app/servicios/identidad.py, backend/app/api/identidad.py; bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py, bot/bot/textos.py, bot/bot/teclados.py, bot/bot/main.py. Pruebas: backend/tests/api/test_hu003_registrar_lavadero.py, test_hu002_asociacion.py, tests/unit/test_datos_lavadero.py, tests/concurrencia/test_ac_079_081_082_lavadero_y_asociacion.py, test_hu001_identificacion.py (AC-031 b); bot/tests/test_lavad
 [... recortado ...]
 ```
+
+## USO-039 | 2026-11-26 16:55 | implementador
+
+- Tarea: Implementar HU-004 y HU-005
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Implementa HU-004 y HU-005 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md) siguiendo ARQ-001 v1.2 (docs/arquitectura/aprobadas/ARQ-001_v1.2.md; lee solo las secciones de contrato de API, modelo de datos de código de invitación/vinculación, permisos (guardia autorizar, sección 11), concurrencia, formularios del bot y 12D/12E que necesites). Solo sus AC P1:
+- HU-004 (línea ~96; RF-007, RF-013, RF-015, BR-005, BR-006, BR-010, RNF-003, RNF-005): AC-012 a, b (línea ~288): el administrador, con A y el rol administrador elegidos, confirma la generación; se genera un código Pendiente aleatorio de 8 caracteres para A, vence a las 24 h, se le muestra con su vencimiento y se audita (fecha, hora, administrador). Funciona también con A En configuración. Debe pasar por la guardia `autorizar()` de backend/app/servicios/permisos.py (rol administrador).
+- HU-005 (línea ~97; RF-008, BR-008, BR-009, BR-010, RNF-004): AC-013 a, b, c, d (línea ~289): ingresar un código Pendiente no vencido deja al usuario como operario solo de A y el código queda Usado; límite exacto de vencimiento (b); operario desvinculado obtiene vinculación nueva Activa y la anterior sigue Desvinculada (c); un cliente conserva su asociación (d). Concurrencia (RNF-004): el código se usa una sola vez.
+AC P2/P3 de estas HU (AC-008, AC-015, AC-029, AC-033, AC-041, AC-048, AC-080; consultar y anular códigos; aviso al administrador cuando se vincula un operario, RF-018/RF-019) NO entran. Si para que AC-012/AC-013 sean corr
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "ab59025b654c88069", "description": "Implementar HU-004 y HU-005", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa HU-004 y HU-005 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md) siguiendo ARQ-001 v1.2 (docs/arquitectura/aprobadas/ARQ-001_v1.2.md; lee solo las secciones de contrato de API, modelo de datos de código de invitación/vinculación, permisos (guardia autorizar, sección 11), concurrencia, formularios del bot y 12D/12E que necesites). Solo sus AC P1:\n- HU-004 (línea ~96; RF-007, RF-013, RF-015, BR-005, BR-006, BR-010, RNF-003, RNF-005): AC-012 a, b (línea ~288): el administrador, con A y el rol administrador elegidos, confirma la generación; se genera un código Pendiente aleatorio de 8 caracteres para A, vence a las 24 h, se le muestra con su vencimiento y se audita (fecha, hora, administrador). Funciona también con A En configuración. Debe pasar por la guardia `autorizar()` de backend/app/servicios/permisos.py (rol administrador).\n- HU-005 (línea ~97; RF-008, BR-008, BR-009, BR-010, RNF-004): AC-013 a, b, c, d (línea ~289): ingresar un código Pendiente no vencido deja al usuario como operario solo de A y el código queda Usado; límite exacto de vencimiento (b); operario desvinculado obtiene vinculación nueva Activa y la anterior sigue Desvinculada (c); un cliente conserva su asociación (d). Concurrencia (RNF-004): el código se usa una sola vez.\nAC P2/P3 de estas HU (AC-008, AC-015, AC-029,
+[... recortado ...]
+```
+
+## USO-040 | 2026-11-26 17:04 | qa-tester
+
+- Tarea: QA de HU-004 y HU-005
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Verifica HU-004 y HU-005 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-012 a, b (HU-004, línea ~288) y AC-013 a, b, c, d (HU-005, línea ~289); y las pruebas activadas: AC-021 b y c de punta a punta (backend/tests/api/test_hu008_eleccion.py) y AC-031 b canje (backend/tests/api/test_hu001_identificacion.py). Ya no debe quedar ninguna prueba omitida. Decisiones vigentes: docs/decisiones-implementacion.md, DEC-505, DEC-510 a DEC-541 (en especial DEC-535 a DEC-541).
+
+Código: backend/app/servicios/identidad.py (generar_codigo, canjear_codigo), backend/app/persistencia/repositorios/identidad.py, backend/app/api/identidad.py (POST /v1/lavaderos/{id}/codigos, POST /v1/codigos/canje), backend/app/servicios/permisos.py (autorizar), bot/bot/handlers/lavadero.py, bot/bot/textos.py, bot/bot/teclados.py. Pruebas del implementador: backend/tests/api/test_hu004_generar_codigo.py, test_hu005_ingresar_codigo.py; bot/tests/test_codigos.py. Reloj: RelojFijo del conftest.
+
+Tareas:
+1. Revisa que cada ejemplo de AC-012 y AC-013 tenga prueba con el ID del AC, incluidos permisos y separación por lavadero (RNF-001: solo el administrador de A con A y rol administrador elegidos genera; operario, cliente, admin de otro lavadero, sin rol → rechazo sin efectos; el canje da rol operario SOLO en A) y el límite exacto de vencimiento. Agrega concurrencia (RNF-004, AC-080 aunque sea P2, marca p2 como las demás de backend/tests/concurrencia/): dos usuarios canjean 
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a5342ea1fdc563c5c", "description": "QA de HU-004 y HU-005", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verifica HU-004 y HU-005 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-012 a, b (HU-004, línea ~288) y AC-013 a, b, c, d (HU-005, línea ~289); y las pruebas activadas: AC-021 b y c de punta a punta (backend/tests/api/test_hu008_eleccion.py) y AC-031 b canje (backend/tests/api/test_hu001_identificacion.py). Ya no debe quedar ninguna prueba omitida. Decisiones vigentes: docs/decisiones-implementacion.md, DEC-505, DEC-510 a DEC-541 (en especial DEC-535 a DEC-541).\n\nCódigo: backend/app/servicios/identidad.py (generar_codigo, canjear_codigo), backend/app/persistencia/repositorios/identidad.py, backend/app/api/identidad.py (POST /v1/lavaderos/{id}/codigos, POST /v1/codigos/canje), backend/app/servicios/permisos.py (autorizar), bot/bot/handlers/lavadero.py, bot/bot/textos.py, bot/bot/teclados.py. Pruebas del implementador: backend/tests/api/test_hu004_generar_codigo.py, test_hu005_ingresar_codigo.py; bot/tests/test_codigos.py. Reloj: RelojFijo del conftest.\n\nTareas:\n1. Revisa que cada ejemplo de AC-012 y AC-013 tenga prueba con el ID del AC, incluidos permisos y separación por lavadero (RNF-001: solo el administrador de A con A y rol administrador elegidos genera; operario, cliente, admin de otro lavadero, sin rol → rechazo sin efectos; el canje da rol operario SOLO
+[... recortado ...]
+```
+
+## USO-041 | 2026-11-26 17:10 | revisor-trazabilidad
+
+- Tarea: Trazabilidad de HU-004 y HU-005
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Revisa la trazabilidad y calidad SOLO de HU-004 y HU-005 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-012 (HU-004) y AC-013 (HU-005), más las pruebas activadas: AC-021 b y c de punta a punta (HU-008) y AC-031 b canje (HU-001). Ya no queda ninguna prueba omitida.
+Cadenas: HU-004 ↔ RF-007, RF-013, RF-015, RF-018, RF-019, BR-005, BR-006, BR-010, RNF-003, RNF-005; HU-005 ↔ RF-008, RF-014, BR-008, BR-009, BR-010, RNF-004 ↔ código ↔ AC ↔ pruebas. Marca como parciales/pendientes lo que depende de AC P2/P3 (AC-008, AC-015, AC-029, AC-033, AC-041, AC-048; RF-015 aviso al administrador no implementado, DEC-541). AC-080 (P2) quedó adelantado con pruebas de concurrencia (backend/tests/concurrencia/test_ac_080_mismo_codigo.py): anótalo.
+
+Código: backend/app/servicios/identidad.py (generar_codigo, canjear_codigo), backend/app/servicios/permisos.py, backend/app/persistencia/repositorios/identidad.py, backend/app/api/identidad.py (POST /v1/lavaderos/{id}/codigos, POST /v1/codigos/canje); bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py, bot/bot/textos.py, bot/bot/teclados.py. Pruebas: backend/tests/api/test_hu004_generar_codigo.py, test_hu005_ingresar_codigo.py, test_hu008_eleccion.py, test_hu001_identificacion.py, tests/concurrencia/test_ac_080_mismo_codigo.py; bot/tests/test_codigos.py. Evidencia QA: docs/pruebas/evidencias/20261126-HU-004-HU-005.md (backend 165 pasan, 0 omitidas; bot 134 pasan).
+Decisiones: docs/decisiones-implementa
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a02cdcd2539f148fb", "description": "Trazabilidad de HU-004 y HU-005", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-004 y HU-005 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementadas solo con sus AC P1: AC-012 (HU-004) y AC-013 (HU-005), más las pruebas activadas: AC-021 b y c de punta a punta (HU-008) y AC-031 b canje (HU-001). Ya no queda ninguna prueba omitida.\nCadenas: HU-004 ↔ RF-007, RF-013, RF-015, RF-018, RF-019, BR-005, BR-006, BR-010, RNF-003, RNF-005; HU-005 ↔ RF-008, RF-014, BR-008, BR-009, BR-010, RNF-004 ↔ código ↔ AC ↔ pruebas. Marca como parciales/pendientes lo que depende de AC P2/P3 (AC-008, AC-015, AC-029, AC-033, AC-041, AC-048; RF-015 aviso al administrador no implementado, DEC-541). AC-080 (P2) quedó adelantado con pruebas de concurrencia (backend/tests/concurrencia/test_ac_080_mismo_codigo.py): anótalo.\n\nCódigo: backend/app/servicios/identidad.py (generar_codigo, canjear_codigo), backend/app/servicios/permisos.py, backend/app/persistencia/repositorios/identidad.py, backend/app/api/identidad.py (POST /v1/lavaderos/{id}/codigos, POST /v1/codigos/canje); bot/bot/handlers/lavadero.py, bot/bot/handlers/inicio.py, bot/bot/textos.py, bot/bot/teclados.py. Pruebas: backend/tests/api/test_hu004_generar_codigo.py, test_hu005_ingresar_codigo.py, test_hu008_eleccion.py, test_hu001_identificacion.py, tests/concurrencia/test_ac_080_mismo_codigo.p
+[... recortado ...]
+```

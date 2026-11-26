@@ -5,7 +5,7 @@ AC P1: AC-021 (a, b, c).
 - AC-021 b y c: "generar un código" es HU-004 (RF-007) y aún no existe. Por DEC-510 (ver DEC-512)
   la guardia autorizar() se prueba con una operación de administrador de prueba, montada solo en
   este archivo, que deja una fila de auditoría como efecto observable. Las pruebas extremo a
-  extremo con POST /v1/lavaderos/{id}/codigos quedan omitidas hasta HU-004.
+  extremo con POST /v1/lavaderos/{id}/codigos se activaron en HU-004.
 - DEC-505: con una sola opción, la API la toma como elegida; nunca sale un menú vacío.
 Datos ficticios; ids de Telegram de la serie 7000008xx.
 """
@@ -301,9 +301,6 @@ def test_ac_021_b_lavadero_inexistente_responde_igual_que_uno_ajeno(
     assert respuesta.json()["codigo"] == "sin_permiso"
 
 
-@pytest.mark.skip(
-    reason="Se activa en HU-004 (generar código, RF-007): POST /v1/lavaderos/{id}/codigos aún no existe"
-)
 def test_ac_021_b_generar_codigo_con_rol_cliente_elegido_no_crea_codigo(cliente, sesion, escenario):
     """AC-021 b extremo a extremo: Ana con el rol cliente de A elegido pide generar un código para A."""
     ana, a = escenario["ana"], escenario["a"]
@@ -314,9 +311,6 @@ def test_ac_021_b_generar_codigo_con_rol_cliente_elegido_no_crea_codigo(cliente,
     assert _contar(sesion, CodigoInvitacion, CodigoInvitacion.lavadero_id == a.id) == 0
 
 
-@pytest.mark.skip(
-    reason="Se activa en HU-004 (generar código, RF-007): POST /v1/lavaderos/{id}/codigos aún no existe"
-)
 def test_ac_021_c_con_rol_administrador_elegido_genera_codigo_pendiente(cliente, sesion, escenario):
     """AC-021 c extremo a extremo: Ana elige el rol administrador en A y genera el código Pendiente."""
     ana, a = escenario["ana"], escenario["a"]

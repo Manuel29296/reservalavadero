@@ -18,7 +18,13 @@ from app.persistencia.modelos import (
     Vinculacion,
 )
 from app.reloj import ZONA_BOGOTA
-from tests.fabricas import crear_codigo_usado, crear_lavadero, crear_usuario, crear_vinculacion
+from tests.fabricas import (
+    crear_codigo_pendiente,
+    crear_codigo_usado,
+    crear_lavadero,
+    crear_usuario,
+    crear_vinculacion,
+)
 
 pytestmark = pytest.mark.p1
 
@@ -335,21 +341,27 @@ def test_ac_031_b_persona_sin_registrar_con_enlace_de_lavadero_activo_no_queda_a
     assert _contar(sesion, AsociacionCliente) == asociaciones_antes
 
 
-@pytest.mark.parametrize(
-    ("ruta", "cuerpo"),
-    [
-        pytest.param(
-            "/v1/codigos/canje",
-            {"codigo": "ABCD2345"},
-            id="ingresar-codigo",
-            marks=pytest.mark.skip(
-                reason="Se activa en HU-005 (canje de código): POST /v1/codigos/canje aún no existe"
-            ),
-        ),
-    ],
-)
-def test_ac_031_b_operaciones_de_persona_sin_registrar(cliente, sesion, ruta, cuerpo):
-    """Se completa cuando existan los endpoints: debe responder 403 aviso_requerido sin cambios."""
-    respuesta = cliente.post(ruta, headers=_tg(700000022), json=cuerpo)
+def test_ac_031_b_persona_sin_registrar_no_ingresa_codigo_y_el_codigo_sigue_pendiente(
+    cliente, sesion, reloj
+):
+    """Activado en HU-005: POST /v1/codigos/canje con un código Pendiente del lavadero A."""
+    telegram_id = 700000022
+    ahora = reloj.ahora()
+    lavadero_a = crear_lavadero(sesion, ahora, nombre="Lavadero El Sol", estado="Activo")
+    ana = crear_usuario(sesion, ahora, telegram_id=700000025, nombre="Ana Ríos")
+    crear_vinculacion(sesion, ahora, ana.id, lavadero_a.id, "administrador")
+    codigo = crear_codigo_pendiente(sesion, ahora, lavadero_a.id, ana.id)
+    vinculaciones_antes = _contar(sesion, Vinculacion)
+    auditoria_antes = _contar(sesion, RegistroAuditoria)
+
+    respuesta = cliente.post(
+        "/v1/codigos/canje", headers=_tg(telegram_id), json={"codigo": codigo.codigo}
+    )
+
     assert respuesta.status_code == 403
     assert respuesta.json()["codigo"] == "aviso_requerido"
+    assert _usuarios_de(sesion, telegram_id) == 0
+    assert _contar(sesion, Vinculacion) == vinculaciones_antes
+    assert _contar(sesion, RegistroAuditoria) == auditoria_antes
+    sesion.refresh(codigo)
+    assert codigo.estado == "Pendiente"

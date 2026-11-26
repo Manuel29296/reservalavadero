@@ -1,14 +1,21 @@
 """COMP-009. Consultas del módulo de identidad (SPEC-001): usuarios, roles,
-registro de lavaderos (HU-003) y asociación de clientes (HU-002)."""
+registro de lavaderos (HU-003), asociación de clientes (HU-002) y códigos de
+invitación de operarios (HU-004 y HU-005)."""
 
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.persistencia.modelos import AsociacionCliente, Lavadero, Usuario, Vinculacion
+from app.persistencia.modelos import (
+    AsociacionCliente,
+    CodigoInvitacion,
+    Lavadero,
+    Usuario,
+    Vinculacion,
+)
 
 _ORDEN_ROL = {"administrador": 0, "operario": 1, "cliente": 2}
 
@@ -160,3 +167,88 @@ def insertar_asociacion_si_no_existe(
     )
     return sesion.execute(sentencia).scalar_one_or_none() is not None
 
+
+
+# ---------------------------------------------------------------- HU-004 y HU-005: códigos de invitación
+
+
+# BR-010, ADR-010: el código es único en la base (uq_codigo_invitacion_codigo).
+def insertar_codigo_si_no_existe(
+    sesion: Session,
+    *,
+    lavadero_id: int,
+    codigo: str,
+    generado_por: int,
+    generado_en: datetime,
+    vence_en: datetime,
+) -> int | None:
+    """Inserta el código Pendiente. Devuelve None si ese texto ya existía (muy improbable)."""
+    sentencia = (
+        insert(CodigoInvitacion)
+        .values(
+            lavadero_id=lavadero_id,
+            codigo=codigo,
+            estado="Pendiente",
+            generado_por=generado_por,
+            generado_en=generado_en,
+            vence_en=vence_en,
+        )
+        .on_conflict_do_nothing(index_elements=[CodigoInvitacion.codigo])
+        .returning(CodigoInvitacion.id)
+    )
+    return sesion.execute(sentencia).scalar_one_or_none()
+
+
+def buscar_codigo(sesion: Session, codigo: str) -> CodigoInvitacion | None:
+    return sesion.scalars(select(CodigoInvitacion).where(CodigoInvitacion.codigo == codigo)).first()
+
+
+# BR-008, BR-009: rol de trabajo (administrador u operario) Activo en ese lavadero.
+def tiene_rol_de_trabajo(sesion: Session, usuario_id: int, lavadero_id: int) -> bool:
+    return (
+        sesion.scalars(
+            select(Vinculacion.id).where(
+                Vinculacion.usuario_id == usuario_id,
+                Vinculacion.lavadero_id == lavadero_id,
+                Vinculacion.estado == "Activa",
+            )
+        ).first()
+        is not None
+    )
+
+
+# BR-010, RNF-004, AC-080 (ARQ-001 sección 11): un solo UPDATE condicionado; si dos
+# personas usan el mismo código al mismo tiempo, solo una lo gana.
+def marcar_codigo_usado(
+    sesion: Session, *, codigo_id: int, usuario_id: int, ahora: datetime
+) -> bool:
+    """Pasa el código de Pendiente a Usado si no ha vencido. Devuelve False si no se pudo."""
+    sentencia = (
+        update(CodigoInvitacion)
+        .where(
+            CodigoInvitacion.id == codigo_id,
+            CodigoInvitacion.estado == "Pendiente",
+            # BR-010, CL-015: vence exactamente a las 24 horas; desde ese instante se rechaza.
+            CodigoInvitacion.vence_en > ahora,
+        )
+        .values(estado="Usado", usado_por=usuario_id, usado_en=ahora)
+        .returning(CodigoInvitacion.id)
+    )
+    return sesion.execute(sentencia).scalar_one_or_none() is not None
+
+
+def insertar_vinculacion_operario(
+    sesion: Session, *, usuario_id: int, lavadero_id: int, codigo_id: int, ahora: datetime
+) -> Vinculacion:
+    """RF-008: vinculación nueva Activa de operario, con el código que la originó."""
+    vinculacion = Vinculacion(
+        usuario_id=usuario_id,
+        lavadero_id=lavadero_id,
+        rol="operario",
+        estado="Activa",
+        codigo_id=codigo_id,
+        creado_en=ahora,
+    )
+    sesion.add(vinculacion)
+    sesion.flush()
+    return vinculacion

@@ -1,4 +1,5 @@
-"""COMP-001. Registrar un lavadero (HU-003) y asociarse como cliente (HU-002), SPEC-001.
+"""COMP-001. Registrar un lavadero (HU-003), asociarse como cliente (HU-002), generar un
+código de invitación (HU-004) e ingresar un código de invitación (HU-005), SPEC-001.
 
 El bot no decide nada: cada dato lo valida la API (POST /v1/lavaderos/validacion), el
 registro lo hace la API al confirmar (POST /v1/lavaderos) y la asociación también
@@ -32,6 +33,7 @@ from bot.handlers.inicio import (
     _codigo_error,
     _es_aviso_requerido,
     _mostrar_aviso,
+    _vista_menu,
     asociar_y_mostrar,
     vista_resultado,
 )
@@ -41,8 +43,11 @@ PEDIR_DATO, CONFIRMAR = range(2)
 ESPERAR_CODIGO = 0
 CLAVE_FORMULARIO = "registro_lavadero"
 CLAVE_CODIGO = "codigo_lavadero_abierto"  # DEC-532: marca del formulario del código
+ESPERAR_INVITACION = 0
+CLAVE_INVITACION = "codigo_invitacion_abierto"  # DEC-532: marca del formulario de HU-005
 GRUPO_REGISTRO = 1
 GRUPO_CODIGO = 2
+GRUPO_INVITACION = 3
 
 
 def _formulario(contexto: ContextTypes.DEFAULT_TYPE) -> dict[str, Any]:
@@ -329,15 +334,171 @@ async def cerrar_codigo(_update: Update, contexto: ContextTypes.DEFAULT_TYPE) ->
     return ConversationHandler.END
 
 
-# DEC-532: botón viejo de un formulario que ya terminó ("lav:*" o "asoc:cancelar").
+# ---------------------------------------------------------------- HU-004: generar código
+
+
+# RF-007, BR-005, BR-018, RNF-003: resumen con el nombre del lavadero elegido antes de generar.
+# El bot no decide permisos: muestra la opción solo si la API la incluye en el menú del rol
+# elegido (BR-019) y, al confirmar, la API vuelve a verificar todo con su guardia.
+async def resumen_generar_codigo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    api = _api(contexto)
+    editar = consulta.edit_message_text
+    try:
+        respuesta = await api.solicitar("GET", "/v1/yo", usuario.id)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, editar)  # BR-001
+            return
+    except ApiNoDisponible:
+        await editar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code != 200:
+        await editar(textos.ERROR_INESPERADO, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    yo = respuesta.json()
+    eleccion = yo.get("eleccion")
+    if eleccion is None or "generar_codigo" not in yo.get("opciones", []):
+        # DEC-538: botón viejo (por ejemplo, ya cambió de rol): se muestra el menú vigente.
+        texto, teclado = _vista_menu(yo)
+        await editar(texto, reply_markup=teclado)
+        return
+    await editar(
+        f"{textos.cabecera(yo)}\n{textos.resumen_generar_codigo(eleccion['lavadero_nombre'])}",
+        reply_markup=teclados.teclado_confirmar_generacion(eleccion["lavadero_id"]),
+    )
+
+
+# RF-007, AC-012: solo al confirmar se pide a la API generar el código.
+async def confirmar_generacion(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    lavadero_id = int(consulta.data.split(":")[2])
+    # Guía, sección 2: después de confirmar se quitan los botones (evita el doble clic).
+    await consulta.edit_message_reply_markup(reply_markup=None)
+    responder = consulta.message.reply_text
+    api = _api(contexto)
+    try:
+        respuesta = await api.solicitar("POST", f"/v1/lavaderos/{lavadero_id}/codigos", usuario.id)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, responder)  # BR-001
+            return
+    except ApiNoDisponible:
+        await responder(
+            textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data)
+        )
+        return
+    if respuesta.status_code != 201:
+        # BR-002, AC-021 b: rechazo traducido, sin datos ajenos.
+        await responder(
+            textos.error_api(_codigo_error(respuesta)), reply_markup=teclados.teclado_menu_solo()
+        )
+        return
+    datos = respuesta.json()
+    await responder(
+        textos.codigo_generado(datos["codigo"], datos["vence_en"]),
+        reply_markup=teclados.teclado_menu_solo(),
+    )
+
+
+# BR-005: si no confirma, no se genera ningún código.
+async def cancelar_generacion(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    await consulta.edit_message_text(
+        textos.GENERACION_CANCELADA, reply_markup=teclados.teclado_menu_solo()
+    )
+
+
+# ---------------------------------------------------------------- HU-005: ingresar código
+
+
+# RF-008, BR-018: cualquier usuario registrado puede ingresar un código; la API decide.
+async def pedir_codigo_invitacion(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> int:
+    consulta = update.callback_query
+    await consulta.answer()
+    await consulta.edit_message_text(
+        textos.PEDIR_CODIGO_INVITACION,
+        reply_markup=teclados.teclado_formulario("inv", con_volver=False),
+    )
+    contexto.user_data[CLAVE_INVITACION] = True
+    return ESPERAR_INVITACION
+
+
+# RF-008, AC-013: el código se envía tal cual; la API lo valida (BR-010) y vincula.
+async def recibir_codigo_invitacion(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> int:
+    mensaje = update.effective_message
+    usuario = update.effective_user
+    api = _api(contexto)
+    try:
+        respuesta = await api.solicitar(
+            "POST", "/v1/codigos/canje", usuario.id, json={"codigo": mensaje.text}
+        )
+        if _es_aviso_requerido(respuesta):
+            contexto.user_data.pop(CLAVE_INVITACION, None)
+            await _mostrar_aviso(api, usuario.id, mensaje.reply_text)  # BR-001, AC-031 b
+            return ConversationHandler.END
+    except ApiNoDisponible:
+        # ADR-009: no se guardó nada; la persona puede escribir el código otra vez.
+        await mensaje.reply_text(
+            f"{textos.SERVICIO_NO_DISPONIBLE}\n{textos.PEDIR_CODIGO_INVITACION}",
+            reply_markup=teclados.teclado_formulario("inv", con_volver=False),
+        )
+        return ESPERAR_INVITACION
+    contexto.user_data.pop(CLAVE_INVITACION, None)
+    if respuesta.status_code == 201:
+        datos = respuesta.json()
+        lavadero = datos["lavadero"]
+        # DEC-524: la elección no cambia sola; si no es la elegida, se indica cómo trabajar con él.
+        texto, teclado = vista_resultado(
+            textos.vinculado_como_operario(lavadero["nombre"]),
+            datos["yo"],
+            lavadero["id"],
+            "operario",
+        )
+    else:
+        codigo = _codigo_error(respuesta)
+        texto = textos.error_api(codigo)
+        # E5: con un código no válido puede escribir otro; en los demás casos, al menú.
+        teclado = (
+            teclados.teclado_reintentar_codigo()
+            if codigo == "codigo_no_valido"
+            else teclados.teclado_menu_solo()
+        )
+    await mensaje.reply_text(texto, reply_markup=teclado)
+    return ConversationHandler.END
+
+
+# RF-014, E1: cancelar antes de enviar el código; no se llama a la API.
+async def cancelar_invitacion(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> int:
+    consulta = update.callback_query
+    await consulta.answer()
+    contexto.user_data.pop(CLAVE_INVITACION, None)
+    await consulta.edit_message_text(
+        textos.OPERACION_CANCELADA, reply_markup=teclados.teclado_menu_solo()
+    )
+    return ConversationHandler.END
+
+
+async def cerrar_invitacion(_update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> int:
+    contexto.user_data.pop(CLAVE_INVITACION, None)
+    return ConversationHandler.END
+
+
+# DEC-532: botón viejo de un formulario que ya terminó ("lav:*", "asoc:cancelar" o "inv:cancelar").
 # Va en el grupo 0, que se atiende antes que los formularios: si el formulario sigue
 # abierto no hace nada y lo atiende su ConversationHandler; si no, responde el botón
 # (para que no quede "cargando") y ofrece 🏠 Menú.
+_MARCA_POR_PREFIJO = {"lav": CLAVE_FORMULARIO, "asoc": CLAVE_CODIGO, "inv": CLAVE_INVITACION}
+
+
 async def boton_de_formulario_terminado(
     update: Update, contexto: ContextTypes.DEFAULT_TYPE
 ) -> None:
     consulta = update.callback_query
-    abierto = CLAVE_FORMULARIO if consulta.data.startswith("lav:") else CLAVE_CODIGO
+    abierto = _MARCA_POR_PREFIJO[consulta.data.split(":")[0]]
     if abierto in contexto.user_data:
         return
     await consulta.answer()
@@ -407,6 +568,26 @@ def formulario_codigo() -> ConversationHandler:
     )
 
 
+def formulario_invitacion() -> ConversationHandler:
+    return _conversacion(
+        entry_points=[
+            CallbackQueryHandler(pedir_codigo_invitacion, pattern=r"^op:ingresar_codigo$")
+        ],
+        states={
+            ESPERAR_INVITACION: [
+                MessageHandler(TEXTO, recibir_codigo_invitacion),
+                CallbackQueryHandler(cancelar_invitacion, pattern=r"^inv:cancelar$"),
+            ],
+        },
+        fallbacks=[
+            CommandHandler("start", cerrar_invitacion),
+            CallbackQueryHandler(cerrar_invitacion, pattern=r"^(?!inv:cancelar$)"),
+        ],
+        allow_reentry=True,
+        name="codigo_invitacion",
+    )
+
+
 def registrar(aplicacion: Application) -> None:
     # HU-002
     aplicacion.add_handler(
@@ -416,8 +597,18 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(reintentar_asociacion, pattern=r"^asocr:"))
     # DEC-532: botones viejos de formularios terminados.
     aplicacion.add_handler(
-        CallbackQueryHandler(boton_de_formulario_terminado, pattern=r"^(lav:|asoc:cancelar$)")
+        CallbackQueryHandler(
+            boton_de_formulario_terminado, pattern=r"^(lav:|asoc:cancelar$|inv:cancelar$)"
+        )
     )
     aplicacion.add_handler(formulario_codigo(), group=GRUPO_CODIGO)
     # HU-003
     aplicacion.add_handler(formulario_registro(), group=GRUPO_REGISTRO)
+    # HU-004
+    aplicacion.add_handler(
+        CallbackQueryHandler(resumen_generar_codigo, pattern=r"^op:generar_codigo$")
+    )
+    aplicacion.add_handler(CallbackQueryHandler(confirmar_generacion, pattern=r"^cod:si:\d+$"))
+    aplicacion.add_handler(CallbackQueryHandler(cancelar_generacion, pattern=r"^cod:no$"))
+    # HU-005
+    aplicacion.add_handler(formulario_invitacion(), group=GRUPO_INVITACION)

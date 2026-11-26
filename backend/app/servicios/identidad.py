@@ -1,5 +1,6 @@
 """COMP-003. Identidad: aviso de datos, registro y reconocimiento del usuario (HU-001, SPEC-001),
-elección de lavadero y rol (HU-008), registro de lavadero (HU-003) y asociación de clientes (HU-002).
+elección de lavadero y rol (HU-008), registro de lavadero (HU-003), asociación de clientes (HU-002),
+generación de códigos de invitación (HU-004) y vinculación de operarios con un código (HU-005).
 
 Cada caso de uso abre y confirma su propia transacción; la auditoría va en la
 misma transacción que la acción (COMP-012).
@@ -7,6 +8,7 @@ misma transacción que la acción (COMP-012).
 
 import secrets
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +18,14 @@ from app.api.errores import ErrorDominio
 from app.dominio import lavadero as datos_lavadero
 from app.dominio.normalizacion import normalizar
 from app.dominio.opciones_menu import opciones_menu
-from app.persistencia.modelos import ALFABETO_CODIGOS, Lavadero, Usuario
+from app.persistencia import bloqueos
+from app.persistencia.modelos import (
+    ALFABETO_CODIGOS,
+    CodigoInvitacion,
+    Lavadero,
+    Usuario,
+    Vinculacion,
+)
 from app.persistencia.repositorios import identidad as repositorio
 from app.reloj import Reloj
 from app.servicios import auditoria, permisos
@@ -343,3 +352,145 @@ def asociar_cliente(
     )
     sesion.commit()
     return ResultadoAsociacion(lavadero, ya_asociado=not creada)
+
+
+# ---------------------------------------------------------------- HU-004: generar código de invitación
+
+VIGENCIA_CODIGO = timedelta(hours=24)  # BR-010, DEC-017
+LARGO_CODIGO = 8  # BR-010
+INTENTOS_CODIGO = 5
+
+
+def _codigo_invitacion() -> str:
+    """BR-010, ARQ-001 sección 11 (TQ-006): 8 caracteres aleatorios del alfabeto, con secrets."""
+    return "".join(secrets.choice(ALFABETO_CODIGOS) for _ in range(LARGO_CODIGO))
+
+
+# RF-007, RF-013, BR-005, BR-006, BR-010, BR-018, AC-012, AC-021 b y c, CL-031
+def generar_codigo(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int
+) -> CodigoInvitacion:
+    """Genera un código Pendiente para el lavadero. La confirmación explícita (BR-005) la pide
+    el bot con el resumen antes de llamar; el backend vuelve a verificar todo aquí.
+
+    BR-018: solo el administrador del lavadero con ese lavadero y el rol administrador elegidos.
+    CL-031: también si el lavadero está En configuración (la guardia no revisa el estado).
+    """
+    # ARQ-001 sección 11: guardia antes de leer datos del lavadero...
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    # ...y otra vez después de tomar el bloqueo del lavadero (ADR-005, decisión H-11, DEC-537).
+    bloqueos.bloquear_lavadero(sesion, lavadero_id)
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+
+    ahora = reloj.ahora()
+    codigo_id: int | None = None
+    for _ in range(INTENTOS_CODIGO):
+        # BR-010: vence exactamente a las 24 horas de generado (CHECK vence_en_24_horas).
+        codigo_id = repositorio.insertar_codigo_si_no_existe(
+            sesion,
+            lavadero_id=lavadero_id,
+            codigo=_codigo_invitacion(),
+            generado_por=usuario.id,
+            generado_en=ahora,
+            vence_en=ahora + VIGENCIA_CODIGO,
+        )
+        if codigo_id is not None:
+            break
+    if codigo_id is None:
+        # Los códigos aleatorios chocaron con existentes 5 veces seguidas (prácticamente imposible).
+        raise ErrorDominio(500, "error_interno", "No se pudo generar el código. Intente de nuevo.")
+
+    # BR-006, RF-013, RNF-005: fecha, hora y administrador que generó el código.
+    auditoria.registrar(
+        sesion,
+        accion="codigo_generado",
+        ahora=ahora,
+        responsable_id=usuario.id,
+        lavadero_id=lavadero_id,
+        entidad="codigo_invitacion",
+        entidad_id=codigo_id,
+    )
+    sesion.commit()
+    codigo = sesion.get(CodigoInvitacion, codigo_id)
+    if codigo is None:  # DEC-513: error explícito en vez de assert
+        raise ErrorDominio(500, "error_interno", "No se pudo completar la operación.")
+    return codigo
+
+
+# ---------------------------------------------------------------- HU-005: ingresar código
+
+
+@dataclass(frozen=True)
+class ResultadoCanje:
+    vinculacion: Vinculacion
+    lavadero: Lavadero
+
+
+def _codigo_no_valido() -> ErrorDominio:
+    # BR-010, CL-024 (E5): inexistente, Usado, Anulado o Vencido; no se asigna ningún rol.
+    return ErrorDominio(
+        409,
+        "codigo_no_valido",
+        "El código no es válido: no existe, ya fue usado, fue anulado o venció.",
+    )
+
+
+# RF-008, RF-013, BR-006, BR-008, BR-009, BR-010, BR-018, RNF-004, AC-013, CL-014, CL-029
+def canjear_codigo(sesion: Session, reloj: Reloj, usuario: Usuario, *, codigo: str) -> ResultadoCanje:
+    """Vincula al usuario como operario del lavadero del código, y solo de ese lavadero.
+
+    BR-018: permitido a todo usuario registrado sin rol de trabajo en ese lavadero, sin
+    importar su lavadero y rol elegidos; por eso no se llama a la guardia autorizar().
+    La persona sin registrar ya fue rechazada con 403 "aviso_requerido" (AC-031 b).
+    No cambia la elección del usuario (DEC-013, DEC-524) ni toca sus asociaciones de
+    cliente (AC-013 d) ni sus vinculaciones anteriores (AC-013 c).
+    """
+    # DEC-536: se compara sin espacios en los extremos y en mayúsculas, como DEC-521.
+    encontrado = repositorio.buscar_codigo(sesion, codigo.strip().upper())
+    if encontrado is None:
+        raise _codigo_no_valido()
+    lavadero_id = encontrado.lavadero_id
+    codigo_id = encontrado.id
+
+    # ADR-005: la vinculación de operarios cambia bajo el bloqueo del lavadero, así el canje
+    # no se cruza con otro canje ni con una desvinculación del mismo lavadero.
+    bloqueos.bloquear_lavadero(sesion, lavadero_id)
+    # BR-008, BR-009, CL-007, CL-014 (E6): quien ya es administrador u operario Activo del
+    # lavadero no se vincula otra vez; no se escribe nada y el código sigue Pendiente.
+    if repositorio.tiene_rol_de_trabajo(sesion, usuario.id, lavadero_id):
+        raise ErrorDominio(409, "ya_tiene_rol", "Ya tiene un rol de trabajo en ese lavadero.")
+
+    ahora = reloj.ahora()
+    # BR-010, RNF-004: Pendiente y no vencido (vence_en > ahora); un solo uso aunque lleguen
+    # dos solicitudes al mismo tiempo (UPDATE condicionado, ARQ-001 sección 11).
+    if not repositorio.marcar_codigo_usado(
+        sesion, codigo_id=codigo_id, usuario_id=usuario.id, ahora=ahora
+    ):
+        raise _codigo_no_valido()
+    # RF-008, CL-029: vinculación nueva Activa; una vinculación anterior Desvinculada no cambia.
+    vinculacion = repositorio.insertar_vinculacion_operario(
+        sesion, usuario_id=usuario.id, lavadero_id=lavadero_id, codigo_id=codigo_id, ahora=ahora
+    )
+    # BR-006, RF-013: uso del código y vinculación, con fecha, hora y responsable.
+    auditoria.registrar(
+        sesion,
+        accion="codigo_usado",
+        ahora=ahora,
+        responsable_id=usuario.id,
+        lavadero_id=lavadero_id,
+        entidad="codigo_invitacion",
+        entidad_id=codigo_id,
+    )
+    auditoria.registrar(
+        sesion,
+        accion="operario_vinculado",
+        ahora=ahora,
+        responsable_id=usuario.id,
+        lavadero_id=lavadero_id,
+        entidad="vinculacion",
+        entidad_id=vinculacion.id,
+        datos={"codigo_id": codigo_id},
+    )
+    sesion.commit()
+    # RF-015 (aviso al administrador, AC-041) es P2: se agrega en su pasada (DEC-541).
+    return ResultadoCanje(vinculacion, _lavadero_existente(sesion.get(Lavadero, lavadero_id)))

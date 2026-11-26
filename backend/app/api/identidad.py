@@ -1,5 +1,6 @@
 """COMP-002. Endpoints de identidad del Inc 1 (ARQ-001 12B): aviso, registro y perfil (HU-001),
-elección de lavadero y rol (HU-008), registro de lavadero (HU-003) y asociación de clientes (HU-002)."""
+elección de lavadero y rol (HU-008), registro de lavadero (HU-003), asociación de clientes (HU-002),
+generación de códigos de invitación (HU-004) y canje de códigos (HU-005)."""
 
 from typing import Any, Literal
 
@@ -8,6 +9,7 @@ from pydantic import BaseModel, StrictBool, StrictInt, StrictStr
 
 from app.api.dependencias import RelojActual, SesionBD, TelegramId, UsuarioRegistrado
 from app.api.errores import ErrorDominio
+from app.reloj import a_bogota
 from app.servicios import identidad
 
 router = APIRouter(tags=["identidad"])
@@ -47,6 +49,10 @@ class SolicitudValidacionLavadero(BaseModel):
 class SolicitudAsociacion(BaseModel):
     codigo_publico: StrictStr | None = None
     lavadero_id: StrictInt | None = None
+
+
+class SolicitudCanje(BaseModel):
+    codigo: StrictStr
 
 
 # RF-001, AC-001 c: texto literal del aviso de DEC-020 con su versión. No guarda nada (AC-001 d).
@@ -175,3 +181,44 @@ def elegir_contexto(
 ) -> dict[str, Any]:
     identidad.elegir_contexto(sesion, usuario, lavadero_id=datos.lavadero_id, rol=datos.rol)
     return identidad.consultar_yo(sesion, usuario)
+
+
+# ---------------------------------------------------------------- HU-004: generar código
+
+
+# RF-007, RF-013, BR-010, BR-018, AC-012, AC-021 b y c. Rol: administrador (guardia autorizar()).
+# DEC-535: generado_en y vence_en van en hora de Bogotá (ISO 8601 con desfase); el bot solo los formatea.
+@router.post("/lavaderos/{lavadero_id}/codigos", status_code=201)
+def generar_codigo(
+    lavadero_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    codigo = identidad.generar_codigo(sesion, reloj, usuario, lavadero_id=lavadero_id)
+    return {
+        "id": codigo.id,
+        "codigo": codigo.codigo,
+        "estado": codigo.estado,
+        "lavadero_id": codigo.lavadero_id,
+        "generado_en": a_bogota(codigo.generado_en).isoformat(),
+        "vence_en": a_bogota(codigo.vence_en).isoformat(),
+    }
+
+
+# ---------------------------------------------------------------- HU-005: ingresar código
+
+
+# RF-008, RF-013, BR-008, BR-009, BR-010, BR-018, RNF-004, AC-013. Rol: registrado.
+# Errores: 409 "codigo_no_valido" y 409 "ya_tiene_rol" (ARQ-001 12B).
+@router.post("/codigos/canje", status_code=201)
+def canjear_codigo(
+    datos: SolicitudCanje, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    resultado = identidad.canjear_codigo(sesion, reloj, usuario, codigo=datos.codigo)
+    return {
+        "vinculacion": {
+            "id": resultado.vinculacion.id,
+            "rol": resultado.vinculacion.rol,
+            "estado": resultado.vinculacion.estado,
+        },
+        "lavadero": {"id": resultado.lavadero.id, "nombre": resultado.lavadero.nombre},
+        "yo": identidad.consultar_yo(sesion, usuario),
+    }

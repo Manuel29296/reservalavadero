@@ -118,3 +118,20 @@ def crear_asociacion(
     sesion.add(asociacion)
     sesion.flush()
     return asociacion
+
+
+def crear_codigo_pendiente(
+    sesion: Session, generado_en: datetime, lavadero_id: int, generado_por: int
+) -> CodigoInvitacion:
+    """Código Pendiente generado en ese instante; vence 24 horas después (BR-010)."""
+    codigo = CodigoInvitacion(
+        lavadero_id=lavadero_id,
+        codigo=_codigo(8),
+        estado="Pendiente",
+        generado_por=generado_por,
+        generado_en=generado_en,
+        vence_en=generado_en + timedelta(hours=24),
+    )
+    sesion.add(codigo)
+    sesion.flush()
+    return codigo
