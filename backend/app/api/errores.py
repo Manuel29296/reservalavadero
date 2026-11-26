@@ -6,6 +6,7 @@ Formato de respuesta: {"codigo": str, "mensaje": str, "datos": dict}.
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 
@@ -33,5 +34,21 @@ async def _manejar_error_dominio(_: Request, error: ErrorDominio) -> JSONRespons
     )
 
 
+async def _manejar_validacion(_: Request, error: RequestValidationError) -> JSONResponse:
+    """422 con el mismo formato que los errores de dominio, indicando el campo (ARQ-001 12B)."""
+    errores = error.errors()
+    ubicacion = errores[0].get("loc", ()) if errores else ()
+    campo = ".".join(str(parte) for parte in ubicacion[1:]) or None
+    return JSONResponse(
+        status_code=422,
+        content={
+            "codigo": "dato_invalido",
+            "mensaje": f"El dato {campo} no es válido." if campo else "La solicitud no es válida.",
+            "datos": {"campo": campo},
+        },
+    )
+
+
 def registrar_manejadores(app: FastAPI) -> None:
     app.add_exception_handler(ErrorDominio, _manejar_error_dominio)  # type: ignore[arg-type]
+    app.add_exception_handler(RequestValidationError, _manejar_validacion)  # type: ignore[arg-type]

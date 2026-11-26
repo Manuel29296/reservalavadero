@@ -1,0 +1,49 @@
+"""Opciones del menú según el lavadero y rol elegidos (BR-019, SPEC-001). Regla pura, sin base de datos.
+
+Las opciones se identifican con códigos estables; el bot solo los pinta (ARQ-001, sección 11).
+Las opciones de SPEC-002 a SPEC-005 se agregan aquí en sus incrementos.
+"""
+
+ASOCIARSE_LAVADERO = "asociarse_lavadero"
+REGISTRAR_LAVADERO = "registrar_lavadero"
+INGRESAR_CODIGO = "ingresar_codigo"
+GENERAR_CODIGO = "generar_codigo"
+CONSULTAR_CODIGOS = "consultar_codigos"
+ANULAR_CODIGO = "anular_codigo"
+VER_OPERARIOS = "ver_operarios"
+DESVINCULAR_OPERARIO = "desvincular_operario"
+VER_ENLACE = "ver_enlace"
+CAMBIAR_CONTEXTO = "cambiar_contexto"
+
+# BR-019: opciones comunes a persona sin rol, cliente y operario.
+_COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
+
+_POR_ROL: dict[str, tuple[str, ...]] = {
+    "cliente": _COMUNES,
+    "operario": _COMUNES,
+    "administrador": (
+        GENERAR_CODIGO,
+        CONSULTAR_CODIGOS,
+        ANULAR_CODIGO,
+        VER_OPERARIOS,
+        DESVINCULAR_OPERARIO,
+        VER_ENLACE,
+        *_COMUNES,
+    ),
+}
+
+
+# BR-019: opciones según el rol elegido; ninguna consulta el registro de trazabilidad.
+def opciones_menu(rol_elegido: str | None, cantidad_roles: int) -> list[str]:
+    """Devuelve las opciones para el rol elegido.
+
+    - Sin ningún rol (persona sin rol): asociarse, registrar lavadero e ingresar código.
+    - Con rol elegido: las de ese rol.
+    - Con más de una opción de lavadero y rol: además, cambiar de lavadero o rol.
+    """
+    if cantidad_roles == 0:
+        return list(_COMUNES)
+    opciones = list(_POR_ROL[rol_elegido]) if rol_elegido else []
+    if cantidad_roles > 1:
+        opciones.append(CAMBIAR_CONTEXTO)
+    return opciones

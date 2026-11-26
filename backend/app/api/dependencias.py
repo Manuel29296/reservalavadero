@@ -4,17 +4,22 @@
 - X-Telegram-Id: debe ser un entero; si no lo es, 422.
 - Sesión, reloj y notificador se inyectan para poder reemplazarlos en las pruebas.
 
-El contexto del usuario (registro, elección y vínculos) se agrega con HU-001 y HU-008.
+- UsuarioRegistrado: busca al usuario por X-Telegram-Id; si no aceptó el aviso, 403 "aviso_requerido"
+  (HU-001). La verificación de elección y vínculos (guardia autorizar) llega con HU-008 y HU-007.
 """
 
 import hmac
 from typing import Annotated
 
 from fastapi import Depends, Header
+from sqlalchemy.orm import Session
 
 from app.api.errores import ErrorDominio
 from app.config import obtener_configuracion
 from app.integraciones.telegram import Notificador, NotificadorTelegram
+from app.persistencia.modelos import Usuario
+from app.persistencia.repositorios import identidad as repositorio_identidad
+from app.persistencia.sesion import obtener_sesion
 from app.reloj import Reloj, RelojSistema
 
 
@@ -53,3 +58,20 @@ def obtener_notificador() -> Notificador:
 
 
 TelegramId = Annotated[int, Depends(obtener_telegram_id)]
+SesionBD = Annotated[Session, Depends(obtener_sesion)]
+RelojActual = Annotated[Reloj, Depends(obtener_reloj)]
+
+MENSAJE_AVISO_REQUERIDO = (
+    "Debe aceptar el aviso de tratamiento de datos para usar ReservaLavadero."
+)
+
+
+# BR-001, AC-031: una persona sin registrar no ejecuta ninguna operación; el bot le muestra el aviso.
+def obtener_usuario_registrado(telegram_id: TelegramId, sesion: SesionBD) -> Usuario:
+    usuario = repositorio_identidad.buscar_usuario_por_telegram(sesion, telegram_id)
+    if usuario is None:
+        raise ErrorDominio(403, "aviso_requerido", MENSAJE_AVISO_REQUERIDO)
+    return usuario
+
+
+UsuarioRegistrado = Annotated[Usuario, Depends(obtener_usuario_registrado)]

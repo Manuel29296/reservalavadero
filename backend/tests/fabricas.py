@@ -6,11 +6,17 @@ de dominio de BR-012 cuando exista.
 """
 
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.persistencia.modelos import ALFABETO_CODIGOS, Lavadero, Usuario
+from app.persistencia.modelos import (
+    ALFABETO_CODIGOS,
+    CodigoInvitacion,
+    Lavadero,
+    Usuario,
+    Vinculacion,
+)
 
 
 def _codigo(longitud: int) -> str:
@@ -61,3 +67,43 @@ def crear_lavadero(
     sesion.add(lavadero)
     sesion.flush()
     return lavadero
+
+
+def crear_vinculacion(
+    sesion: Session,
+    ahora: datetime,
+    usuario_id: int,
+    lavadero_id: int,
+    rol: str,
+    codigo_id: int | None = None,
+    estado: str = "Activa",
+) -> Vinculacion:
+    vinculacion = Vinculacion(
+        usuario_id=usuario_id,
+        lavadero_id=lavadero_id,
+        rol=rol,
+        estado=estado,
+        codigo_id=codigo_id,
+        creado_en=ahora,
+    )
+    sesion.add(vinculacion)
+    sesion.flush()
+    return vinculacion
+
+
+def crear_codigo_usado(
+    sesion: Session, ahora: datetime, lavadero_id: int, generado_por: int, usado_por: int
+) -> CodigoInvitacion:
+    codigo = CodigoInvitacion(
+        lavadero_id=lavadero_id,
+        codigo=_codigo(8),
+        estado="Usado",
+        generado_por=generado_por,
+        generado_en=ahora,
+        vence_en=ahora + timedelta(hours=24),
+        usado_por=usado_por,
+        usado_en=ahora,
+    )
+    sesion.add(codigo)
+    sesion.flush()
+    return codigo

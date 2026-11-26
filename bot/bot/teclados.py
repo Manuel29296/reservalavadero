@@ -51,3 +51,36 @@ def teclado_reintentar(accion: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [[boton(textos.BOTON_REINTENTAR, accion), boton(textos.BOTON_MENU, "menu")]]
     )
+
+
+# HU-001, BR-001: aceptar o no el aviso; la versión viaja en el callback.
+def teclado_aviso(version: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_ACEPTAR_AVISO, f"aviso:si:{int(version)}"),
+                boton(textos.BOTON_RECHAZAR_AVISO, "aviso:no"),
+            ]
+        ]
+    )
+
+
+# DEC-506: opciones del menú que ya tienen handler "op:<codigo>" en el bot. Cada HU agrega
+# aquí su código cuando registra el handler (lo verifica tests/test_inicio.py). Hoy ninguna:
+# las opciones de BR-019 se implementan en HU-002 a HU-008.
+OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset()
+
+
+# BR-019 y DEC-506: la API decide qué opciones corresponden al rol elegido (el bot no las
+# decide); el bot pinta solo las que ya están implementadas, para no ofrecer una opción
+# que luego no pueda atender (guía de estilo, sección 3).
+def teclado_menu(
+    opciones: Sequence[str], implementadas: frozenset[str] | None = None
+) -> InlineKeyboardMarkup | None:
+    disponibles = OPCIONES_IMPLEMENTADAS if implementadas is None else implementadas
+    botones = [
+        boton(textos.BOTONES_OPCION[codigo], f"op:{codigo}")
+        for codigo in opciones
+        if codigo in disponibles and codigo in textos.BOTONES_OPCION
+    ]
+    return InlineKeyboardMarkup(en_filas(botones)) if botones else None

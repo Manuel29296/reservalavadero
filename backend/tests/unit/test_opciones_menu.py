@@ -1,0 +1,47 @@
+"""Regla pura BR-019 (SPEC-001): opciones del menú según el rol elegido. Apoya AC-002."""
+
+import pytest
+
+from app.dominio.opciones_menu import opciones_menu
+
+COMUNES = ["asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
+ADMINISTRADOR = [
+    "generar_codigo",
+    "consultar_codigos",
+    "anular_codigo",
+    "ver_operarios",
+    "desvincular_operario",
+    "ver_enlace",
+    *COMUNES,
+]
+
+
+@pytest.mark.p1
+@pytest.mark.parametrize(
+    ("rol", "cantidad", "esperadas"),
+    [
+        pytest.param(None, 0, COMUNES, id="sin-rol"),
+        pytest.param("cliente", 1, COMUNES, id="cliente"),
+        pytest.param("operario", 1, COMUNES, id="operario"),
+        pytest.param("administrador", 1, ADMINISTRADOR, id="administrador"),
+        pytest.param("cliente", 2, [*COMUNES, "cambiar_contexto"], id="cliente-varias-opciones"),
+        pytest.param(
+            "administrador", 3, [*ADMINISTRADOR, "cambiar_contexto"], id="admin-varias-opciones"
+        ),
+        pytest.param(None, 2, ["cambiar_contexto"], id="varias-opciones-sin-eleccion"),
+    ],
+)
+def test_br_019_opciones_segun_rol_elegido(rol, cantidad, esperadas):
+    assert opciones_menu(rol, cantidad) == esperadas
+
+
+@pytest.mark.p1
+def test_br_019_operario_no_ve_opciones_de_administrador():
+    opciones = opciones_menu("operario", 1)
+    assert not set(opciones) & {"generar_codigo", "ver_operarios", "ver_enlace", "anular_codigo"}
+
+
+@pytest.mark.p1
+def test_br_019_ningun_rol_consulta_la_trazabilidad():
+    for rol, cantidad in [(None, 0), ("cliente", 2), ("operario", 2), ("administrador", 2)]:
+        assert not any("auditoria" in o or "trazabilidad" in o for o in opciones_menu(rol, cantidad))

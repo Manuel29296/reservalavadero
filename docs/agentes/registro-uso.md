@@ -754,3 +754,91 @@ Resultado devuelto:
 ```text
 {"isAsync": true, "status": "async_launched", "agentId": "a0e03093608f4eaea", "description": "Prioridades AC en matriz", "resolvedModel": "claude-sonnet-5-5", "prompt": "Actualiza docs/matriz-trazabilidad.md de ReservaLavadero con la prioridad (P1/P2/P3) de cada AC, tomada de la sección 12F de la arquitectura aprobada docs/arquitectura/aprobadas/ARQ-001_v1.2.md (Aprobada el 2026-11-25). Totales esperados: P1 95, P2 54, P3 8, y AC-027 cubierto por AC de SPEC-004 (indícalo así en vez de prioridad); 158 AC en total sobre SPEC-001 v1.4, SPEC-002 v1.1, SPEC-003 v1.2, SPEC-004 v1.3 y SPEC-005 v1.4.\n\n- Lee primero la matriz actual y conserva su estructura y contenido; agrega una columna de prioridad (o complétala si existe). Si falta algún AC en la matriz, agrégalo con sus HU/RF/BR desde la SPEC aprobada correspondiente.\n- Si la matriz tiene referencias a la arquitectura, apúntalas a ARQ-001 v1.2.\n- Agrega al final un resumen con los totales por SPEC y prioridad y verifica que coincidan con 12F.\n- Todavía no hay código ni pruebas: deja esas columnas como pendientes.\n- No modifiques la ARQ, las SPEC ni ningún otro archivo. No hagas commit.\nDevuélveme un resumen breve: AC actualizados, AC agregados, totales y cualquier discrepancia con 12F.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\e420d0f3-778a-42f1-a178-079d5b2f1b85\\tasks\\a0e03093608f4eaea.output", "canReadOutputFile": true, "canContinueAgent": true}
 ```
+
+## USO-030 | 2026-11-26 12:07 | implementador
+
+- Tarea: Implementar HU-001 (AC P1)
+- Sesión: f16a0461-403e-4dd0-b71f-e035dc560703
+
+Prompt suministrado:
+
+```text
+Implementa HU-001 de docs/specs/aprobadas/SPEC-001_v1.4.md, SOLO lo necesario para sus AC P1: AC-001, AC-002, AC-003 (concurrencia de aceptación del aviso) y AC-031. No implementes AC-038 ni nada de HU-008 u otras HU.
+
+Fuentes: RESERVALAVADERO_CONTEXTO.md, SPEC-001_v1.4.md (HU-001, RF-001/002/003/013/014, BR-001/006/019, RNF-002/004/005, CL relacionadas, DEC-020 aviso de datos), docs/arquitectura/aprobadas/ARQ-001_v1.2.md, docs/guia-estilo-bot.md (síguela al pie de la letra), docs/decisiones-implementacion.md. La base técnica (Fase A) ya está en backend/ y bot/ (commit c3414d5); revisa lo que existe antes de crear nada.
+
+Decisiones del estudiante (Juan Manuel Carmona Villegas):
+- DEC-502 confirmada: el aviso de datos de DEC-020 se muestra literal, con "tú", tal como está en la SPEC; el resto del bot usa "usted". Ya está registrado en docs/decisiones-implementacion.md.
+- .env.example ya tiene API_CLAVE_SERVICIO= (sin valor); úsala si el bot se autentica ante el backend con esa clave según ARQ-001. No la modifiques ni crees .env con valores reales.
+
+Reglas: comentarios con IDs de reglas (# BR-001, # RF-001...). Backend con la lógica, permisos y persistencia; el bot solo es cliente del backend. Datos ficticios. No hagas commit.
+
+Si encuentras dudas o ambigüedades reales en la SPEC o ARQ que impidan implementar, NO inventes: repórtalas claramente al final.
+
+Entrega: lista de archivos creados/modificados, qué cubre cada AC, cómo correr las pruebas existentes (comando exacto, p. ej
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a6da3492ccc7d6011", "description": "Implementar HU-001 (AC P1)", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa HU-001 de docs/specs/aprobadas/SPEC-001_v1.4.md, SOLO lo necesario para sus AC P1: AC-001, AC-002, AC-003 (concurrencia de aceptación del aviso) y AC-031. No implementes AC-038 ni nada de HU-008 u otras HU.\n\nFuentes: RESERVALAVADERO_CONTEXTO.md, SPEC-001_v1.4.md (HU-001, RF-001/002/003/013/014, BR-001/006/019, RNF-002/004/005, CL relacionadas, DEC-020 aviso de datos), docs/arquitectura/aprobadas/ARQ-001_v1.2.md, docs/guia-estilo-bot.md (síguela al pie de la letra), docs/decisiones-implementacion.md. La base técnica (Fase A) ya está en backend/ y bot/ (commit c3414d5); revisa lo que existe antes de crear nada.\n\nDecisiones del estudiante (Juan Manuel Carmona Villegas):\n- DEC-502 confirmada: el aviso de datos de DEC-020 se muestra literal, con \"tú\", tal como está en la SPEC; el resto del bot usa \"usted\". Ya está registrado en docs/decisiones-implementacion.md.\n- .env.example ya tiene API_CLAVE_SERVICIO= (sin valor); úsala si el bot se autentica ante el backend con esa clave según ARQ-001. No la modifiques ni crees .env con valores reales.\n\nReglas: comentarios con IDs de reglas (# BR-001, # RF-001...). Backend con la lógica, permisos y persistencia; el bot solo es cliente del backend. Datos ficticios. No hagas commit.\n\nSi encuentras dudas o ambigüedades reales en la SPEC o ARQ que impid
+[... recortado ...]
+```
+
+## USO-031 | 2026-11-26 12:33 | qa-tester
+
+- Tarea: QA de HU-001 (AC P1)
+- Sesión: f16a0461-403e-4dd0-b71f-e035dc560703
+
+Prompt suministrado:
+
+```text
+Verifica las pruebas de HU-001 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), SOLO sus AC P1: AC-001, AC-002, AC-003 (concurrencia) y AC-031. El implementador ya escribió pruebas:
+- backend/tests/api/test_hu001_identificacion.py
+- backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py
+- backend/tests/unit/test_opciones_menu.py
+- bot/tests/test_inicio.py
+
+Tareas: revisa que cada prueba lleve el ID del AC en su nombre o docstring y que cubra cada parte (a, b, c, d) del AC tal como lo dice la SPEC (Dado/Cuando/Entonces). Completa o corrige solo las pruebas que falten o estén mal; no cambies código de producción. Si encuentras un defecto real en el código, NO lo arregles: repórtalo con la prueba que lo demuestra.
+
+Decisiones del estudiante vigentes (docs/decisiones-implementacion.md): DEC-502 (aviso DEC-020 literal con "tú"; resto del bot con "usted"), DEC-504 (AC-031 b parcial: 3 pruebas con skip hasta HU-003/HU-005/HU-002; no las actives), DEC-506 (menú solo con opciones implementadas; hoy OPCIONES_IMPLEMENTADAS está vacío), DEC-507 (encabezados "📍 Sin lavadero · 👤 Sin rol" y "📍 Sin elegir · 👤 Sin elegir"), DEC-508. Usa datos ficticios. Sigue docs/guia-estilo-bot.md en lo que verifiques de textos.
+
+Ejecuta todas las pruebas (Git Bash, desde C:\Proyectos\reservalavadero):
+MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps -v "$(pwd -W)/backend:/app" api pytest -q -rs
+MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps -v "$(pwd -W)/bot:/app" bot pytest -q
+
+Report
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a7450f461af951d89", "description": "QA de HU-001 (AC P1)", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verifica las pruebas de HU-001 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), SOLO sus AC P1: AC-001, AC-002, AC-003 (concurrencia) y AC-031. El implementador ya escribió pruebas:\n- backend/tests/api/test_hu001_identificacion.py\n- backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py\n- backend/tests/unit/test_opciones_menu.py\n- bot/tests/test_inicio.py\n\nTareas: revisa que cada prueba lleve el ID del AC en su nombre o docstring y que cubra cada parte (a, b, c, d) del AC tal como lo dice la SPEC (Dado/Cuando/Entonces). Completa o corrige solo las pruebas que falten o estén mal; no cambies código de producción. Si encuentras un defecto real en el código, NO lo arregles: repórtalo con la prueba que lo demuestra.\n\nDecisiones del estudiante vigentes (docs/decisiones-implementacion.md): DEC-502 (aviso DEC-020 literal con \"tú\"; resto del bot con \"usted\"), DEC-504 (AC-031 b parcial: 3 pruebas con skip hasta HU-003/HU-005/HU-002; no las actives), DEC-506 (menú solo con opciones implementadas; hoy OPCIONES_IMPLEMENTADAS está vacío), DEC-507 (encabezados \"📍 Sin lavadero · 👤 Sin rol\" y \"📍 Sin elegir · 👤 Sin elegir\"), DEC-508. Usa datos ficticios. Sigue docs/guia-estilo-bot.md en lo que verifiques de textos.\n\nEjecuta todas las pruebas (Git Bash, desde C:\\Proyectos\\reservalavadero):\nMSYS_NO_PA
+[... recortado ...]
+```
+
+## USO-032 | 2026-11-26 12:36 | revisor-trazabilidad
+
+- Tarea: Trazabilidad de HU-001
+- Sesión: f16a0461-403e-4dd0-b71f-e035dc560703
+
+Prompt suministrado:
+
+```text
+Revisa la trazabilidad y calidad SOLO de HU-001 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementada solo con sus AC P1: AC-001, AC-002, AC-003 y AC-031. AC-038 (P2) no entra en esta pasada.
+
+Verifica la cadena HU-001 ↔ RF-001/002/003/013/014, BR-001/006/019, RNF-002/004/005 ↔ código (comentarios con IDs en backend/app/... y bot/bot/...) ↔ AC ↔ pruebas (backend/tests/api/test_hu001_identificacion.py, backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py, backend/tests/unit/test_opciones_menu.py, bot/tests/test_inicio.py). Resultados del QA: backend 32 pasan, 3 omitidas; bot 25 pasan. Evidencia en docs/pruebas/evidencias/20261126-HU-001.md.
+
+Decisiones vigentes en docs/decisiones-implementacion.md: DEC-502 (aviso literal con "tú"), DEC-504 (AC-031 b parcial: 3 pruebas omitidas hasta HU-003, HU-005 y HU-002 — ANÓTALO COMO PENDIENTE en la matriz), DEC-505 (para HU-008), DEC-506 (menú solo con opciones implementadas), DEC-507, DEC-508, DEC-509 (opciones_menu.py aceptado).
+
+Actualiza docs/matriz-trazabilidad.md solo para HU-001. Revisa calidad: seguridad por rol y lavadero, código muerto, funciones sin respaldo en SPEC, secretos. No cambies código de producción ni pruebas; reporta hallazgos. No hagas commit. Entrega: estado de la cadena, cambios en la matriz y hallazgos priorizados.
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a0bb23d8261c75ff4", "description": "Trazabilidad de HU-001", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-001 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementada solo con sus AC P1: AC-001, AC-002, AC-003 y AC-031. AC-038 (P2) no entra en esta pasada.\n\nVerifica la cadena HU-001 ↔ RF-001/002/003/013/014, BR-001/006/019, RNF-002/004/005 ↔ código (comentarios con IDs en backend/app/... y bot/bot/...) ↔ AC ↔ pruebas (backend/tests/api/test_hu001_identificacion.py, backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py, backend/tests/unit/test_opciones_menu.py, bot/tests/test_inicio.py). Resultados del QA: backend 32 pasan, 3 omitidas; bot 25 pasan. Evidencia en docs/pruebas/evidencias/20261126-HU-001.md.\n\nDecisiones vigentes en docs/decisiones-implementacion.md: DEC-502 (aviso literal con \"tú\"), DEC-504 (AC-031 b parcial: 3 pruebas omitidas hasta HU-003, HU-005 y HU-002 — ANÓTALO COMO PENDIENTE en la matriz), DEC-505 (para HU-008), DEC-506 (menú solo con opciones implementadas), DEC-507, DEC-508, DEC-509 (opciones_menu.py aceptado).\n\nActualiza docs/matriz-trazabilidad.md solo para HU-001. Revisa calidad: seguridad por rol y lavadero, código muerto, funciones sin respaldo en SPEC, secretos. No cambies código de producción ni pruebas; reporta hallazgos. No hagas commit. Entrega: estado de la cadena, cambios en la matriz y hallazgos priorizados.", "o
+[... recortado ...]
+```

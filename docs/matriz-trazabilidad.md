@@ -6,7 +6,7 @@ Diseño de referencia: ARQ-001 v1.2 (`docs/arquitectura/aprobadas/ARQ-001_v1.2.m
 
 | HU | RF | BR | Diseño | Código | AC | Prioridad AC (ARQ-001 v1.2, 12F) | Pruebas | Estado |
 |---|---|---|---|---|---|---|---|---|
-| HU-001 | RF-001, RF-002, RF-003, RF-013, RF-014 | BR-001, BR-006, BR-019 | ARQ-001 v1.2, Inc 1 | pendiente | AC-001, AC-002, AC-003, AC-031, AC-038 | P1: AC-001, AC-002, AC-003, AC-031; P2: AC-038 | pendiente | Especificada (SPEC-001 v1.4 aprobada) |
+| HU-001 | RF-001, RF-002, RF-003, RF-013, RF-014 | BR-001, BR-006, BR-019 | ARQ-001 v1.2, Inc 1 | backend/app/api/identidad.py; backend/app/servicios/identidad.py; backend/app/persistencia/repositorios/identidad.py; backend/app/dominio/opciones_menu.py; backend/app/api/dependencias.py; backend/app/servicios/auditoria.py; bot/bot/handlers/inicio.py; bot/bot/teclados.py; bot/bot/textos.py; bot/bot/perfil.py (detalle abajo) | AC-001, AC-002, AC-003, AC-031, AC-038 | P1: AC-001, AC-002, AC-003, AC-031; P2: AC-038 | backend/tests/api/test_hu001_identificacion.py; backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py; backend/tests/unit/test_opciones_menu.py; bot/tests/test_inicio.py. Backend 32 pasan, 3 omitidas; bot 25 pasan (docs/pruebas/evidencias/20261126-HU-001.md) | Parcial: AC-001, AC-002 y AC-003 cubiertos; AC-031 a cubierto; AC-031 b PENDIENTE parcial (DEC-504: 3 pruebas omitidas hasta HU-003, HU-005 y HU-002); AC-038 (P2) sin implementar; RF-014 sin implementar (no hay formulario en esta pasada, DEC-508) |
 | HU-002 | RF-004, RF-016 | BR-009, BR-016, BR-018 | ARQ-001 v1.2, Inc 1 | pendiente | AC-006, AC-026, AC-082 | P1: AC-006, AC-026; P2: AC-082 | pendiente | Especificada (SPEC-001 v1.4 aprobada) |
 | HU-003 | RF-005, RF-006, RF-013, RF-014, RF-016 | BR-005, BR-006, BR-008, BR-012 | ARQ-001 v1.2, Inc 1 | pendiente | AC-007, AC-008, AC-010, AC-011, AC-059, AC-079, AC-081, AC-083, AC-085 | P1: AC-007; P2: AC-008, AC-010, AC-011, AC-079, AC-081; P3: AC-059, AC-083, AC-085 | pendiente | Especificada (SPEC-001 v1.4 aprobada) |
 | HU-004 | RF-007, RF-013, RF-015, RF-018, RF-019 | BR-005, BR-006, BR-010 | ARQ-001 v1.2, Inc 1 | pendiente | AC-008, AC-012, AC-029, AC-033, AC-041, AC-048 | P1: AC-012; P2: AC-008, AC-029, AC-033, AC-041, AC-048 | pendiente | Especificada (SPEC-001 v1.4 aprobada) |
@@ -65,4 +65,40 @@ Un AC puede aparecer en varias filas (por ejemplo AC-008, AC-300, AC-400, AC-422
 
 Verificación: 95 + 54 + 8 + 1 = 158, igual a la sección 12F de ARQ-001 v1.2. Los 158 AC aparecen en la tabla de arriba (cada uno en al menos una fila).
 
-Código y pruebas: pendientes para los 158 AC (aún no hay implementación). Orden de trabajo según 12E: primero los AC P1 de Inc 1 a Inc 5, luego los P2 en el mismo orden y los P3 solo si sobra tiempo.
+Código y pruebas: pendientes para los 158 AC, salvo HU-001 (ver detalle abajo: AC-001, AC-002 y AC-003 cubiertos; AC-031 parcial). Orden de trabajo según 12E: primero los AC P1 de Inc 1 a Inc 5, luego los P2 en el mismo orden y los P3 solo si sobra tiempo.
+
+## Detalle HU-001 (revisión del 2026-11-26, pasada P1)
+
+Alcance: AC P1 (AC-001, AC-002, AC-003, AC-031). AC-038 (P2) fuera de esta pasada. Decisiones aplicadas: DEC-502, DEC-504, DEC-505, DEC-506, DEC-507, DEC-508, DEC-509.
+
+### Requisitos y reglas → código
+
+| ID | Código (ruta:línea) | Estado |
+|---|---|---|
+| RF-001 | backend/app/servicios/identidad.py:19-27 (aviso v1, texto DEC-020), :43-112 (registro solo si acepta); backend/app/api/identidad.py:26-29 (GET /v1/aviso), :32-52 (POST /v1/usuarios); bot/bot/handlers/inicio.py:35-42 (muestra aviso literal), :101-131 (acepta y da bienvenida) | Cubierto |
+| RF-002 | backend/app/servicios/identidad.py:81-89 (no crea otro usuario), :123-154 (consultar_yo); backend/app/api/identidad.py:64-67; bot/bot/handlers/inicio.py:68-86 | Cubierto (elección automática con una sola opción: HU-008, DEC-505) |
+| RF-003 | backend/app/servicios/identidad.py:85-87, :115-120; backend/app/api/identidad.py:55-61 (PUT /v1/yo/perfil); bot/bot/handlers/inicio.py:45-58; bot/bot/perfil.py:12-17 | Parcial: identificador, nombre y alias cubiertos; teléfono opcional sin implementar (AC-038, P2; solo existe la columna y su restricción en backend/app/persistencia/modelos.py:72, :80) |
+| RF-013 | backend/app/servicios/identidad.py:91-108 (usuario_registrado y aviso_aceptado con versión); backend/app/servicios/auditoria.py:15-39 | Cubierto para lo que toca a HU-001 |
+| RF-014 | Sin código en HU-001 (no hay formulario; DEC-508 excluye el botón del aviso) | Sin implementar en esta pasada (llega con el formulario de teléfono de AC-038) |
+| BR-001 | backend/app/servicios/identidad.py:54-69; backend/app/api/dependencias.py:69-74 (403 aviso_requerido); backend/app/persistencia/modelos.py:69 (telegram_id único); bot/bot/handlers/inicio.py:134-139 | Parcial: identidad y aviso cubiertos; viñeta del teléfono pendiente (AC-038) |
+| BR-006 | backend/app/servicios/identidad.py:91-108; backend/app/servicios/auditoria.py:15 | Cubierto para HU-001 |
+| BR-019 | backend/app/dominio/opciones_menu.py:18-49; bot/bot/teclados.py:68-86; bot/bot/textos.py:62-71 | Cubierto en la API; el bot pinta solo opciones implementadas (DEC-506) |
+| RNF-002 | backend/app/servicios/identidad.py:54-61; backend/app/api/dependencias.py:69-74; bot/bot/handlers/inicio.py:134-139 | Cubierto para HU-001 |
+| RNF-004 | backend/app/persistencia/repositorios/identidad.py:26-50 (insert ... on conflict do nothing); backend/app/persistencia/modelos.py:69 | Cubierto (AC-003) |
+| RNF-005 | backend/app/dominio/opciones_menu.py:36 (ninguna opción de trazabilidad) | Cubierto para HU-001 |
+
+### AC → pruebas
+
+| AC | Ejemplo | Pruebas (ruta:línea) | Estado |
+|---|---|---|---|
+| AC-001 | a | backend/tests/api/test_hu001_identificacion.py:59; bot/tests/test_inicio.py:163, :183, :343, :383 | Cubierto |
+| AC-001 | b | backend/tests/api/test_hu001_identificacion.py:80, :104 | Cubierto |
+| AC-001 | c | backend/tests/api/test_hu001_identificacion.py:132; bot/tests/test_inicio.py:141 | Cubierto |
+| AC-001 | d | backend/tests/api/test_hu001_identificacion.py:139; bot/tests/test_inicio.py:152 | Cubierto |
+| AC-002 | a | backend/tests/api/test_hu001_identificacion.py:172; backend/tests/unit/test_opciones_menu.py:34, :39, :45; bot/tests/test_inicio.py:196, :215 | Cubierto (opciones exactas verificadas en la API; en el bot hoy no se pintan botones por DEC-506) |
+| AC-002 | b | backend/tests/api/test_hu001_identificacion.py:201; bot/tests/test_inicio.py:254, :276 | Cubierto |
+| AC-003 | único | backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py:75, :110 | Cubierto |
+| AC-031 | a | backend/tests/api/test_hu001_identificacion.py:223, :247; bot/tests/test_inicio.py:293, :330, :383 | Cubierto |
+| AC-031 | b (consultar menú, perfil, /start con enlace, botón viejo) | backend/tests/api/test_hu001_identificacion.py:272; bot/tests/test_inicio.py:304, :313 | Cubierto |
+| AC-031 | b (registrar lavadero, ingresar código, entrar con enlace a la API) | backend/tests/api/test_hu001_identificacion.py:285-307 (omitidas) | PENDIENTE (DEC-504): activar con HU-003, HU-005 y HU-002 |
+| AC-038 | a, b, c | Sin código ni pruebas | Sin implementar (P2, fuera de esta pasada) |

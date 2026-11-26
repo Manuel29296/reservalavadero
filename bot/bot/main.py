@@ -11,6 +11,7 @@ import sys
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from bot.api_cliente import ClienteApi
+from bot.handlers import inicio
 
 ESPERA_LARGA_S = 5
 TIEMPO_TELEGRAM_S = 10
@@ -30,7 +31,9 @@ def _variable(nombre: str) -> str:
 
 
 def registrar_handlers(aplicacion: Application) -> None:
-    """Sin handlers todavía: llegan con HU-001 en adelante."""
+    """Handlers por HU. Cada HU que atiende una opción del menú la agrega a
+    teclados.OPCIONES_IMPLEMENTADAS al registrar su handler "op:<codigo>" (DEC-506)."""
+    inicio.registrar(aplicacion)  # HU-001
 
 
 async def _al_iniciar(aplicacion: Application) -> None:
