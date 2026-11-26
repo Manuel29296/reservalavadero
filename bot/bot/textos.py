@@ -59,13 +59,56 @@ BOTONES_OPCION = {
 }
 
 
-def menu(yo: dict, con_opciones: bool = True) -> str:
-    """Encabezado con lavadero y rol elegidos (BR-019) y, si hay botones, la indicación del menú."""
+def cabecera(yo: dict) -> str:
+    """Línea de contexto según la elección que devuelve la API (BR-019, DEC-507)."""
     eleccion = yo.get("eleccion")
     if eleccion:
-        cabeza = encabezado(eleccion["lavadero_nombre"], NOMBRES_ROL[eleccion["rol"]])
-    elif yo.get("requiere_eleccion"):
-        return f"{encabezado(SIN_ELEGIR, SIN_ELEGIR)}\n{MENU_ELIJA_CONTEXTO}"
-    else:
-        cabeza = encabezado(SIN_LAVADERO, SIN_ROL)
-    return f"{cabeza}\n{MENU_ELIJA_OPCION}" if con_opciones else cabeza
+        return encabezado(eleccion["lavadero_nombre"], NOMBRES_ROL[eleccion["rol"]])
+    if yo.get("requiere_eleccion"):
+        return encabezado(SIN_ELEGIR, SIN_ELEGIR)
+    return encabezado(SIN_LAVADERO, SIN_ROL)
+
+
+def menu(yo: dict, con_opciones: bool = True) -> str:
+    """Encabezado con lavadero y rol elegidos (BR-019) y, si hay botones, la indicación del menú."""
+    if not yo.get("eleccion") and yo.get("requiere_eleccion"):
+        # RF-011: con varias opciones y sin elección se pide elegir, con botones (HU-008).
+        return f"{cabecera(yo)}\n{MENU_ELIJA_CONTEXTO}"
+    return f"{cabecera(yo)}\n{MENU_ELIJA_OPCION}" if con_opciones else cabecera(yo)
+
+
+# HU-008 (RF-011): elegir con qué lavadero y rol se trabaja.
+ELIJA_CONTEXTO = "Elija con qué lavadero y rol quiere trabajar:"
+LARGO_MAXIMO_BOTON_CONTEXTO = 32  # DEC-511
+
+
+def boton_contexto(lavadero_nombre: str, rol: str) -> str:
+    """DEC-511: "Rol · Lavadero", recortado con "…" para que el botón no sea muy largo."""
+    texto = f"{NOMBRES_ROL[rol]} · {lavadero_nombre}"
+    if len(texto) > LARGO_MAXIMO_BOTON_CONTEXTO:
+        texto = texto[: LARGO_MAXIMO_BOTON_CONTEXTO - 1].rstrip() + "…"
+    return texto
+
+
+def contexto_cambiado(yo: dict) -> str:
+    """AC-021 a: el bot indica con qué rol y en qué lavadero trabaja ahora."""
+    eleccion = yo["eleccion"]
+    return f"✅ Ahora trabaja como {eleccion['rol']} en {eleccion['lavadero_nombre']}."
+
+
+# BR-002: rechazos por permisos (403 de la API). Qué pasó y qué hacer, sin datos ajenos.
+SIN_PERMISO = "❌ No tiene permiso para esa operación.\n👉 Vuelva al menú y elija otra opción."
+# BR-009, AC-021 b: la operación requiere elegir el rol administrador.
+REQUIERE_ROL_ADMINISTRADOR = (
+    "❌ No tiene permiso para esa operación.\n"
+    "👉 Requiere elegir el rol administrador en «Cambiar lavadero o rol»."
+)
+ERRORES_API = {
+    "sin_permiso": SIN_PERMISO,
+    "requiere_rol_administrador": REQUIERE_ROL_ADMINISTRADOR,
+}
+
+
+def error_api(codigo: str | None) -> str:
+    """Traduce el código de error de la API a un texto para la persona (guía, sección 7)."""
+    return ERRORES_API.get(codigo or "", ERROR_INESPERADO)

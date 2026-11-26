@@ -1,4 +1,5 @@
-"""COMP-003. Identidad: aviso de datos, registro y reconocimiento del usuario (HU-001, SPEC-001).
+"""COMP-003. Identidad: aviso de datos, registro y reconocimiento del usuario (HU-001, SPEC-001)
+y elección de lavadero y rol (HU-008).
 
 Cada caso de uso abre y confirma su propia transacción; la auditoría va en la
 misma transacción que la acción (COMP-012).
@@ -14,7 +15,7 @@ from app.dominio.opciones_menu import opciones_menu
 from app.persistencia.modelos import Usuario
 from app.persistencia.repositorios import identidad as repositorio
 from app.reloj import Reloj
-from app.servicios import auditoria
+from app.servicios import auditoria, permisos
 
 # DEC-020: texto literal del aviso de tratamiento de datos, versión 1. No se edita:
 # cambiarlo exige una versión nueva del aviso (guía de estilo, sección 9).
@@ -31,6 +32,16 @@ AVISO_TEXTO = (
 class ResultadoRegistro:
     usuario: Usuario
     creado: bool
+
+
+def _usuario_existente(usuario: Usuario | None) -> Usuario:
+    """El usuario debe existir: la base acaba de insertarlo o de rechazar el duplicado.
+    Si no aparece, se responde un error explícito en vez de un assert (DEC-513)."""
+    if usuario is None:
+        raise ErrorDominio(
+            500, "error_interno", "No se pudo completar el registro. Intente de nuevo."
+        )
+    return usuario
 
 
 def _validar_nombre(nombre: str) -> None:
@@ -80,8 +91,7 @@ def registrar_usuario(
     )
     if nuevo_id is None:
         # RF-002: la cuenta ya está registrada; no se crea otro usuario.
-        usuario = repositorio.buscar_usuario_por_telegram(sesion, telegram_id)
-        assert usuario is not None
+        usuario = _usuario_existente(repositorio.buscar_usuario_por_telegram(sesion, telegram_id))
         # RF-003: se actualizan nombre y alias con lo que entrega Telegram.
         usuario.nombre = nombre
         usuario.alias = alias
@@ -107,8 +117,7 @@ def registrar_usuario(
         datos={"version": AVISO_VERSION},
     )
     sesion.commit()
-    usuario = sesion.get(Usuario, nuevo_id)
-    assert usuario is not None
+    usuario = _usuario_existente(sesion.get(Usuario, nuevo_id))
     return ResultadoRegistro(usuario, creado=True)
 
 
@@ -120,18 +129,12 @@ def actualizar_perfil(sesion: Session, usuario: Usuario, *, nombre: str, alias: 
     sesion.commit()
 
 
-# RF-002, BR-019: datos del usuario, su elección y las opciones de menú.
+# RF-002, RF-011, BR-019: datos del usuario, su elección y las opciones de menú.
 def consultar_yo(sesion: Session, usuario: Usuario) -> dict[str, Any]:
     roles = repositorio.roles_del_usuario(sesion, usuario.id)
-    # La elección guardada solo vale si sigue entre sus vinculaciones Activas y asociaciones.
-    eleccion = next(
-        (
-            r
-            for r in roles
-            if r.lavadero_id == usuario.lavadero_elegido_id and r.rol == usuario.rol_elegido
-        ),
-        None,
-    )
+    # RF-011, DEC-505: con una sola opción, esa queda elegida y se guarda; nunca sale un menú vacío.
+    eleccion = permisos.eleccion_vigente(sesion, usuario, roles)
+    sesion.commit()
     return {
         "id": usuario.id,
         "nombre": usuario.nombre,
@@ -145,6 +148,7 @@ def consultar_yo(sesion: Session, usuario: Usuario) -> dict[str, Any]:
             if eleccion
             else None
         ),
+        # RF-011: con más de una opción y sin elección válida, el usuario debe elegir.
         "requiere_eleccion": eleccion is None and len(roles) > 0,
         "roles": [
             {"lavadero_id": r.lavadero_id, "lavadero_nombre": r.lavadero_nombre, "rol": r.rol}
@@ -152,3 +156,15 @@ def consultar_yo(sesion: Session, usuario: Usuario) -> dict[str, Any]:
         ],
         "opciones": opciones_menu(eleccion.rol if eleccion else None, len(roles)),
     }
+
+
+# RF-011, BR-009, BR-018 (elegir lavadero y rol: solo entre los propios), AC-021 a
+def elegir_contexto(sesion: Session, usuario: Usuario, *, lavadero_id: int, rol: str) -> None:
+    """Guarda la nueva elección. No toca vinculaciones ni asociaciones: se conservan todas."""
+    roles = repositorio.roles_del_usuario(sesion, usuario.id)
+    if not any(r.lavadero_id == lavadero_id and r.rol == rol for r in roles):
+        # BR-002: mismo rechazo exista o no el lavadero, sin revelar datos ajenos.
+        raise permisos.sin_permiso()
+    usuario.lavadero_elegido_id = lavadero_id
+    usuario.rol_elegido = rol
+    sesion.commit()

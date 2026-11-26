@@ -5,7 +5,8 @@
 - Sesión, reloj y notificador se inyectan para poder reemplazarlos en las pruebas.
 
 - UsuarioRegistrado: busca al usuario por X-Telegram-Id; si no aceptó el aviso, 403 "aviso_requerido"
-  (HU-001). La verificación de elección y vínculos (guardia autorizar) llega con HU-008 y HU-007.
+  (HU-001). La verificación de elección y vínculos es la guardia autorizar() de
+  app/servicios/permisos.py (HU-008), que llaman los servicios (ARQ-001 sección 11).
 """
 
 import hmac

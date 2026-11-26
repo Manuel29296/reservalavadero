@@ -33,7 +33,7 @@ def _variable(nombre: str) -> str:
 def registrar_handlers(aplicacion: Application) -> None:
     """Handlers por HU. Cada HU que atiende una opción del menú la agrega a
     teclados.OPCIONES_IMPLEMENTADAS al registrar su handler "op:<codigo>" (DEC-506)."""
-    inicio.registrar(aplicacion)  # HU-001
+    inicio.registrar(aplicacion)  # HU-001 y HU-008
 
 
 async def _al_iniciar(aplicacion: Application) -> None:

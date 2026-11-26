@@ -842,3 +842,79 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "a0bb23d8261c75ff4", "description": "Trazabilidad de HU-001", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-001 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementada solo con sus AC P1: AC-001, AC-002, AC-003 y AC-031. AC-038 (P2) no entra en esta pasada.\n\nVerifica la cadena HU-001 ↔ RF-001/002/003/013/014, BR-001/006/019, RNF-002/004/005 ↔ código (comentarios con IDs en backend/app/... y bot/bot/...) ↔ AC ↔ pruebas (backend/tests/api/test_hu001_identificacion.py, backend/tests/concurrencia/test_ac_003_aceptacion_aviso.py, backend/tests/unit/test_opciones_menu.py, bot/tests/test_inicio.py). Resultados del QA: backend 32 pasan, 3 omitidas; bot 25 pasan. Evidencia en docs/pruebas/evidencias/20261126-HU-001.md.\n\nDecisiones vigentes en docs/decisiones-implementacion.md: DEC-502 (aviso literal con \"tú\"), DEC-504 (AC-031 b parcial: 3 pruebas omitidas hasta HU-003, HU-005 y HU-002 — ANÓTALO COMO PENDIENTE en la matriz), DEC-505 (para HU-008), DEC-506 (menú solo con opciones implementadas), DEC-507, DEC-508, DEC-509 (opciones_menu.py aceptado).\n\nActualiza docs/matriz-trazabilidad.md solo para HU-001. Revisa calidad: seguridad por rol y lavadero, código muerto, funciones sin respaldo en SPEC, secretos. No cambies código de producción ni pruebas; reporta hallazgos. No hagas commit. Entrega: estado de la cadena, cambios en la matriz y hallazgos priorizados.", "o
 [... recortado ...]
 ```
+
+## USO-033 | 2026-11-26 13:04 | implementador
+
+- Tarea: Implementar HU-008 (AC-021)
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Implementa HU-008 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md, HU-008 línea ~100, RF-011, BR-009, RNF-001, CL-013, AC-021 línea ~296) siguiendo ARQ-001 v1.2 (docs/arquitectura/aprobadas/ARQ-001_v1.2.md; lee solo las secciones de contrato de API, guardia de permisos/`autorizar`, contexto elegido y 12D/12E que necesites). Solo el AC P1: AC-021 (a, b, c). Lee RESERVALAVADERO_CONTEXTO.md, docs/guia-estilo-bot.md y docs/decisiones-implementacion.md antes de empezar.
+
+Contexto: HU-001 ya está hecha (commit f506055). Archivos relevantes: backend/app/servicios/identidad.py (consultar_yo, requiere_eleccion), backend/app/dominio/opciones_menu.py, backend/app/api/identidad.py, backend/app/api/dependencias.py (la guardia `autorizar` quedó anunciada para HU-008), backend/app/persistencia/repositorios/identidad.py, bot/bot/handlers/inicio.py, bot/bot/teclados.py (OPCIONES_IMPLEMENTADAS), bot/bot/textos.py. Revisión previa: docs/revisiones/20261126-revision.md.
+
+Alcance:
+1. HU-008 / AC-021: elegir lavadero y rol (API + bot). Aplica DEC-505: si el usuario tiene exactamente un lavadero y un rol, la API lo toma como elegido automáticamente; nunca debe salir un menú vacío ni "Elija..." sin botones (hallazgo media 2 de la revisión). Con varias opciones, el bot muestra los botones para elegir (y la opción cambiar_contexto debe tener handler, así que agrégala a OPCIONES_IMPLEMENTADAS). Las asociaciones se conservan al cambiar (AC-021 a). Implementa la guardia de permisos por rol elegid
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a1956c6b66a0bc1a5", "description": "Implementar HU-008 (AC-021)", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa HU-008 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md, HU-008 línea ~100, RF-011, BR-009, RNF-001, CL-013, AC-021 línea ~296) siguiendo ARQ-001 v1.2 (docs/arquitectura/aprobadas/ARQ-001_v1.2.md; lee solo las secciones de contrato de API, guardia de permisos/`autorizar`, contexto elegido y 12D/12E que necesites). Solo el AC P1: AC-021 (a, b, c). Lee RESERVALAVADERO_CONTEXTO.md, docs/guia-estilo-bot.md y docs/decisiones-implementacion.md antes de empezar.\n\nContexto: HU-001 ya está hecha (commit f506055). Archivos relevantes: backend/app/servicios/identidad.py (consultar_yo, requiere_eleccion), backend/app/dominio/opciones_menu.py, backend/app/api/identidad.py, backend/app/api/dependencias.py (la guardia `autorizar` quedó anunciada para HU-008), backend/app/persistencia/repositorios/identidad.py, bot/bot/handlers/inicio.py, bot/bot/teclados.py (OPCIONES_IMPLEMENTADAS), bot/bot/textos.py. Revisión previa: docs/revisiones/20261126-revision.md.\n\nAlcance:\n1. HU-008 / AC-021: elegir lavadero y rol (API + bot). Aplica DEC-505: si el usuario tiene exactamente un lavadero y un rol, la API lo toma como elegido automáticamente; nunca debe salir un menú vacío ni \"Elija...\" sin botones (hallazgo media 2 de la revisión). Con varias opciones, el bot muestra los botones para elegir (y la opción ca
+[... recortado ...]
+```
+
+## USO-034 | 2026-11-26 13:12 | qa-tester
+
+- Tarea: QA de HU-008 (AC-021)
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Verifica HU-008 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md, AC-021 a, b, c, línea ~296; RF-011, BR-009, RNF-001, CL-013), implementada solo con su AC P1 AC-021, más DEC-505 (si el usuario tiene exactamente un lavadero y un rol, la API lo toma como elegido automáticamente; nunca menú vacío). Decisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-516 (DEC-512: AC-021 b y c se prueban sobre la guardia `autorizar` con una operación de administrador solo de pruebas; las 2 pruebas de punta a punta de generar código quedan con skip "Se activa en HU-004").
+
+Código: backend/app/servicios/permisos.py (nuevo), backend/app/servicios/identidad.py (consultar_yo, elegir_contexto, assert reemplazados por ErrorDominio — DEC-513), backend/app/api/identidad.py (PUT /v1/yo/eleccion), bot/bot/handlers/inicio.py, bot/bot/teclados.py, bot/bot/textos.py. Pruebas ya escritas por el implementador: backend/tests/api/test_hu008_eleccion.py, bot/tests/test_eleccion.py; también cambió el skip por caso de AC-031 b en backend/tests/api/test_hu001_identificacion.py (cada caso con su HU: HU-003, HU-005, HU-002).
+
+Tareas:
+1. Revisa que cada ejemplo de AC-021 (a, b, c) y DEC-505 tenga prueba con el ID del AC en nombre o docstring, incluidas pruebas de permisos y separación por lavadero (RNF-001). Agrega las que falten (no dupliques). Revisa que los textos del bot cumplan docs/guia-estilo-bot.md.
+2. Ejecuta todas las pruebas de backend y bot (docker compose run --rm ... pyt
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a410148023affcf33", "description": "QA de HU-008 (AC-021)", "resolvedModel": "claude-sonnet-5-5", "prompt": "Verifica HU-008 de SPEC-001 v1.4 (docs/specs/aprobadas/SPEC-001_v1.4.md, AC-021 a, b, c, línea ~296; RF-011, BR-009, RNF-001, CL-013), implementada solo con su AC P1 AC-021, más DEC-505 (si el usuario tiene exactamente un lavadero y un rol, la API lo toma como elegido automáticamente; nunca menú vacío). Decisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-516 (DEC-512: AC-021 b y c se prueban sobre la guardia `autorizar` con una operación de administrador solo de pruebas; las 2 pruebas de punta a punta de generar código quedan con skip \"Se activa en HU-004\").\n\nCódigo: backend/app/servicios/permisos.py (nuevo), backend/app/servicios/identidad.py (consultar_yo, elegir_contexto, assert reemplazados por ErrorDominio — DEC-513), backend/app/api/identidad.py (PUT /v1/yo/eleccion), bot/bot/handlers/inicio.py, bot/bot/teclados.py, bot/bot/textos.py. Pruebas ya escritas por el implementador: backend/tests/api/test_hu008_eleccion.py, bot/tests/test_eleccion.py; también cambió el skip por caso de AC-031 b en backend/tests/api/test_hu001_identificacion.py (cada caso con su HU: HU-003, HU-005, HU-002).\n\nTareas:\n1. Revisa que cada ejemplo de AC-021 (a, b, c) y DEC-505 tenga prueba con el ID del AC en nombre o docstring, incluidas pruebas de permisos y separación por lavadero (RNF-001). Agreg
+[... recortado ...]
+```
+
+## USO-035 | 2026-11-26 13:16 | revisor-trazabilidad
+
+- Tarea: Trazabilidad de HU-008
+- Sesión: 7bff1202-137b-42ab-bd10-816e41a37fee
+
+Prompt suministrado:
+
+```text
+Revisa la trazabilidad y calidad SOLO de HU-008 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementada solo con su AC P1: AC-021 (a, b, c). Cadena: HU-008 ↔ RF-011, BR-009, RNF-001, CL-013 (y BR-002, BR-018 usados por la guardia) ↔ código ↔ AC ↔ pruebas.
+
+Código: backend/app/servicios/permisos.py (nuevo: eleccion_vigente, autorizar), backend/app/servicios/identidad.py (consultar_yo, elegir_contexto; assert cambiados por ErrorDominio), backend/app/api/identidad.py (PUT /v1/yo/eleccion), bot/bot/handlers/inicio.py, bot/bot/teclados.py, bot/bot/textos.py. Pruebas: backend/tests/api/test_hu008_eleccion.py, bot/tests/test_eleccion.py. Evidencia QA: docs/pruebas/evidencias/20261126-HU-008.md (backend 62 pasan, 5 omitidas; bot 45 pasan tras agregar la prueba de DEC-517).
+
+Decisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-518. Importante: DEC-512 — AC-021 b y c se verifican sobre la guardia; las 2 pruebas de punta a punta de generar código están omitidas hasta HU-004: ANÓTALO COMO PENDIENTE en la matriz.
+
+Además actualiza en la matriz lo de HU-001 que cambió: los hallazgos de docs/revisiones/20261126-revision.md resueltos ahora — media 2 (elección pendiente sin salida, resuelto por DEC-505/DEC-514/DEC-517), media 3 (skip de AC-031 b ahora por caso con su HU en el motivo) y baja 4 (assert → ErrorDominio, DEC-513).
+
+Actualiza docs/matriz-trazabilidad.md solo para HU-008 (y esa nota de HU-001). Revisa calidad: seguridad por rol y lavadero (la
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "aea6ba04a85d33fc5", "description": "Trazabilidad de HU-008", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisa la trazabilidad y calidad SOLO de HU-008 (SPEC-001 v1.4, docs/specs/aprobadas/SPEC-001_v1.4.md), implementada solo con su AC P1: AC-021 (a, b, c). Cadena: HU-008 ↔ RF-011, BR-009, RNF-001, CL-013 (y BR-002, BR-018 usados por la guardia) ↔ código ↔ AC ↔ pruebas.\n\nCódigo: backend/app/servicios/permisos.py (nuevo: eleccion_vigente, autorizar), backend/app/servicios/identidad.py (consultar_yo, elegir_contexto; assert cambiados por ErrorDominio), backend/app/api/identidad.py (PUT /v1/yo/eleccion), bot/bot/handlers/inicio.py, bot/bot/teclados.py, bot/bot/textos.py. Pruebas: backend/tests/api/test_hu008_eleccion.py, bot/tests/test_eleccion.py. Evidencia QA: docs/pruebas/evidencias/20261126-HU-008.md (backend 62 pasan, 5 omitidas; bot 45 pasan tras agregar la prueba de DEC-517).\n\nDecisiones vigentes en docs/decisiones-implementacion.md: DEC-505, DEC-510 a DEC-518. Importante: DEC-512 — AC-021 b y c se verifican sobre la guardia; las 2 pruebas de punta a punta de generar código están omitidas hasta HU-004: ANÓTALO COMO PENDIENTE en la matriz.\n\nAdemás actualiza en la matriz lo de HU-001 que cambió: los hallazgos de docs/revisiones/20261126-revision.md resueltos ahora — media 2 (elección pendiente sin salida, resuelto por DEC-505/DEC-514/DEC-517), media 3 (skip de AC-031 b ahora por caso con su HU en el motiv
+[... recortado ...]
+```

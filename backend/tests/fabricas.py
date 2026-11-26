@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.persistencia.modelos import (
     ALFABETO_CODIGOS,
+    AsociacionCliente,
     CodigoInvitacion,
     Lavadero,
     Usuario,
@@ -107,3 +108,12 @@ def crear_codigo_usado(
     sesion.add(codigo)
     sesion.flush()
     return codigo
+
+
+def crear_asociacion(
+    sesion: Session, ahora: datetime, usuario_id: int, lavadero_id: int
+) -> AsociacionCliente:
+    asociacion = AsociacionCliente(usuario_id=usuario_id, lavadero_id=lavadero_id, creado_en=ahora)
+    sesion.add(asociacion)
+    sesion.flush()
+    return asociacion

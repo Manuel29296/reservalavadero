@@ -282,7 +282,7 @@ def test_ac_031_b_persona_sin_registrar_recibe_aviso_requerido_sin_guardar_nada(
     assert _contar(sesion, RegistroAuditoria) == auditoria_antes  # QA: no guarda ningún dato
 
 
-@pytest.mark.skip(reason="Pendiente: los endpoints son de HU-003, HU-005 y HU-002 (aún no existen)")
+# DEC-504: cada caso se activa con la HU que crea su endpoint (skip con motivo propio).
 @pytest.mark.parametrize(
     ("ruta", "cuerpo"),
     [
@@ -295,9 +295,26 @@ def test_ac_031_b_persona_sin_registrar_recibe_aviso_requerido_sin_guardar_nada(
                 "telefono": "3001234567",
             },
             id="registrar-lavadero",
+            marks=pytest.mark.skip(
+                reason="Se activa en HU-003 (registrar lavadero): POST /v1/lavaderos aún no existe"
+            ),
         ),
-        pytest.param("/v1/codigos/canje", {"codigo": "ABCD2345"}, id="ingresar-codigo"),
-        pytest.param("/v1/asociaciones", {"codigo_publico": "LAV-ABC234"}, id="enlace-lavadero"),
+        pytest.param(
+            "/v1/codigos/canje",
+            {"codigo": "ABCD2345"},
+            id="ingresar-codigo",
+            marks=pytest.mark.skip(
+                reason="Se activa en HU-005 (canje de código): POST /v1/codigos/canje aún no existe"
+            ),
+        ),
+        pytest.param(
+            "/v1/asociaciones",
+            {"codigo_publico": "LAV-ABC234"},
+            id="enlace-lavadero",
+            marks=pytest.mark.skip(
+                reason="Se activa en HU-002 (asociación): POST /v1/asociaciones aún no existe"
+            ),
+        ),
     ],
 )
 def test_ac_031_b_operaciones_de_persona_sin_registrar(cliente, sesion, ruta, cuerpo):
