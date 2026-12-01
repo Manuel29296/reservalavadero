@@ -34,7 +34,8 @@ TEXTO_DEC_020 = (
     "los lavaderos que uses. No compartimos tus datos con terceros. Al continuar aceptas "
     "este tratamiento conforme a la Ley 1581 de 2012."
 )
-OPCIONES_OPERARIO = ["asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
+# SPEC-002 (HU-107, RF-109): el operario también consulta servicios y horario.
+OPCIONES_OPERARIO = ["ver_servicios_horario", "asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
 OPCIONES_SOLO_ADMINISTRADOR = {
     "generar_codigo",
     "consultar_codigos",

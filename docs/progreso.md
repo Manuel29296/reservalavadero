@@ -22,7 +22,7 @@ Pospuesto a la pasada P2: AC-016 b y e, y las partes de AC-017 que dependen de R
 | HU-103 | hecha | 16cb085 |
 | HU-104 | hecha | 9ca2712 |
 | HU-105 | hecha | 19ad659 |
-| HU-106 | pendiente | |
+| HU-106 | hecha | daede64 |
 | HU-107 | pendiente | |
 
 ## Inc 3. Disponibilidad y reservas (SPEC-003)

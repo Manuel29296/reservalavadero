@@ -1,4 +1,5 @@
-"""HU-105 (SPEC-002 v1.1) en el bot: el cliente consulta servicios, tarifas, duraciones y horario.
+"""HU-105 y HU-107 (SPEC-002 v1.1) en el bot: el cliente consulta servicios, tarifas, duraciones y
+horario; el operario consulta servicios, duraciones, horario y puestos activos (AC-123, P2).
 
 AC verificados del lado del bot: AC-106 (muestra lo que entrega la API: combinaciones ofrecidas,
 lunes de 8:00 a 17:00 y domingo cerrado). API falsa; datos ficticios.
@@ -95,3 +96,34 @@ def test_hu_105_el_boton_llega_a_su_handler(data):
     assert atendidos == [configuracion.ver_servicios_horario]
     assert "ver_servicios_horario" in teclados.OPCIONES_IMPLEMENTADAS
     assert len(textos.BOTONES_OPCION["ver_servicios_horario"]) <= 24
+
+
+# ---------------------------------------------------------------- HU-107: consulta del operario
+
+YO_OPERARIO = {**YO_CLIENTE, "eleccion": {**SOL, "rol": "operario"}, "roles": [{**SOL, "rol": "operario"}]}
+CONFIG_OPERARIO = {
+    "rol": "operario",
+    "lavadero": CONFIG_CLIENTE["lavadero"],
+    "horario": CONFIG_CLIENTE["horario"],
+    "ofertas": [{k: v for k, v in o.items() if k != "precio"} for o in CONFIG_CLIENTE["ofertas"]],
+    "puestos": [{"id": 1, "nombre": "Puesto Norte"}, {"id": 2, "nombre": "Puesto Sur"}],
+}
+
+
+def test_ac_123_el_operario_ve_servicios_duraciones_horario_y_puestos_activos_sin_tarifas():
+    api = ApiFalsa(
+        {
+            ("GET", "/v1/yo"): httpx.Response(200, json=YO_OPERARIO),
+            ("GET", "/v1/lavaderos/10/configuracion"): httpx.Response(200, json=CONFIG_OPERARIO),
+        }
+    )
+
+    consulta, _ = pulsar(configuracion.ver_servicios_horario, contexto_de(api), "op:ver_servicios_horario")
+
+    texto, teclado = consulta.editados[-1]
+    lineas = texto.splitlines()
+    assert lineas[2:4] == ["  Automóvil: 45 min", "  Moto: 30 min"]
+    assert lineas[-1] == "Puestos activos: Puesto Norte, Puesto Sur"
+    assert "$" not in texto
+    # AC-100: el operario no tiene botones para modificar nada.
+    assert _callbacks(teclado) == ["menu"]

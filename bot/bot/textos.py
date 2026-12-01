@@ -691,4 +691,8 @@ def servicios_y_horario(config: dict) -> str:
         lineas.append("Todavía no hay servicios ofrecidos.")
     dias = {d["dia_semana"]: [d["apertura"], d["cierre"]] for d in config["horario"] if d["atiende"]}
     lineas += ["🕒 Horario de atención:", *lineas_horario(dias)]
+    if "puestos" in config:
+        # HU-107, RF-109: el operario ve también los puestos activos (DEC-109).
+        nombres = ", ".join(p["nombre"] for p in config["puestos"]) or "ninguno"
+        lineas.append(f"Puestos activos: {nombres}")
     return "\n".join(lineas)

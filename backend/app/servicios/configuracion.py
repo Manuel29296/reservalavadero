@@ -2,7 +2,7 @@
 tipos de vehículo, servicios y tarifas (HU-102),
 parámetros de reserva (HU-103), activación (HU-104),
 consulta del cliente (HU-105),
-regla de capacidad frente a reservas futuras (HU-106).
+regla de capacidad frente a reservas futuras (HU-106), consulta del operario (HU-107).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -113,16 +113,19 @@ def _cambio_rechazado(motivo: str, cantidad: int, reservas: list[IntervaloReserv
 
 
 ROL_CLIENTE = "cliente"
+ROL_OPERARIO = "operario"
 # RF-109, BR-100: roles que pueden consultar la configuración (cada uno ve solo su parte).
-ROLES_CONSULTA = (permisos.ROL_ADMINISTRADOR, ROL_CLIENTE)
+ROLES_CONSULTA = (permisos.ROL_ADMINISTRADOR, ROL_OPERARIO, ROL_CLIENTE)
 
 
-# RF-109, RF-110, BR-100, BR-101, BR-016, DEC-109, AC-101, AC-106
+# RF-109, RF-110, BR-100, BR-101, BR-016, DEC-109, AC-101, AC-106, AC-123
 def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: int) -> dict[str, Any]:
     eleccion = permisos.autorizar_consulta(sesion, usuario, lavadero_id, ROLES_CONSULTA)
     lavadero = _lavadero(sesion, lavadero_id)
     if eleccion.rol == ROL_CLIENTE:
         resultado = _consulta_cliente(sesion, lavadero)
+    elif eleccion.rol == ROL_OPERARIO:
+        resultado = _consulta_operario(sesion, lavadero)
     else:
         resultado = _consulta_administrador(sesion, lavadero)
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
@@ -151,6 +154,22 @@ def _consulta_administrador(sesion: Session, lavadero: Lavadero) -> dict[str, An
         **_catalogo(sesion, lavadero_id),
         "parametros": _parametros(lavadero),  # RF-107
         "faltantes_activacion": _faltantes(sesion, lavadero_id),  # RF-108, BR-105
+    }
+
+
+def _consulta_operario(sesion: Session, lavadero: Lavadero) -> dict[str, Any]:
+    """RF-109, DEC-109, AC-123: el operario consulta servicios, duraciones, horario y puestos
+    activos de su lavadero, sin tarifas y sin poder modificarlos (AC-100)."""
+    ofertas = [
+        {clave: valor for clave, valor in oferta.items() if clave != "precio"}
+        for oferta in _catalogo(sesion, lavadero.id)["ofertas"]
+    ]
+    puestos = repositorio.elementos_del_lavadero(sesion, Puesto, lavadero.id)
+    return {
+        "lavadero": {"id": lavadero.id, "nombre": lavadero.nombre, "estado": lavadero.estado},
+        "horario": horario_como_lista(repositorio.horario_del_lavadero(sesion, lavadero.id)),
+        "ofertas": ofertas,
+        "puestos": [{"id": p.id, "nombre": p.nombre} for p in puestos if p.estado == ESTADO_ACTIVO],
     }
 
 
