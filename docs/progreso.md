@@ -13,7 +13,7 @@ Orden: ARQ-001 v1.2, sección 12E (primero los AC P1 de Inc 1 a Inc 5). Estado: 
 
 Pospuesto a la pasada P2: AC-016 b y e, y las partes de AC-017 que dependen de RF-018/RF-019 (DEC-550).
 
-## Inc 2. Configuración (SPEC-002)
+## Inc 2. Configuración (SPEC-002) — terminado (pasada P1)
 | HU | Estado | Commit |
 |---|---|---|
 | HU-100 | hecha | 2d50312 |
@@ -23,7 +23,9 @@ Pospuesto a la pasada P2: AC-016 b y e, y las partes de AC-017 que dependen de R
 | HU-104 | hecha | 9ca2712 |
 | HU-105 | hecha | 19ad659 |
 | HU-106 | hecha | daede64 |
-| HU-107 | pendiente | |
+| HU-107 | hecha | 75ac42a |
+
+Pendiente del Inc 3 (DEC-553): AC-109, AC-117, AC-119 d y AC-128 con reservas reales de la tabla reserva, y AC-110 (concurrencia).
 
 ## Inc 3. Disponibilidad y reservas (SPEC-003)
 | HU | Estado | Commit |
