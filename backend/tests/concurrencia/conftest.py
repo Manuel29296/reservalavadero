@@ -54,7 +54,8 @@ def pausa(monkeypatch):
 def escenario_reservas(motor):
     """Prepara un lavadero con commit real y lo borra al final.
 
-    preparar(ahora, nombre, clientes, puestos=..., dadas=[(puesto_idx, inicio, duracion)], **oferta)
+    preparar(ahora, nombre, clientes, puestos=..., dadas=[(puesto_idx, inicio, duracion[, cliente_idx])], **oferta)
+    Las reservas dadas son del último cliente, salvo que se indique otro.
     devuelve un dict con ids: lavadero, puestos, servicio, tipo, clientes y reservas dadas.
     """
     lavaderos: list[int] = []
@@ -70,11 +71,11 @@ def escenario_reservas(motor):
             dueno = usuarios[-1]
             reservas = [
                 crear_reserva_dada(
-                    sesion, ahora, lavadero_id=la, cliente_id=dueno.id, servicio_id=e["servicio"].id,
-                    tipo_vehiculo_id=e["tipo"].id, puesto_id=e["puestos"][idx].id, inicio=inicio,
-                    duracion_min=duracion,
+                    sesion, ahora, lavadero_id=la, cliente_id=(usuarios[resto[0]] if resto else dueno).id,
+                    servicio_id=e["servicio"].id, tipo_vehiculo_id=e["tipo"].id, puesto_id=e["puestos"][idx].id,
+                    inicio=inicio, duracion_min=duracion,
                 ).id
-                for idx, inicio, duracion in dadas
+                for idx, inicio, duracion, *resto in dadas
             ]
             sesion.commit()
             return {

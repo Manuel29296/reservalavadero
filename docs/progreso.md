@@ -32,7 +32,7 @@ Pendiente del Inc 3 (DEC-553): AC-109, AC-117, AC-119 d y AC-128 con reservas re
 |---|---|---|
 | HU-200 | hecha | 6e24c6d |
 | HU-201 | hecha | 8a31391 |
-| HU-202 | pendiente | |
+| HU-202 | hecha | 0e34cfb |
 | HU-203 (incluye prueba de concurrencia contra PostgreSQL real) | pendiente | |
 | HU-204 | pendiente | |
 | HU-205 | pendiente | |
