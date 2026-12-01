@@ -38,17 +38,19 @@ Lo pendiente del Inc 3 (DEC-553: AC-109, AC-117, AC-119 d y AC-128 con reservas 
 | HU-205 | hecha | c57433d |
 | HU-206 | hecha | 5211c4e |
 
-## Inc 4. Gestión y atención (SPEC-004, más AC-428 de SPEC-005)
+## Inc 4. Gestión y atención (SPEC-004, más AC-428 de SPEC-005) — terminado (pasada P1)
 | HU | Estado | Commit |
 |---|---|---|
-| HU-300 | pendiente | |
-| HU-301 | pendiente | |
-| HU-302 | pendiente | |
-| HU-303 | pendiente | |
-| HU-304 | pendiente | |
-| HU-305 | pendiente | |
-| HU-306 | pendiente | |
-| HU-406 (AC-428) | pendiente | |
+| HU-300 | hecha | 0a20f56 |
+| HU-301 | hecha | 7e541f4 |
+| HU-302 | hecha | b74b2c9 |
+| HU-303 | hecha | 50dd541 |
+| HU-304 | hecha | 67cca04 |
+| HU-305 | hecha | 7182644 |
+| HU-306 | hecha | 6cc5112 |
+| HU-406 (AC-428) | hecha | 331a521 |
+
+Concurrencia de SPEC-004 (AC-325 a AC-331, 10 repeticiones contra PostgreSQL real): afaa1d1. El bot llega al historial de un cliente desde el reporte de clientes (HU-405, Inc 5); en el Inc 4 queda el endpoint. AC P2 con prueba mínima: AC-307, AC-310, AC-311, AC-315, AC-322, AC-323, AC-324. Sin prueba propia (P2): AC-304 (el plazo ya se evalúa al confirmar, DEC-311). Pendiente P2: AC-305 c (descarte del formulario a los 30 minutos).
 
 ## Inc 5. Recordatorio y reportes (SPEC-005)
 | HU | Estado | Commit |
