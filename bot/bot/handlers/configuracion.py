@@ -1,5 +1,6 @@
 """COMP-001. Configuración del lavadero en el bot (SPEC-002): horario de atención (HU-100),
-puestos (HU-101) y tipos de vehículo, servicios y tarifas (HU-102).
+puestos (HU-101) y tipos de vehículo, servicios y tarifas (HU-102) y
+parámetros de reserva (HU-103).
 
 El bot no decide nada: muestra lo que entrega la API (GET /v1/lavaderos/{id}/configuracion),
 arma el borrador en su memoria (ADR-009) y, solo al confirmar, pide a la API el cambio. La API
@@ -467,6 +468,63 @@ async def elegir_para_tarifa(update: Update, contexto: ContextTypes.DEFAULT_TYPE
     )
 
 
+# ---------------------------------------------------------------- HU-103: parámetros de reserva
+
+
+async def _mostrar_parametros(
+    api: ClienteApi, telegram_id: int, lavadero_id: int, enviar, resultado: str | None = None
+) -> None:
+    config = await _configuracion(api, telegram_id, lavadero_id, enviar, "op:parametros_reserva")
+    if config is None:
+        return
+    texto = textos.lista_parametros(config["parametros"])
+    await enviar(f"{resultado}\n{texto}" if resultado else texto, reply_markup=teclados.teclado_parametros(lavadero_id))
+
+
+# RF-107, RF-109: los cinco parámetros con su valor actual (AC-121 a y h).
+async def abrir_parametros(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    yo = await _yo_con_opcion(update, contexto, "parametros_reserva")
+    if yo is None:
+        return
+    await _mostrar_parametros(
+        _api(contexto), update.effective_user.id, int(yo["eleccion"]["lavadero_id"]), consulta.edit_message_text
+    )
+
+
+# BR-106: el intervalo se elige con botones (15, 30 o 60).
+async def elegir_intervalo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    lavadero_id = int(consulta.data.split(":")[2])
+    await consulta.edit_message_text(textos.ELIJA_INTERVALO, reply_markup=teclados.teclado_intervalo(lavadero_id))
+
+
+# RF-107, AC-121 b e i: se guarda sin pedir confirmación.
+async def guardar_intervalo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    api = _api(contexto)
+    _, _, lavadero_id, minutos = consulta.data.split(":")
+    editar = consulta.edit_message_text
+    try:
+        respuesta = await api.solicitar(
+            "PATCH", f"/v1/lavaderos/{int(lavadero_id)}/parametros", usuario.id, json={"intervalo_min": int(minutos)}
+        )
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, editar)  # BR-001
+            return
+    except ApiNoDisponible:
+        await editar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code != 200:
+        await editar(textos.error_api(_codigo_error(respuesta)), reply_markup=teclados.teclado_menu_solo())
+        return
+    await _mostrar_parametros(api, usuario.id, int(lavadero_id), editar, textos.PARAMETRO_GUARDADO)
+
+
 # ---------------------------------------------------------------- formulario de texto (nombres y valores)
 # Un solo formulario para los datos que se escriben (nombre de un puesto, tipo o servicio, duración,
 # tarifa, parámetros). Va en su propio grupo, como los formularios del Inc 1: un botón de otra
@@ -475,7 +533,10 @@ async def elegir_para_tarifa(update: Update, contexto: ContextTypes.DEFAULT_TYPE
 ESPERAR_TEXTO = 0
 CLAVE_TEXTO = "texto_configuracion"
 GRUPO_CONFIGURACION = 4
-PATRON_PEDIR_TEXTO = r"^cfg:t:(puesto|tipo|servicio):\d+$|^cfg:t:dur:\d+:\d+:\d+$"
+PATRON_PEDIR_TEXTO = (
+    r"^cfg:t:(puesto|tipo|servicio):\d+$|^cfg:t:dur:\d+:\d+:\d+$"
+    r"|^cfg:t:par:\d+:(anticipacion_h|horizonte_d|plazo_h|max_reservas_activas)$"
+)
 
 # Formularios de un nombre: ruta de la API, pregunta, texto del resultado y pantalla que se muestra.
 NOMBRES = {
@@ -493,6 +554,8 @@ def _pregunta_actual(formulario: dict) -> str:
     tipo = formulario["tipo"]
     if tipo in NOMBRES:
         return NOMBRES[tipo][1]
+    if tipo == "par":
+        return textos.PREGUNTAS_PARAMETRO[formulario["parametro"]]
     if tipo == "dur":
         return textos.pedir_duracion(formulario["servicio"], formulario["tipo_vehiculo"])
     return textos.pedir_precio(formulario["servicio"], formulario["tipo_vehiculo"])
@@ -509,6 +572,8 @@ async def pedir_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> in
         formulario["servicio_id"], formulario["tipo_vehiculo_id"] = int(extra[0]), int(extra[1])
         formulario["servicio"] = nombres["servicios"].get(int(extra[0]), "El servicio")
         formulario["tipo_vehiculo"] = nombres["tipos"].get(int(extra[1]), "ese tipo")
+    if tipo == "par":
+        formulario["parametro"] = extra[0]  # RF-107: uno de los cuatro parámetros que se escriben
     contexto.user_data[CLAVE_TEXTO] = formulario
     await consulta.edit_message_text(_pregunta_actual(formulario), reply_markup=_teclado_pregunta())
     return ESPERAR_TEXTO
@@ -590,6 +655,24 @@ async def _recibir_precio(update: Update, contexto: ContextTypes.DEFAULT_TYPE, f
     return ConversationHandler.END
 
 
+# RF-107, AC-121 c a g e i: el valor se envía tal cual; la API valida límites y enteros.
+async def _recibir_parametro(update: Update, contexto: ContextTypes.DEFAULT_TYPE, formulario: dict) -> int:
+    mensaje = update.effective_message
+    respuesta = await _solicitar(
+        update, contexto, "PATCH", f"/v1/lavaderos/{formulario['lavadero_id']}/parametros",
+        {formulario["parametro"]: mensaje.text},
+    )
+    if respuesta is None:
+        return ESPERAR_TEXTO if CLAVE_TEXTO in contexto.user_data else ConversationHandler.END
+    if respuesta.status_code != 200:
+        return await _rechazo_de_texto(update, contexto, respuesta)
+    _terminar_texto(contexto)
+    await _mostrar_parametros(
+        _api(contexto), update.effective_user.id, formulario["lavadero_id"], mensaje.reply_text, textos.PARAMETRO_GUARDADO
+    )
+    return ConversationHandler.END
+
+
 async def _rechazo_de_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE, respuesta) -> int:
     """422 o nombre duplicado: se indica el problema y se vuelve a pedir el dato (E2).
     Cualquier otro rechazo (por ejemplo, sin permiso) cierra el formulario."""
@@ -599,7 +682,12 @@ async def _rechazo_de_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE,
     if respuesta.status_code == 422:
         datos = _datos_error(respuesta)
         campo = datos.get("campo")
-        texto = textos.error_numero(campo) if campo in ("duracion_min", "precio") else textos.error_nombre(datos.get("regla"))
+        if campo in ("duracion_min", "precio"):
+            texto = textos.error_numero(campo)
+        elif formulario.get("tipo") == "par":
+            texto = textos.error_parametro(datos.get("regla"))
+        else:
+            texto = textos.error_nombre(datos.get("regla"))
     elif codigo == "nombre_duplicado":
         texto = textos.error_api(codigo)
     else:
@@ -616,6 +704,7 @@ RECEPTORES = {
     "servicio": _recibir_nombre,
     "dur": _recibir_duracion,
     "precio": _recibir_precio,
+    "par": _recibir_parametro,
 }
 
 
@@ -698,6 +787,10 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(abrir_tipos, pattern=r"^op:tipos_vehiculo$"))
     aplicacion.add_handler(CallbackQueryHandler(abrir_servicios, pattern=r"^op:servicios_tarifas$"))
     aplicacion.add_handler(CallbackQueryHandler(elegir_para_tarifa, pattern=r"^tar:(s:\d+|t:\d+:\d+)$"))
+    # HU-103
+    aplicacion.add_handler(CallbackQueryHandler(abrir_parametros, pattern=r"^op:parametros_reserva$"))
+    aplicacion.add_handler(CallbackQueryHandler(elegir_intervalo, pattern=r"^par:i:\d+$"))
+    aplicacion.add_handler(CallbackQueryHandler(guardar_intervalo, pattern=r"^par:iv:\d+:(15|30|60)$"))
     # Formulario de texto (HU-101 a HU-103) y su "Cancelar" viejo (DEC-532).
     aplicacion.add_handler(CallbackQueryHandler(cancelar_texto_terminado, pattern=r"^cfg:cancelar$"))
     aplicacion.add_handler(formulario_texto(), group=GRUPO_CONFIGURACION)

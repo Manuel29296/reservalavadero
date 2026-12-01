@@ -79,6 +79,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "puestos",  # HU-101
         "tipos_vehiculo",  # HU-102
         "servicios_tarifas",  # HU-102
+        "parametros_reserva",  # HU-103
     }
 )
 
@@ -306,3 +307,24 @@ def teclado_elegir_tipo(lavadero_id: int, servicio_id: int, tipos: Sequence[dict
     filas = _uno_por_fila(tipos, lambda t: f"cfg:t:dur:{lavadero_id}:{servicio_id}:{t['id']}")
     filas.append([boton(textos.BOTON_VOLVER, f"tar:s:{lavadero_id}"), boton(textos.BOTON_MENU, "menu")])
     return InlineKeyboardMarkup(filas)
+
+
+
+# HU-103, AC-121 h: un botón por cada uno de los cinco parámetros de BR-106, y 🏠 Menú.
+def teclado_parametros(lavadero_id: int) -> InlineKeyboardMarkup:
+    botones = [
+        boton(
+            textos.BOTONES_PARAMETRO[nombre],
+            f"par:i:{lavadero_id}" if nombre == "intervalo_min" else f"cfg:t:par:{lavadero_id}:{nombre}",
+        )
+        for nombre in textos.PARAMETROS
+    ]
+    return teclado(botones)
+
+
+# BR-106: el intervalo entre franjas se elige entre 15, 30 o 60 minutos.
+def teclado_intervalo(lavadero_id: int) -> InlineKeyboardMarkup:
+    botones = [boton(f"{minutos} min", f"par:iv:{lavadero_id}:{minutos}") for minutos in (15, 30, 60)]
+    return InlineKeyboardMarkup(
+        [botones, [boton(textos.BOTON_VOLVER, "op:parametros_reserva"), boton(textos.BOTON_MENU, "menu")]]
+    )

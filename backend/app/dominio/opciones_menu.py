@@ -20,6 +20,7 @@ HORARIO_ATENCION = "horario_atencion"  # HU-100, RF-101
 PUESTOS = "puestos"  # HU-101, RF-102
 TIPOS_VEHICULO = "tipos_vehiculo"  # HU-102, RF-103
 SERVICIOS_TARIFAS = "servicios_tarifas"  # HU-102, RF-104 a RF-106
+PARAMETROS_RESERVA = "parametros_reserva"  # HU-103, RF-107
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
@@ -39,6 +40,7 @@ _POR_ROL: dict[str, tuple[str, ...]] = {
         PUESTOS,
         TIPOS_VEHICULO,
         SERVICIOS_TARIFAS,
+        PARAMETROS_RESERVA,
         *_COMUNES,
     ),
 }

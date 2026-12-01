@@ -63,6 +63,7 @@ BOTONES_OPCION = {
     "puestos": "📍 Puestos y capacidad",
     "tipos_vehiculo": "🚗 Tipos de vehículo",
     "servicios_tarifas": "💲 Servicios y tarifas",
+    "parametros_reserva": "📅 Parámetros de reserva",
     "cambiar_contexto": BOTON_CAMBIAR_CONTEXTO,
 }
 
@@ -584,3 +585,44 @@ ERRORES_API.update(
         ),
     }
 )
+
+
+# ---------------------------------------------------------------- HU-103: parámetros de reserva
+# BR-106: solo estos cinco; la confirmación de reservas es siempre automática (AC-121 h).
+PARAMETROS = ("intervalo_min", "anticipacion_h", "horizonte_d", "plazo_h", "max_reservas_activas")
+BOTONES_PARAMETRO = {
+    "intervalo_min": "Intervalo",
+    "anticipacion_h": "Anticipación",
+    "horizonte_d": "Horizonte",
+    "plazo_h": "Plazo",
+    "max_reservas_activas": "Máximo por cliente",
+}
+_LINEAS_PARAMETRO = {
+    "intervalo_min": "Intervalo entre franjas: {} min",
+    "anticipacion_h": "Anticipación mínima: {} h",
+    "horizonte_d": "Horizonte máximo: {} días",
+    "plazo_h": "Plazo para modificar o cancelar: {} h antes",
+    "max_reservas_activas": "Máximo de reservas activas por cliente: {}",
+}
+PREGUNTAS_PARAMETRO = {
+    "anticipacion_h": "📅 Escriba la anticipación mínima en horas enteras, de 0 a 24. Ej.: 1",
+    "horizonte_d": "📅 Escriba el horizonte máximo en días enteros, de 1 a 90. Ej.: 30",
+    "plazo_h": "📅 Escriba el plazo para modificar o cancelar en horas enteras, de 0 a 48. Ej.: 2",
+    "max_reservas_activas": "📅 Escriba el máximo de reservas activas por cliente, de 1 a 10. Ej.: 3",
+}
+ELIJA_INTERVALO = "📅 Elija el intervalo entre franjas:"
+PARAMETRO_GUARDADO = "✅ Parámetro guardado."
+
+
+def lista_parametros(parametros: dict) -> str:
+    """RF-107: los cinco parámetros con su valor actual."""
+    lineas = ["📅 Parámetros de reserva:"]
+    lineas += [_LINEAS_PARAMETRO[nombre].format(parametros[nombre]) for nombre in PARAMETROS]
+    return "\n".join(lineas)
+
+
+def error_parametro(regla: str | None) -> str:
+    """AC-121 b a g: valor fuera de los límites o no entero (qué pasó y qué hacer)."""
+    if regla == "no_entero":
+        return "❌ El valor debe ser un número entero, sin decimales.\n👉 Escríbalo de nuevo."
+    return "❌ Ese valor está fuera de los límites permitidos.\n👉 Escriba un valor dentro del rango."

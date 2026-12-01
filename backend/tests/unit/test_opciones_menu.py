@@ -18,6 +18,7 @@ ADMINISTRADOR = [
     "puestos",
     "tipos_vehiculo",
     "servicios_tarifas",
+    "parametros_reserva",
     *COMUNES,
 ]
 

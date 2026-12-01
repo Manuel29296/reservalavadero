@@ -1,5 +1,6 @@
 """COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101),
-tipos de vehículo, servicios y tarifas (HU-102).
+tipos de vehículo, servicios y tarifas (HU-102),
+parámetros de reserva (HU-103).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -134,6 +135,7 @@ def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: i
     resultado["capacidad"] = reglas.capacidad([p.estado for p in puestos])
     # RF-103 a RF-106, BR-104: catálogo completo con la marca de qué combinaciones se ofrecen.
     resultado.update(_catalogo(sesion, lavadero_id))
+    resultado["parametros"] = _parametros(lavadero)  # RF-107
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
     return resultado
 
@@ -490,3 +492,34 @@ def definir_tarifa(
         "precio": pesos,
         "ofrecida": reglas.combinacion_ofrecida(servicio.estado, tipo.estado, tiene_tarifa=True),
     }
+
+
+
+# ---------------------------------------------------------------- parámetros de reserva (HU-103)
+
+
+def _parametros(lavadero: Lavadero) -> dict[str, int]:
+    """BR-106: los cinco parámetros configurables. La confirmación de reservas es siempre
+    automática y no es un parámetro (DEC-107)."""
+    return {nombre: getattr(lavadero, nombre) for nombre in reglas.PARAMETROS}
+
+
+# RF-107, RF-110, RF-112, BR-106, BR-110, DEC-111, AC-121. Sin confirmación (AC-121 i).
+# Solo valen para operaciones nuevas: las reservas ya creadas no se tocan (CL-108).
+def cambiar_parametros(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, cambios: dict[str, object]
+) -> dict[str, int]:
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    if not cambios:
+        raise ErrorDominio(422, "dato_invalido", "Envíe al menos un parámetro.", {"campo": None})
+    try:
+        nuevos = {nombre: reglas.validar_parametro(nombre, valor) for nombre, valor in cambios.items()}
+    except reglas.DatoInvalido as error:
+        raise _dato_invalido(error) from None
+    # ARQ-001 12C, paso 1: cambiar parámetros toma el bloqueo del lavadero.
+    lavadero = _guardia_con_bloqueo(sesion, usuario, lavadero_id)
+    for nombre, valor in nuevos.items():
+        setattr(lavadero, nombre, valor)
+    _auditar(sesion, reloj.ahora(), usuario, lavadero_id, {"cambio": "parametros", **nuevos})
+    sesion.commit()
+    return _parametros(lavadero)

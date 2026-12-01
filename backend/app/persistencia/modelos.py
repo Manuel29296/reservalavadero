@@ -106,9 +106,20 @@ class Lavadero(Base):
         Text, nullable=False, server_default=text("'En configuración'")
     )
     codigo_publico: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    # BR-106, DEC-108 (SPEC-002, HU-103): parámetros de reserva con sus valores iniciales.
+    intervalo_min: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("30"))
+    anticipacion_h: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    horizonte_d: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("30"))
+    plazo_h: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("2"))
+    max_reservas_activas: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("3"))
     creado_en: Mapped[datetime] = _instante()
 
     __table_args__ = (
+        CheckConstraint("intervalo_min IN (15, 30, 60)", name="intervalo_valido"),
+        CheckConstraint("anticipacion_h BETWEEN 0 AND 24", name="anticipacion_valida"),
+        CheckConstraint("horizonte_d BETWEEN 1 AND 90", name="horizonte_valido"),
+        CheckConstraint("plazo_h BETWEEN 0 AND 48", name="plazo_valido"),
+        CheckConstraint("max_reservas_activas BETWEEN 1 AND 10", name="max_reservas_valido"),
         CheckConstraint("char_length(btrim(nombre)) BETWEEN 1 AND 100", name="nombre_longitud"),
         CheckConstraint(
             "char_length(btrim(direccion)) BETWEEN 1 AND 100", name="direccion_longitud"

@@ -133,3 +133,42 @@ def validar_entero_positivo(campo: str, valor: object) -> int:
 # y el servicio y el tipo de vehículo están Activos.
 def combinacion_ofrecida(servicio_estado: str, tipo_estado: str, tiene_tarifa: bool) -> bool:
     return tiene_tarifa and servicio_estado == "Activo" and tipo_estado == "Activo"
+
+
+
+# ---------------------------------------------------------------- parámetros de reserva (HU-103)
+
+REGLA_NO_ENTERO = "no_entero"
+REGLA_FUERA_DE_LIMITE = "fuera_de_limite"
+INTERVALOS_PERMITIDOS = (15, 30, 60)  # BR-106, DEC-107
+
+# BR-106, DEC-108: (mínimo, máximo, valor inicial) de cada parámetro entero.
+LIMITES_PARAMETROS: dict[str, tuple[int, int, int]] = {
+    "anticipacion_h": (0, 24, 1),
+    "horizonte_d": (1, 90, 30),
+    "plazo_h": (0, 48, 2),
+    "max_reservas_activas": (1, 10, 3),
+}
+PARAMETROS = ("intervalo_min", *LIMITES_PARAMETROS)  # los cinco de BR-106, en este orden
+
+
+# RF-107, BR-106, DEC-111, AC-121 b a g, CL-104: enteros dentro de sus límites; el intervalo
+# solo puede ser 15, 30 o 60. "1,5" o 2.5 no son enteros.
+def validar_parametro(nombre: str, valor: object) -> int:
+    numero = _entero(valor)
+    if numero is None:
+        raise DatoInvalido(nombre, REGLA_NO_ENTERO, "El valor debe ser un número entero.")
+    if nombre == "intervalo_min":
+        if numero not in INTERVALOS_PERMITIDOS:
+            raise DatoInvalido(
+                nombre, REGLA_FUERA_DE_LIMITE, "El intervalo debe ser de 15, 30 o 60 minutos.",
+                permitidos=list(INTERVALOS_PERMITIDOS),
+            )
+        return numero
+    minimo, maximo, _ = LIMITES_PARAMETROS[nombre]
+    if not minimo <= numero <= maximo:
+        raise DatoInvalido(
+            nombre, REGLA_FUERA_DE_LIMITE, f"El valor debe estar entre {minimo} y {maximo}.",
+            minimo=minimo, maximo=maximo,
+        )
+    return numero

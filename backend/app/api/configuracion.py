@@ -3,6 +3,7 @@
 HU-100: consulta de la configuración, edición de datos y horario de atención.
 HU-101: puestos (crear, desactivar y reactivar).
 HU-102: tipos de vehículo, servicios (crear, desactivar y reactivar) y tarifas.
+HU-103: parámetros de reserva.
 Cada ruta nueva se clasifica en app/api/operaciones.py (DEC-548).
 """
 
@@ -205,3 +206,28 @@ def definir_tarifa(
         duracion_min=datos.duracion_min,
         precio=datos.precio,
     )
+
+
+
+class SolicitudParametros(BaseModel):
+    """RF-107, BR-106: cualquiera de los cinco parámetros. Un campo desconocido (por ejemplo,
+    "confirmacion_manual") se rechaza con 422 sin cambios (AC-121 h, DEC-107)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    intervalo_min: Any = None
+    anticipacion_h: Any = None
+    horizonte_d: Any = None
+    plazo_h: Any = None
+    max_reservas_activas: Any = None
+
+
+# RF-107, BR-106. Rol: administrador. Errores: 422 fuera de límite, no entero o campo desconocido.
+@router.patch("/lavaderos/{lavadero_id}/parametros")
+def cambiar_parametros(
+    lavadero_id: int, datos: SolicitudParametros, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    parametros = configuracion.cambiar_parametros(
+        sesion, reloj, usuario, lavadero_id=lavadero_id, cambios=datos.model_dump(exclude_none=True)
+    )
+    return {"parametros": parametros}

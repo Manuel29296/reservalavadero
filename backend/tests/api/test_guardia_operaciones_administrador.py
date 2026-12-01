@@ -48,6 +48,7 @@ CUERPOS_DE_EJEMPLO: dict[tuple[str, str], dict | list] = {
     ("POST", "/v1/lavaderos/{lavadero_id}/tipos-vehiculo"): {"nombre": "Camioneta"},
     ("POST", "/v1/lavaderos/{lavadero_id}/servicios"): {"nombre": "Polichado"},
     ("PUT", "/v1/lavaderos/{lavadero_id}/tarifas/{servicio_id}/{tipo_id}"): {"duracion_min": 30, "precio": 20000},
+    ("PATCH", "/v1/lavaderos/{lavadero_id}/parametros"): {"intervalo_min": 15},
 }
 
 

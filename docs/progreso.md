@@ -18,7 +18,7 @@ Pospuesto a la pasada P2: AC-016 b y e, y las partes de AC-017 que dependen de R
 |---|---|---|
 | HU-100 | hecha | 2d50312 |
 | HU-101 | hecha | 9797800 |
-| HU-102 | pendiente | |
+| HU-102 | hecha | 214413c |
 | HU-103 | pendiente | |
 | HU-104 | pendiente | |
 | HU-105 | pendiente | |
