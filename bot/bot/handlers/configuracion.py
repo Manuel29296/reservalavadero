@@ -349,11 +349,17 @@ async def _cambiar_estado_puesto(update: Update, contexto: ContextTypes.DEFAULT_
     codigo = _codigo_error(respuesta)
     if respuesta.status_code == 200:
         puesto = respuesta.json()
-        accion = textos.puesto_desactivado if puesto["estado"] == "Inactivo" else textos.puesto_reactivado
-        await _mostrar_puestos(api, usuario.id, lavadero_id, enviar, "op:puestos", accion(puesto["nombre"]))
+        if puesto["estado"] == "Inactivo":
+            # HU-206, RF-209: informa cuántas reservas futuras pasaron a otros puestos.
+            resultado = textos.puesto_desactivado(puesto["nombre"], puesto.get("reasignadas", 0))
+        else:
+            resultado = textos.puesto_reactivado(puesto["nombre"])
+        await _mostrar_puestos(api, usuario.id, lavadero_id, enviar, "op:puestos", resultado)
         return
     if respuesta.status_code == 409 and codigo == "cambio_rechazado":
         texto = textos.cambio_rechazado(_datos_error(respuesta))  # RF-111, BR-107 a (AC-109)
+    elif respuesta.status_code == 409 and codigo == "reserva_en_curso":
+        texto = textos.reserva_en_curso(_datos_error(respuesta))  # HU-206, BR-206, AC-233
     else:
         texto = textos.error_api(codigo)  # ultimo_puesto, sin_permiso, puesto_no_encontrado
     await enviar(texto, reply_markup=teclados.teclado_menu_solo())

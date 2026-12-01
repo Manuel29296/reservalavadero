@@ -123,6 +123,41 @@ def insertar_reserva(
     return reserva
 
 
+# ---------------------------------------------------------------- HU-206 (BR-206)
+
+
+def en_curso_en_puesto(sesion: Session, lavadero_id: int, puesto_id: int, ahora: datetime) -> Reserva | None:
+    """BR-206, DEC-213, CL-208: reserva no Cancelada del puesto con inicio <= ahora < fin."""
+    return sesion.scalars(
+        select(Reserva)
+        .where(
+            Reserva.lavadero_id == lavadero_id,
+            Reserva.puesto_id == puesto_id,
+            Reserva.estado != ESTADO_CANCELADA,
+            Reserva.inicio <= ahora,
+            Reserva.fin > ahora,
+        )
+        .order_by(Reserva.fin.desc())
+    ).first()
+
+
+def fechas_con_reservas_en_puesto(sesion: Session, lavadero_id: int, puesto_id: int, ahora: datetime) -> list[date]:
+    """BR-206: días (de Bogotá) en que el puesto tiene reservas futuras no Canceladas."""
+    return list(
+        sesion.scalars(
+            select(Reserva.fecha_local)
+            .where(
+                Reserva.lavadero_id == lavadero_id,
+                Reserva.puesto_id == puesto_id,
+                Reserva.estado != ESTADO_CANCELADA,
+                Reserva.inicio > ahora,
+            )
+            .distinct()
+            .order_by(Reserva.fecha_local)
+        )
+    )
+
+
 # ---------------------------------------------------------------- HU-204 (BR-208, BR-209)
 
 

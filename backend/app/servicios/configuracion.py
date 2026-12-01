@@ -23,11 +23,13 @@ from app.dominio import lavadero as datos_lavadero
 from app.dominio.configuracion import DIAS_SEMANA, Tramo
 from app.dominio.disponibilidad import IntervaloReserva, exceso_de_capacidad, reservas_fuera_de_horario
 from app.dominio.normalizacion import normalizar
+from app.dominio.reacomodo import movimientos, reacomodar
 from app.persistencia import bloqueos
 from app.persistencia.modelos import Lavadero, Puesto, Servicio, TipoVehiculo, Usuario
 from app.persistencia.repositorios import configuracion as repositorio
+from app.persistencia.repositorios import reservas as repositorio_reservas
 from app.reloj import Reloj, a_bogota
-from app.servicios import auditoria, permisos
+from app.servicios import auditoria, ganchos_pruebas, permisos
 
 ESTADO_ACTIVO = "Activo"
 ACCION_AUDITORIA = "configuracion_cambiada"  # ARQ-001 12A (registro_auditoria.accion)
@@ -362,23 +364,51 @@ def crear_puesto(sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id
 def desactivar_puesto(
     sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, puesto_id: int
 ) -> dict[str, Any]:
+    reasignadas: dict[int, int] = {}
+
     def validar(lavadero: Lavadero, puesto: Puesto) -> None:
+        ahora = reloj.ahora()
+        # HU-206, BR-206, DEC-213, AC-233, CL-208: con una reserva en curso (inicio <= ahora < fin) no
+        # se desactiva; se informa a qué hora termina.
+        en_curso = repositorio_reservas.en_curso_en_puesto(sesion, lavadero_id, puesto.id, ahora)
+        if en_curso is not None:
+            fin = a_bogota(en_curso.fin)
+            raise ErrorDominio(
+                409, "reserva_en_curso",
+                f"El puesto tiene una reserva en curso que termina a las {fin.strftime('%H:%M')}.",
+                {"fin": fin.isoformat()},
+            )
         activos_despues = _capacidad(sesion, lavadero_id) - 1
         if lavadero.estado == ESTADO_ACTIVO and activos_despues == 0:
             # BR-105, DEC-113: con el lavadero Activo no se desactiva el último puesto activo.
             raise ErrorDominio(409, "ultimo_puesto", "Un lavadero Activo necesita al menos un puesto activo.")
         # HU-106, RF-111, BR-107 a, DEC-115: ninguna reserva futura activa puede quedar sin puesto.
         # Se lee con el bloqueo del lavadero tomado (ARQ-001 12C, pasos 1, 3 y 9).
-        reservas = repositorio.reservas_futuras_activas(sesion, lavadero_id, reloj.ahora())
+        reservas = repositorio.reservas_futuras_activas(sesion, lavadero_id, ahora)
         cantidad, conflicto = exceso_de_capacidad(reservas, activos_despues)
         if cantidad:
             raise _cambio_rechazado("capacidad", cantidad, conflicto)
+        # HU-206, RF-209, BR-206, DEC-214, AC-227, AC-231: las reservas futuras del puesto pasan a los
+        # puestos que quedan, reacomodando otras del mismo día si hace falta (BR-205), todo o nada.
+        restantes = [p for p in repositorio_reservas.puestos_activos(sesion, lavadero_id) if p != puesto.id]
+        for fecha in repositorio_reservas.fechas_con_reservas_en_puesto(sesion, lavadero_id, puesto.id, ahora):
+            ocupacion = repositorio_reservas.ocupacion_del_dia(sesion, lavadero_id, fecha, ahora)
+            plan = reacomodar(ocupacion, restantes)
+            if plan is None:
+                # Solo pasa si en algún instante habría más simultáneas que puestos (incluidas las en curso).
+                intervalos = [IntervaloReserva(o.reserva_id, o.inicio, o.fin) for o in ocupacion]
+                cantidad, conflicto = exceso_de_capacidad(intervalos, len(restantes))
+                raise _cambio_rechazado("capacidad", max(cantidad, 1), conflicto)
+            reasignadas.update(movimientos(plan, ocupacion))
+        ganchos_pruebas.pausar("desactivar_puesto")  # AC-234: solo en pruebas de concurrencia
+        # ADR-011, BR-204: el cambio de puesto no sube la versión ni se avisa al cliente.
+        repositorio_reservas.mover(sesion, reasignadas, ahora)
 
     puesto = _cambiar_estado(
         sesion, reloj, usuario, Puesto, "puesto",
         lavadero_id=lavadero_id, elemento_id=puesto_id, estado=ESTADO_INACTIVO, validar=validar,
     )
-    return {**_elemento(puesto), "capacidad": _capacidad(sesion, lavadero_id)}
+    return {**_elemento(puesto), "capacidad": _capacidad(sesion, lavadero_id), "reasignadas": len(reasignadas)}
 
 
 # RF-102, BR-102, AC-118: se reactiva sin confirmación.

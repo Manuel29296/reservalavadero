@@ -22,13 +22,6 @@ from tests.fabricas import crear_lavadero, crear_puesto, crear_usuario, crear_vi
 
 pytestmark = pytest.mark.p1
 
-MOTIVO_INC_3 = "Se activa en el Inc 3: necesita reservas reales de la tabla reserva (DEC-553)"
-MOTIVO_AC_110 = (
-    "Se activa en el Inc 3: concurrencia entre desactivar un puesto y crear una reserva contra "
-    "PostgreSQL real (ARQ-001 12C); la reserva aún no existe (DEC-553)"
-)
-
-
 def _tg(telegram_id: int) -> dict[str, str]:
     return {"X-Telegram-Id": str(telegram_id)}
 
@@ -116,12 +109,5 @@ def test_dec_552_sin_reservas_en_el_inc_2_la_fuente_esta_vacia(sesion, escenario
     assert repositorio.reservas_futuras_activas(sesion, escenario["a"].id, reloj.ahora()) == []
 
 
-@pytest.mark.skip(reason=MOTIVO_INC_3)
-def test_ac_109_con_reservas_reales_de_la_tabla_reserva():
-    """Repite AC-109 a, b, c y d creando las reservas en la tabla reserva (Inc 3)."""
-
-
-@pytest.mark.skip(reason=MOTIVO_AC_110)
-def test_ac_110_desactivar_puesto_y_reservar_al_mismo_tiempo():
-    """2 puestos, 1 reserva de 9:00 a 10:00; al mismo tiempo se desactiva un puesto y se intenta
-    otra reserva de 9:00 a 10:00: se acepta una de las dos (tests/concurrencia, Inc 3)."""
+# DEC-553: AC-109 con reservas reales y AC-110 (concurrencia) se prueban en el Inc 3 como AC-228
+# (tests/api/test_hu206_desactivar_puesto.py) y AC-234 (tests/concurrencia/test_ac_234_desactivar_y_reservar.py).

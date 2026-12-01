@@ -481,8 +481,21 @@ def puesto_agregado(nombre: str) -> str:
     return f"✅ Puesto «{nombre}» agregado."
 
 
-def puesto_desactivado(nombre: str) -> str:
-    return f"✅ Puesto «{nombre}» desactivado."
+def puesto_desactivado(nombre: str, reasignadas: int = 0) -> str:
+    """HU-206, RF-209: si había reservas futuras, se dice cuántas pasaron a otros puestos."""
+    texto = f"✅ Puesto «{nombre}» desactivado."
+    if reasignadas:
+        palabra = "reserva pasó" if reasignadas == 1 else "reservas pasaron"
+        texto += f"\n{reasignadas} {palabra} a otros puestos."
+    return texto
+
+
+def reserva_en_curso(datos: dict) -> str:
+    """HU-206, BR-206, AC-233: no se desactiva con una reserva en curso; se dice a qué hora termina."""
+    return (
+        f"❌ El puesto tiene una reserva en curso que termina a las {hora_de(datos.get('fin'))}\n"
+        "👉 Intente de nuevo cuando termine."
+    )
 
 
 def puesto_reactivado(nombre: str) -> str:

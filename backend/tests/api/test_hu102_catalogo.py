@@ -24,7 +24,6 @@ from tests.fabricas import (
 
 pytestmark = pytest.mark.p1
 
-MOTIVO_INC_3 = "Se activa en el Inc 3: necesita una reserva ya creada en la tabla reserva (DEC-553)"
 
 
 def _tg(telegram_id: int) -> dict[str, str]:
@@ -119,10 +118,29 @@ def test_ac_119_d_cambiar_a_60_minutos_y_35000_aplica_a_lo_nuevo(cliente, sesion
     assert len(sesion.scalars(select(Tarifa)).all()) == 1  # una sola tarifa por combinación
 
 
-@pytest.mark.skip(reason=MOTIVO_INC_3)
-def test_ac_119_d_la_reserva_ya_creada_conserva_45_minutos_y_30000():
-    """BR-112: la reserva creada antes del cambio conserva su duración y su precio (Inc 3)."""
+def test_ac_119_d_la_reserva_ya_creada_conserva_45_minutos_y_30000(cliente, sesion, escenario):
+    """BR-112, DEC-553: la reserva creada antes del cambio conserva su duración y su precio."""
+    from datetime import datetime
 
+    from app.persistencia.modelos import Reserva
+    from app.reloj import ZONA_BOGOTA
+    from tests.conftest import INSTANTE_BASE
+    from tests.fabricas import crear_cliente, crear_puesto, crear_reserva
+
+    a = escenario["a"].id
+    crear_tarifa(sesion, a, escenario["basico"].id, escenario["automovil"].id, 45, 30000)
+    carlos = crear_cliente(sesion, INSTANTE_BASE, 700001209, a, "Carlos Mejía")
+    reserva = crear_reserva(
+        sesion, INSTANTE_BASE, lavadero_id=a, cliente_id=carlos.id, servicio_id=escenario["basico"].id,
+        tipo_vehiculo_id=escenario["automovil"].id, puesto_id=crear_puesto(sesion, INSTANTE_BASE, a, "P1").id,
+        inicio=datetime(2026, 12, 7, 9, tzinfo=ZONA_BOGOTA), duracion_min=45, precio=30000,
+    )
+
+    assert _tarifa(cliente, escenario, "automovil", {"duracion_min": 60, "precio": 35000}).status_code == 200
+
+    sesion.expire_all()
+    guardada = sesion.get(Reserva, reserva.id)
+    assert (guardada.duracion_min, guardada.precio) == (45, 30000)
 
 def test_rf_103_rf_104_crear_tipo_y_servicio(cliente, escenario):
     tipo = cliente.post(f"/v1/lavaderos/{escenario['a'].id}/tipos-vehiculo", headers=escenario["h"], json={"nombre": "Camioneta"})

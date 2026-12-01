@@ -24,7 +24,6 @@ from tests.fabricas import crear_horario, crear_lavadero, crear_usuario, crear_v
 
 pytestmark = pytest.mark.p1
 
-MOTIVO_INC_3 = "Se activa en el Inc 3: necesita reservas reales de la tabla reserva (DEC-553)"
 LUNES, VIERNES, DOMINGO = 0, 4, 6
 
 
@@ -219,9 +218,60 @@ def test_ac_128_cambio_de_horario_que_corta_una_reserva(
         assert horario == [(VIERNES, time(8), time(18))]
 
 
-@pytest.mark.skip(reason=MOTIVO_INC_3)
-def test_ac_117_ac_128_con_reservas_reales_de_la_tabla_reserva():
-    """Repite AC-117 b y c y AC-128 a, b y c creando las reservas en la tabla reserva (Inc 3)."""
+def _reservas_reales(sesion, escenario, inicios: list[datetime]) -> None:
+    """DEC-553 (Inc 3): las reservas futuras salen de la tabla reserva."""
+    from tests.fabricas import crear_cliente, crear_puesto, crear_reserva, crear_servicio, crear_tarifa, crear_tipo_vehiculo
+
+    from tests.conftest import INSTANTE_BASE as ahora
+    a = escenario["a"].id
+    tipo, servicio = crear_tipo_vehiculo(sesion, a, "Automóvil"), crear_servicio(sesion, a, "Lavado básico")
+    crear_tarifa(sesion, a, servicio.id, tipo.id, 60, 30000)
+    puestos = [crear_puesto(sesion, ahora, a, f"P{i}") for i in (1, 2)]
+    carlos = crear_cliente(sesion, ahora, 700001009, a, "Carlos Mejía")
+    for i, inicio in enumerate(inicios):
+        crear_reserva(sesion, ahora, lavadero_id=a, cliente_id=carlos.id, servicio_id=servicio.id,
+                      tipo_vehiculo_id=tipo.id, puesto_id=puestos[i % 2].id, inicio=inicio)
+
+
+@pytest.mark.parametrize(
+    ("dias", "inicios", "codigo", "datos"),
+    [
+        pytest.param([VIERNES, LUNES], [_bogota(4, 16)], "cambio_rechazado",
+                     {"motivo": "horario", "cantidad": 1, "reservas": [{"inicio": "2026-12-04T16:00:00-05:00"}]},
+                     id="ac-117-b"),
+        pytest.param([VIERNES, LUNES], [_bogota(4, 16), _bogota(4, 9)], "cambio_rechazado",
+                     {"motivo": "horario", "cantidad": 2, "reservas": [{"inicio": "2026-12-04T09:00:00-05:00"},
+                                                                     {"inicio": "2026-12-04T16:00:00-05:00"}]},
+                     id="ac-117-c"),
+        pytest.param([VIERNES], [_bogota(4, 16)], "cambio_rechazado",
+                     {"motivo": "horario", "cantidad": 1, "reservas": [{"inicio": "2026-12-04T16:00:00-05:00"}]},
+                     id="ac-128-a"),
+    ],
+)
+def test_ac_117_ac_128_con_reservas_reales_de_la_tabla_reserva(cliente, sesion, escenario, dias, inicios, codigo, datos):
+    """DEC-553: AC-117 b y c (cerrar los viernes) y AC-128 a (cierre 16:30) con la tabla reserva."""
+    for dia in dias:
+        crear_horario(sesion, escenario["a"].id, dia, time(8), time(17))
+    _reservas_reales(sesion, escenario, inicios)
+    nuevo = (
+        [{"dia_semana": LUNES, "apertura": "08:00", "cierre": "17:00"}]
+        if LUNES in dias
+        else [{"dia_semana": VIERNES, "apertura": "08:00", "cierre": "16:30"}]
+    )
+
+    respuesta = _poner_horario(cliente, escenario, nuevo)
+
+    assert respuesta.status_code == 409
+    assert (respuesta.json()["codigo"], respuesta.json()["datos"]) == (codigo, datos)
+
+
+def test_ac_128_b_con_reserva_real_cierre_17_se_acepta(cliente, sesion, escenario):
+    crear_horario(sesion, escenario["a"].id, VIERNES, time(8), time(18))
+    _reservas_reales(sesion, escenario, [_bogota(4, 16)])
+
+    respuesta = _poner_horario(cliente, escenario, [{"dia_semana": VIERNES, "apertura": "08:00", "cierre": "17:00"}])
+
+    assert respuesta.status_code == 200, respuesta.text
 
 
 # ---------------------------------------------------------------- lógica P2 implementada (DEC-554)
