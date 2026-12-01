@@ -1199,3 +1199,32 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "a007aebc80d972234", "description": "QA de Inc 3 a Inc 5", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisión de QA única (DEC-545) de todo lo implementado en esta sesión de la pasada P1: Inc 3 (HU-204, HU-205, HU-206 y lo pendiente de DEC-553), Inc 4 (SPEC-004 v1.3: HU-300 a HU-306 y HU-406/AC-428 de SPEC-005) e Inc 5 (SPEC-005 v1.4: HU-400 a HU-406). Las SPEC aprobadas están en docs/specs/aprobadas/ y la priorización de AC en docs/arquitectura/aprobadas/ARQ-001_v1.2.md sección 12F. El avance y los commits están en docs/progreso.md.\n\nQué hacer:\n1. Para cada AC P1 de SPEC-003 (AC-214, AC-216, AC-222, AC-223, AC-225, AC-227, AC-228, AC-231, AC-233, AC-234), SPEC-004 (12F, P1) y SPEC-005 (12F, P1), verifica con Grep que exista al menos una prueba test_ac_NNN en backend/tests o bot/tests y que lo que afirma corresponda al AC. Lee solo los archivos de prueba necesarios (los nuevos: backend/tests/api/test_hu204*, test_hu205*, test_hu206*, test_hu30*, test_hu402_hu405_reportes.py, test_hu406*, backend/tests/concurrencia/test_ac_222_223_cliente.py, test_ac_234*, test_ac_325_331_spec004.py, test_hu400_hu401_recordatorios.py, y bot/tests/test_hu20[4-6]*, test_hu30*, test_hu402_hu406_reportes.py).\n2. Ejecuta las suites completas con PowerShell (Docker ya está levantado):\n   docker compose run --rm --no-deps -v \"${PWD}/backend:/app\" api pytest -q -rs\n   docker compose run --rm --no-deps -v \"${PWD}/bot:/app\" bot py
 [... recortado ...]
 ```
+
+## USO-048 | 2026-12-01 12:25 | revisor-trazabilidad
+
+- Tarea: Trazabilidad Inc 3 a Inc 5
+- Sesión: 749060a2-0810-4aa2-b3b4-6a862215b4ee
+
+Prompt suministrado:
+
+```text
+Revisión única de trazabilidad y calidad (DEC-545) de la pasada P1 de los Inc 3, 4 y 5 (SPEC-003 v1.2, SPEC-004 v1.3, SPEC-005 v1.4 en docs/specs/aprobadas/; arquitectura en docs/arquitectura/aprobadas/ARQ-001_v1.2.md, priorización 12F). El avance y los commits por HU están en docs/progreso.md; la evidencia de QA en docs/pruebas/evidencias/20261201-Inc3-Inc4-Inc5.md (QA no encontró defectos; 994 pruebas del backend y 286 del bot pasan).
+
+Código nuevo principal: backend/app/servicios/{reservas,atencion,recordatorios,reportes,configuracion}.py, backend/app/dominio/{plazos,transiciones,reportes,reacomodo}.py, backend/app/api/{reservas,atencion,reportes,operaciones}.py, backend/app/programador.py, backend/alembic/versions/0007_inc5_recordatorio.py, bot/bot/handlers/{reservas,gestion,agenda,reportes}.py. Lee solo lo necesario.
+
+Qué hacer:
+1. Actualiza docs/matriz-trazabilidad.md con la cadena HU ↔ RF/BR ↔ código ↔ AC ↔ prueba para las HU de SPEC-003 (HU-204 a HU-206 y lo pendiente de DEC-553), SPEC-004 (HU-300 a HU-306) y SPEC-005 (HU-400 a HU-406), siguiendo el formato existente.
+2. Revisa calidad: seguridad por rol y lavadero (cada endpoint nuevo pasa por la guardia), código muerto, funciones sin especificación, IDs de reglas en comentarios.
+3. Hallazgos bajos y observaciones menores solo se anotan; no corrijas código de producción. Deja el informe donde se dejan las revisiones (docs/revisiones/, como las existentes).
+4. No hagas commit.
+
+Respuesta final corta (máximo 12 líneas)
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a9678d864a47bac2c", "description": "Trazabilidad Inc 3 a Inc 5", "resolvedModel": "claude-haiku-5-5", "prompt": "Revisión única de trazabilidad y calidad (DEC-545) de la pasada P1 de los Inc 3, 4 y 5 (SPEC-003 v1.2, SPEC-004 v1.3, SPEC-005 v1.4 en docs/specs/aprobadas/; arquitectura en docs/arquitectura/aprobadas/ARQ-001_v1.2.md, priorización 12F). El avance y los commits por HU están en docs/progreso.md; la evidencia de QA en docs/pruebas/evidencias/20261201-Inc3-Inc4-Inc5.md (QA no encontró defectos; 994 pruebas del backend y 286 del bot pasan).\n\nCódigo nuevo principal: backend/app/servicios/{reservas,atencion,recordatorios,reportes,configuracion}.py, backend/app/dominio/{plazos,transiciones,reportes,reacomodo}.py, backend/app/api/{reservas,atencion,reportes,operaciones}.py, backend/app/programador.py, backend/alembic/versions/0007_inc5_recordatorio.py, bot/bot/handlers/{reservas,gestion,agenda,reportes}.py. Lee solo lo necesario.\n\nQué hacer:\n1. Actualiza docs/matriz-trazabilidad.md con la cadena HU ↔ RF/BR ↔ código ↔ AC ↔ prueba para las HU de SPEC-003 (HU-204 a HU-206 y lo pendiente de DEC-553), SPEC-004 (HU-300 a HU-306) y SPEC-005 (HU-400 a HU-406), siguiendo el formato existente.\n2. Revisa calidad: seguridad por rol y lavadero (cada endpoint nuevo pasa por la guardia), código muerto, funciones sin especificación, IDs de reglas en comentarios.\n3. Hallazgos bajos y observaciones menores solo se anotan; no c
+[... recortado ...]
+```

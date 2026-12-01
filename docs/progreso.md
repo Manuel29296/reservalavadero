@@ -69,5 +69,5 @@ HU-400 y HU-401 comparten el servicio de recordatorios (un commit); HU-402 a HU-
 | Tarea | Estado |
 |---|---|
 | Script de demo (TQ-007, H-13) | pendiente |
-| qa-tester sobre todo lo nuevo (una vez) | pendiente |
-| revisor-trazabilidad (una vez) | pendiente |
+| qa-tester sobre todo lo nuevo (una vez) | hecha (dae0a7c, sin defectos; evidencia 20261201-Inc3-Inc4-Inc5.md) |
+| revisor-trazabilidad (una vez) | hecha (informe docs/revisiones/20261201-revision-Inc3-Inc4-Inc5.md: 0 críticos, 0 altos, 2 medios anotados) |
