@@ -45,6 +45,9 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     # SPEC-002, BR-100: operaciones de configuración (HU-100 a HU-104).
     ("PATCH", "/v1/lavaderos/{lavadero_id}"): ADMINISTRADOR,
     ("PUT", "/v1/lavaderos/{lavadero_id}/horario"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/puestos"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/puestos/{puesto_id}/desactivacion"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/puestos/{puesto_id}/reactivacion"): ADMINISTRADOR,
 }
 
 

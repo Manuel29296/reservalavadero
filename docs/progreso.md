@@ -1,0 +1,67 @@
+# Progreso de la implementación (pasada P1)
+
+Orden: ARQ-001 v1.2, sección 12E (primero los AC P1 de Inc 1 a Inc 5). Estado: **hecha** (con hash del commit) o **pendiente**.
+
+## Inc 1. Identificación y roles (SPEC-001) — terminado
+| HU | Estado | Commit |
+|---|---|---|
+| HU-001 | hecha | f506055 |
+| HU-008 | hecha | 5efc42a |
+| HU-003, HU-002 | hecha | 6add27c |
+| HU-004, HU-005 | hecha | 395f3ef |
+| HU-006, HU-007 | hecha | 604ba5b |
+
+Pospuesto a la pasada P2: AC-016 b y e, y las partes de AC-017 que dependen de RF-018/RF-019 (DEC-550).
+
+## Inc 2. Configuración (SPEC-002)
+| HU | Estado | Commit |
+|---|---|---|
+| HU-100 | hecha | 2d50312 |
+| HU-101 | pendiente | |
+| HU-102 | pendiente | |
+| HU-103 | pendiente | |
+| HU-104 | pendiente | |
+| HU-105 | pendiente | |
+| HU-106 | pendiente | |
+| HU-107 | pendiente | |
+
+## Inc 3. Disponibilidad y reservas (SPEC-003)
+| HU | Estado | Commit |
+|---|---|---|
+| HU-200 | pendiente | |
+| HU-201 | pendiente | |
+| HU-202 | pendiente | |
+| HU-203 (incluye prueba de concurrencia contra PostgreSQL real) | pendiente | |
+| HU-204 | pendiente | |
+| HU-205 | pendiente | |
+| HU-206 | pendiente | |
+
+## Inc 4. Gestión y atención (SPEC-004, más AC-428 de SPEC-005)
+| HU | Estado | Commit |
+|---|---|---|
+| HU-300 | pendiente | |
+| HU-301 | pendiente | |
+| HU-302 | pendiente | |
+| HU-303 | pendiente | |
+| HU-304 | pendiente | |
+| HU-305 | pendiente | |
+| HU-306 | pendiente | |
+| HU-406 (AC-428) | pendiente | |
+
+## Inc 5. Recordatorio y reportes (SPEC-005)
+| HU | Estado | Commit |
+|---|---|---|
+| HU-400 | pendiente | |
+| HU-401 | pendiente | |
+| HU-402 | pendiente | |
+| HU-403 | pendiente | |
+| HU-404 | pendiente | |
+| HU-405 | pendiente | |
+| HU-406 (AC-425, AC-429 completos) | pendiente | |
+
+## Después de la pasada P1
+| Tarea | Estado |
+|---|---|
+| Script de demo (TQ-007, H-13) | pendiente |
+| qa-tester sobre todo lo nuevo (una vez) | pendiente |
+| revisor-trazabilidad (una vez) | pendiente |

@@ -1,4 +1,4 @@
-"""COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100).
+"""COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -20,7 +20,7 @@ from app.dominio.configuracion import DIAS_SEMANA, Tramo
 from app.dominio.disponibilidad import IntervaloReserva, reservas_fuera_de_horario
 from app.dominio.normalizacion import normalizar
 from app.persistencia import bloqueos
-from app.persistencia.modelos import Lavadero, Usuario
+from app.persistencia.modelos import Lavadero, Puesto, Usuario
 from app.persistencia.repositorios import configuracion as repositorio
 from app.reloj import Reloj, a_bogota
 from app.servicios import auditoria, permisos
@@ -127,6 +127,10 @@ def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: i
         },
         "horario": horario_como_lista(repositorio.horario_del_lavadero(sesion, lavadero_id)),
     }
+    puestos = repositorio.elementos_del_lavadero(sesion, Puesto, lavadero_id)
+    # RF-102, BR-102: puestos con su estado y la capacidad real (puestos Activos).
+    resultado["puestos"] = [_elemento(p) for p in puestos]
+    resultado["capacidad"] = reglas.capacidad([p.estado for p in puestos])
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
     return resultado
 
@@ -219,3 +223,112 @@ def cambiar_horario(
     )
     sesion.commit()
     return lista
+
+
+# ---------------------------------------------------------------- puestos, tipos y servicios
+
+ESTADO_INACTIVO = "Inactivo"
+
+
+def _elemento(elemento: Any) -> dict[str, Any]:
+    return {"id": elemento.id, "nombre": elemento.nombre, "estado": elemento.estado}
+
+
+def _no_encontrado(entidad: str) -> ErrorDominio:
+    # Como DEC-547: no existe o es de otro lavadero; no se dice cuál de los dos (BR-101, BR-003).
+    return ErrorDominio(404, f"{entidad}_no_encontrado", "Ese elemento no está en su lavadero.")
+
+
+# RF-102 a RF-104, RF-110, RF-112, BR-108, BR-110, CL-103. Sin confirmación (BR-111).
+def _crear_elemento(
+    sesion: Session, reloj: Reloj, usuario: Usuario, modelo: Any, entidad: str, *, lavadero_id: int, nombre: str
+) -> Any:
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    try:
+        nombre = reglas.validar_nombre(nombre)
+    except reglas.DatoInvalido as error:
+        raise _dato_invalido(error) from None
+    ahora = reloj.ahora()
+    elemento_id = repositorio.insertar_elemento_si_no_existe(
+        sesion, modelo, lavadero_id=lavadero_id, nombre=nombre, nombre_norm=normalizar(nombre), ahora=ahora
+    )
+    if elemento_id is None:
+        # BR-108: dentro del lavadero no hay dos con el mismo nombre (comparados como en DEC-011).
+        raise ErrorDominio(409, "nombre_duplicado", "Ya existe uno con ese nombre en su lavadero.")
+    _auditar(
+        sesion, ahora, usuario, lavadero_id, {"cambio": f"{entidad}_creado", "nombre": nombre},
+        entidad=entidad, entidad_id=elemento_id,
+    )
+    sesion.commit()
+    return repositorio.buscar_elemento(sesion, modelo, lavadero_id, elemento_id)
+
+
+def _cambiar_estado(
+    sesion: Session,
+    reloj: Reloj,
+    usuario: Usuario,
+    modelo: Any,
+    entidad: str,
+    *,
+    lavadero_id: int,
+    elemento_id: int,
+    estado: str,
+    validar: Any = None,
+) -> Any:
+    """Desactiva o reactiva (BR-111: no se eliminan). La confirmación de la desactivación la pide
+    el bot con el resumen antes de llamar. validar(lavadero, elemento) aplica las reglas propias
+    de cada elemento antes de escribir (BR-105, BR-107)."""
+    # ARQ-001 12C, paso 1: desactivar y reactivar toman el bloqueo del lavadero.
+    lavadero = _guardia_con_bloqueo(sesion, usuario, lavadero_id)
+    elemento = repositorio.buscar_elemento(sesion, modelo, lavadero_id, elemento_id)
+    if elemento is None:
+        raise _no_encontrado(entidad)
+    if elemento.estado == estado:
+        return elemento  # DEC-557: ya estaba así (por ejemplo, doble clic); sin cambios ni auditoría.
+    if validar is not None:
+        validar(lavadero, elemento)
+    elemento.estado = estado
+    accion = "desactivado" if estado == ESTADO_INACTIVO else "reactivado"
+    _auditar(
+        sesion, reloj.ahora(), usuario, lavadero_id, {"cambio": f"{entidad}_{accion}", "nombre": elemento.nombre},
+        entidad=entidad, entidad_id=elemento.id,
+    )
+    sesion.commit()
+    return elemento
+
+
+def _capacidad(sesion: Session, lavadero_id: int) -> int:
+    return reglas.capacidad([p.estado for p in repositorio.elementos_del_lavadero(sesion, Puesto, lavadero_id)])
+
+
+# RF-102, BR-108
+def crear_puesto(sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, nombre: str) -> dict[str, Any]:
+    puesto = _crear_elemento(sesion, reloj, usuario, Puesto, "puesto", lavadero_id=lavadero_id, nombre=nombre)
+    return {**_elemento(puesto), "capacidad": _capacidad(sesion, lavadero_id)}
+
+
+# RF-102, RF-111, BR-102, BR-105, BR-107 a, DEC-113. Con confirmación en el bot (BR-111).
+def desactivar_puesto(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, puesto_id: int
+) -> dict[str, Any]:
+    def validar(lavadero: Lavadero, puesto: Puesto) -> None:
+        activos_despues = _capacidad(sesion, lavadero_id) - 1
+        if lavadero.estado == ESTADO_ACTIVO and activos_despues == 0:
+            # BR-105, DEC-113: con el lavadero Activo no se desactiva el último puesto activo.
+            raise ErrorDominio(409, "ultimo_puesto", "Un lavadero Activo necesita al menos un puesto activo.")
+
+    puesto = _cambiar_estado(
+        sesion, reloj, usuario, Puesto, "puesto",
+        lavadero_id=lavadero_id, elemento_id=puesto_id, estado=ESTADO_INACTIVO, validar=validar,
+    )
+    return {**_elemento(puesto), "capacidad": _capacidad(sesion, lavadero_id)}
+
+
+# RF-102, BR-102, AC-118: se reactiva sin confirmación.
+def reactivar_puesto(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, puesto_id: int
+) -> dict[str, Any]:
+    puesto = _cambiar_estado(
+        sesion, reloj, usuario, Puesto, "puesto", lavadero_id=lavadero_id, elemento_id=puesto_id, estado=ESTADO_ACTIVO
+    )
+    return {**_elemento(puesto), "capacidad": _capacidad(sesion, lavadero_id)}

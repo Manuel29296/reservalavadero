@@ -60,6 +60,7 @@ BOTONES_OPCION = {
     # SPEC-002 (Inc 2)
     "editar_datos_lavadero": "📍 Editar datos",
     "horario_atencion": "🕒 Horario de atención",
+    "puestos": "📍 Puestos y capacidad",
     "cambiar_contexto": BOTON_CAMBIAR_CONTEXTO,
 }
 
@@ -425,5 +426,71 @@ ERRORES_API.update(
             "❌ Un lavadero activo debe atender al menos un día.\n"
             "👉 Deje al menos un día con horario."
         ),
+    }
+)
+
+
+# ---------------------------------------------------------------- formularios de texto de configuración
+LARGO_MAXIMO_BOTON_ELEMENTO = 24  # guía, sección 2
+
+
+def boton_elemento(accion: str, nombre: str) -> str:
+    """ "Desactivar Puesto 1", recortado con "…" (guía, sección 2)."""
+    texto = f"{accion} {nombre}"
+    if len(texto) > LARGO_MAXIMO_BOTON_ELEMENTO:
+        texto = texto[: LARGO_MAXIMO_BOTON_ELEMENTO - 1].rstrip() + "…"
+    return texto
+
+
+def error_nombre(regla: str | None) -> str:
+    """BR-108: nombre vacío o de más de 100 caracteres (qué pasó y qué hacer)."""
+    if regla == "maximo_100":
+        return "❌ El nombre debe tener máximo 100 caracteres.\n👉 Escriba un nombre más corto."
+    return "❌ Falta el nombre.\n👉 Escriba el nombre de nuevo."
+
+
+ESTADOS_ELEMENTO = {"Activo": "activo", "Inactivo": "inactivo"}
+
+# ---------------------------------------------------------------- HU-101: puestos
+BOTON_AGREGAR_PUESTO = "📍 Agregar puesto"
+PEDIR_NOMBRE_PUESTO = "📍 Escriba el nombre del puesto. Ej.: Puesto 1"
+
+
+def lista_puestos(puestos: list[dict], capacidad: int) -> str:
+    """RF-102, BR-102, AC-118: puestos con su estado y la capacidad real (puestos activos)."""
+    lineas = [f"📍 Puestos (capacidad: {capacidad}):"]
+    lineas += [f"{p['nombre']}: {ESTADOS_ELEMENTO[p['estado']]}" for p in puestos] or ["Todavía no hay puestos."]
+    return "\n".join(lineas)
+
+
+def resumen_desactivar_puesto(nombre: str, capacidad: int) -> str:
+    """BR-111: desactivar un puesto pide confirmación con el resumen."""
+    return f"⚠️ Confirme que quiere desactivar el puesto «{nombre}».\nLa capacidad baja de {capacidad} a {capacidad - 1}."
+
+
+def puesto_agregado(nombre: str) -> str:
+    return f"✅ Puesto «{nombre}» agregado."
+
+
+def puesto_desactivado(nombre: str) -> str:
+    return f"✅ Puesto «{nombre}» desactivado."
+
+
+def puesto_reactivado(nombre: str) -> str:
+    return f"✅ Puesto «{nombre}» reactivado."
+
+
+DESACTIVACION_CANCELADA = "❌ Operación cancelada. No se desactivó nada."
+
+ERRORES_API.update(
+    {
+        # BR-108, AC-115
+        "nombre_duplicado": "❌ Ya existe uno con ese nombre en su lavadero.\n👉 Escriba otro nombre.",
+        # BR-105, DEC-113, AC-126 a
+        "ultimo_puesto": (
+            "❌ Un lavadero activo necesita al menos un puesto activo.\n"
+            "👉 Agregue o reactive otro puesto antes de desactivar este."
+        ),
+        "puesto_no_encontrado": "❌ Ese puesto ya no está en su lavadero.\n👉 Vuelva al menú y ábralo de nuevo.",
     }
 )

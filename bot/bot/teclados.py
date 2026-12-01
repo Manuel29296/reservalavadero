@@ -76,6 +76,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "ingresar_codigo",  # HU-005
         "ver_enlace",  # HU-007
         "horario_atencion",  # HU-100
+        "puestos",  # HU-101
     }
 )
 
@@ -239,3 +240,28 @@ def teclado_minutos(dia: int, horas: int, accion: str) -> InlineKeyboardMarkup:
     filas = en_filas(botones, por_fila=3)
     filas.append([boton(textos.BOTON_VOLVER, f"hor:d:{dia}"), boton(textos.BOTON_CANCELAR, "hor:cancelar")])
     return InlineKeyboardMarkup(filas)
+
+
+
+# HU-101, RF-102: un botón por puesto (desactivar o reactivar, según su estado), agregar y 🏠 Menú.
+def teclado_puestos(lavadero_id: int, puestos: Sequence[dict]) -> InlineKeyboardMarkup:
+    filas = []
+    for p in puestos:
+        if p["estado"] == "Activo":
+            filas.append([boton(textos.boton_elemento("Desactivar", p["nombre"]), f"pue:des:{lavadero_id}:{p['id']}")])
+        else:
+            filas.append([boton(textos.boton_elemento("Reactivar", p["nombre"]), f"pue:rea:{lavadero_id}:{p['id']}")])
+    filas.append([boton(textos.BOTON_AGREGAR_PUESTO, f"cfg:t:puesto:{lavadero_id}"), boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+# BR-111: confirmar o cancelar la desactivación (sin "Corregir": no hay datos que corregir, DEC-540).
+def teclado_confirmar_desactivacion(prefijo: str, lavadero_id: int, elemento_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_CONFIRMAR, f"{prefijo}:si:{lavadero_id}:{elemento_id}"),
+                boton(textos.BOTON_CANCELAR, f"{prefijo}:no"),
+            ]
+        ]
+    )

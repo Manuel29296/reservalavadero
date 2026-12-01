@@ -69,3 +69,28 @@ def validar_horario(dias: list[tuple[int, time, time]]) -> dict[int, Tramo]:
             )
         horario[dia] = Tramo(apertura, cierre)
     return horario
+
+
+# ---------------------------------------------------------------- nombres (HU-101, HU-102)
+
+LARGO_MAXIMO_NOMBRE = 100  # BR-108, DEC-109
+REGLA_OBLIGATORIO = "obligatorio"
+REGLA_MAXIMO_100 = "maximo_100"
+
+
+# BR-108: el nombre no puede estar vacío ni tener solo espacios, y tiene máximo 100 caracteres.
+# El duplicado (comparado como en DEC-011) lo detecta el índice único de nombre_norm (ADR-010).
+def validar_nombre(nombre: str) -> str:
+    limpio = nombre.strip()
+    if not limpio:
+        raise DatoInvalido("nombre", REGLA_OBLIGATORIO, "Falta el nombre.")
+    if len(limpio) > LARGO_MAXIMO_NOMBRE:
+        raise DatoInvalido(
+            "nombre", REGLA_MAXIMO_100, f"El nombre debe tener máximo {LARGO_MAXIMO_NOMBRE} caracteres."
+        )
+    return limpio
+
+
+# BR-102, DEC-102: la capacidad real es el número de puestos Activos; un Inactivo no cuenta.
+def capacidad(estados_de_puestos: list[str]) -> int:
+    return sum(1 for estado in estados_de_puestos if estado == "Activo")

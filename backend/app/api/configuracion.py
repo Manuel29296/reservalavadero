@@ -1,6 +1,7 @@
 """COMP-002. Endpoints de configuración del lavadero (SPEC-002; ARQ-001 12B).
 
 HU-100: consulta de la configuración, edición de datos y horario de atención.
+HU-101: puestos (crear, desactivar y reactivar).
 Cada ruta nueva se clasifica en app/api/operaciones.py (DEC-548).
 """
 
@@ -82,3 +83,35 @@ def cambiar_horario(
         dias=[(d.dia_semana, d.apertura, d.cierre) for d in dias],
     )
     return {"horario": horario}
+
+
+class SolicitudNombre(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nombre: StrictStr
+
+
+# RF-102, BR-108. Rol: administrador. Errores: 422 nombre; 409 "nombre_duplicado".
+@router.post("/lavaderos/{lavadero_id}/puestos", status_code=201)
+def crear_puesto(
+    lavadero_id: int, datos: SolicitudNombre, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.crear_puesto(sesion, reloj, usuario, lavadero_id=lavadero_id, nombre=datos.nombre)
+
+
+# RF-102, RF-111, BR-105, BR-107. Rol: administrador. Errores: 404; 409 "ultimo_puesto";
+# 409 "cambio_rechazado" con cantidad y lista. ("reserva_en_curso" y la reasignación llegan con
+# RF-209 en el Inc 3.)
+@router.post("/lavaderos/{lavadero_id}/puestos/{puesto_id}/desactivacion")
+def desactivar_puesto(
+    lavadero_id: int, puesto_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.desactivar_puesto(sesion, reloj, usuario, lavadero_id=lavadero_id, puesto_id=puesto_id)
+
+
+# RF-102, AC-118. Rol: administrador. Sin confirmación.
+@router.post("/lavaderos/{lavadero_id}/puestos/{puesto_id}/reactivacion")
+def reactivar_puesto(
+    lavadero_id: int, puesto_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.reactivar_puesto(sesion, reloj, usuario, lavadero_id=lavadero_id, puesto_id=puesto_id)

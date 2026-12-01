@@ -7,11 +7,15 @@ está separada de la de los demás).
 from datetime import datetime
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.dominio.configuracion import Tramo
 from app.dominio.disponibilidad import IntervaloReserva
-from app.persistencia.modelos import HorarioDia
+from app.persistencia.modelos import HorarioDia, Puesto
+
+# Puesto, tipo de vehículo y servicio: mismas columnas nombre, nombre_norm y estado (ARQ-001 12A).
+Elemento = type[Puesto]
 
 
 # ---------------------------------------------------------------- horario (HU-100)
@@ -32,6 +36,42 @@ def reemplazar_horario(sesion: Session, lavadero_id: int, horario: dict[int, Tra
         for dia, t in sorted(horario.items())
     )
     sesion.flush()
+
+
+# ---------------------------------------------------------------- puestos, tipos y servicios
+
+
+# BR-108, ADR-010, CL-103: el duplicado lo rechaza el índice único (lavadero_id, nombre_norm),
+# también si dos solicitudes iguales llegan al mismo tiempo. Devuelve None si ya existía.
+def insertar_elemento_si_no_existe(
+    sesion: Session, modelo: Elemento, *, lavadero_id: int, nombre: str, nombre_norm: str, ahora: datetime
+) -> int | None:
+    valores = {"lavadero_id": lavadero_id, "nombre": nombre, "nombre_norm": nombre_norm, "estado": "Activo"}
+    if hasattr(modelo, "creado_en"):
+        valores["creado_en"] = ahora
+    sentencia = (
+        insert(modelo)
+        .values(**valores)
+        .on_conflict_do_nothing(index_elements=["lavadero_id", "nombre_norm"])
+        .returning(modelo.id)
+    )
+    return sesion.execute(sentencia).scalar_one_or_none()
+
+
+def elementos_del_lavadero(sesion: Session, modelo: Elemento, lavadero_id: int) -> list:
+    """En orden de creación (id)."""
+    return list(
+        sesion.scalars(select(modelo).where(modelo.lavadero_id == lavadero_id).order_by(modelo.id)).all()
+    )
+
+
+def buscar_elemento(sesion: Session, modelo: Elemento, lavadero_id: int, elemento_id: int):
+    """BR-101: solo lo encuentra si es de ese lavadero."""
+    return sesion.scalars(
+        select(modelo)
+        .where(modelo.id == elemento_id, modelo.lavadero_id == lavadero_id)
+        .execution_options(populate_existing=True)
+    ).one_or_none()
 
 
 # ---------------------------------------------------------------- reservas futuras (RF-111)

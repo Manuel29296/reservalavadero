@@ -242,3 +242,27 @@ class HorarioDia(Base):
         CheckConstraint("apertura < cierre", name="apertura_antes_de_cierre"),  # AC-116 b
         UniqueConstraint("lavadero_id", "dia_semana", name="uq_horario_dia"),  # BR-103
     )
+
+
+ESTADOS_ELEMENTO = ("Activo", "Inactivo")  # puesto, tipo de vehículo y servicio (BR-111)
+
+
+class Puesto(Base):
+    """RF-102, BR-102, BR-108 (SPEC-002). La capacidad real es el número de puestos Activos.
+    El orden de creación es el orden de id (BR-204 de SPEC-003)."""
+
+    __tablename__ = "puesto"
+
+    id: Mapped[int] = _id()
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lavadero.id"), nullable=False)
+    nombre: Mapped[str] = mapped_column(Text, nullable=False)
+    nombre_norm: Mapped[str] = mapped_column(Text, nullable=False)
+    estado: Mapped[str] = mapped_column(Text, nullable=False)
+    creado_en: Mapped[datetime] = _instante()
+
+    __table_args__ = (
+        CheckConstraint("char_length(btrim(nombre)) BETWEEN 1 AND 100", name="nombre_longitud"),
+        CheckConstraint(f"estado IN ({_en(ESTADOS_ELEMENTO)})", name="estado_valido"),
+        UniqueConstraint("lavadero_id", "nombre_norm", name="uq_puesto_nombre"),  # BR-108
+        UniqueConstraint("id", "lavadero_id", name="uq_puesto_id_lavadero"),  # FK compuesta (Inc 3)
+    )

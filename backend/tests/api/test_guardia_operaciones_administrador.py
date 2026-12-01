@@ -25,6 +25,7 @@ from tests.fabricas import (
     crear_asociacion,
     crear_codigo_pendiente,
     crear_lavadero,
+    crear_puesto,
     crear_usuario,
     crear_vinculacion,
 )
@@ -40,6 +41,7 @@ CUERPOS_DE_EJEMPLO: dict[tuple[str, str], dict | list] = {
     ("PUT", "/v1/lavaderos/{lavadero_id}/horario"): [
         {"dia_semana": 0, "apertura": "08:00", "cierre": "17:00"}
     ],
+    ("POST", "/v1/lavaderos/{lavadero_id}/puestos"): {"nombre": "Puesto nuevo"},
 }
 
 
@@ -110,6 +112,9 @@ def escenario(sesion, reloj):
     crear_vinculacion(sesion, ahora, carla.id, b.id, "operario")
 
     codigo_x = crear_codigo_pendiente(sesion, ahora, a.id, ana.id)
+    # SPEC-002: configuración mínima de A para las operaciones de configuración (AC-100).
+    puesto_1 = crear_puesto(sesion, ahora, a.id, "Puesto 1")
+    crear_puesto(sesion, ahora, a.id, "Puesto 2")
     return {
         "a": a,
         "b": b,
@@ -125,6 +130,7 @@ def escenario(sesion, reloj):
             "lavadero_id": a.id,
             "vinculacion_id": vinculacion_beto.id,
             "codigo_id": codigo_x.id,
+            "puesto_id": puesto_1.id,
         },
     }
 

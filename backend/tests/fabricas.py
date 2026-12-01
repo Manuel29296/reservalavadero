@@ -17,6 +17,7 @@ from app.persistencia.modelos import (
     CodigoInvitacion,
     HorarioDia,
     Lavadero,
+    Puesto,
     Usuario,
     Vinculacion,
 )
@@ -149,3 +150,14 @@ def crear_horario(
     sesion.add(fila)
     sesion.flush()
     return fila
+
+
+def crear_puesto(
+    sesion: Session, ahora: datetime, lavadero_id: int, nombre: str, estado: str = "Activo"
+) -> Puesto:
+    puesto = Puesto(
+        lavadero_id=lavadero_id, nombre=nombre, nombre_norm=normalizar(nombre), estado=estado, creado_en=ahora
+    )
+    sesion.add(puesto)
+    sesion.flush()
+    return puesto
