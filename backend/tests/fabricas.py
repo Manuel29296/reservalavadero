@@ -5,7 +5,7 @@ Las columnas *_norm usan la misma función de dominio de BR-012 que el servicio 
 """
 
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,7 @@ from app.persistencia.modelos import (
     ALFABETO_CODIGOS,
     AsociacionCliente,
     CodigoInvitacion,
+    HorarioDia,
     Lavadero,
     Usuario,
     Vinculacion,
@@ -135,3 +136,16 @@ def crear_codigo_pendiente(
     sesion.add(codigo)
     sesion.flush()
     return codigo
+
+
+# ---------------------------------------------------------------- Inc 2 (SPEC-002)
+
+
+def crear_horario(
+    sesion: Session, lavadero_id: int, dia_semana: int, apertura: time, cierre: time
+) -> HorarioDia:
+    """Un tramo de atención (0 lunes a 6 domingo)."""
+    fila = HorarioDia(lavadero_id=lavadero_id, dia_semana=dia_semana, apertura=apertura, cierre=cierre)
+    sesion.add(fila)
+    sesion.flush()
+    return fila

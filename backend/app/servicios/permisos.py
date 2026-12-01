@@ -82,3 +82,20 @@ def autorizar(
     if tiene_el_rol and rol_requerido == ROL_ADMINISTRADOR:
         raise ErrorDominio(403, "requiere_rol_administrador", MENSAJE_REQUIERE_ADMINISTRADOR)
     raise sin_permiso()
+
+
+# RF-109, RF-110, BR-100, BR-101 (SPEC-002): consultas que admiten más de un rol (por ejemplo la
+# configuración, que la ven el administrador, el operario y el cliente, cada uno con su parte).
+def autorizar_consulta(
+    sesion: Session, usuario: Usuario, lavadero_id: int, roles_permitidos: tuple[str, ...]
+) -> RolEnLavadero:
+    """El usuario debe tener elegido ese lavadero con uno de los roles permitidos.
+    Devuelve la elección, para que el servicio entregue solo la parte de ese rol."""
+    eleccion = eleccion_vigente(sesion, usuario)
+    if (
+        eleccion is not None
+        and eleccion.lavadero_id == lavadero_id
+        and eleccion.rol in roles_permitidos
+    ):
+        return eleccion
+    raise sin_permiso()  # BR-002: mismo rechazo exista o no el lavadero (BR-003).

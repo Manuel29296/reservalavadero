@@ -57,6 +57,9 @@ BOTONES_OPCION = {
     "ver_operarios": "👤 Ver operarios",
     "desvincular_operario": "👤 Desvincular operario",
     "ver_enlace": "📍 Enlace del lavadero",
+    # SPEC-002 (Inc 2)
+    "editar_datos_lavadero": "📍 Editar datos",
+    "horario_atencion": "🕒 Horario de atención",
     "cambiar_contexto": BOTON_CAMBIAR_CONTEXTO,
 }
 
@@ -317,3 +320,110 @@ def enlace_lavadero(lavadero_nombre: str, codigo_publico: str, enlace: str | Non
     lineas.append(f"Código: {codigo_publico}")
     lineas.append("👉 Compártalo para que sus clientes se asocien.")
     return "\n".join(lineas)
+
+
+# ================================================================ Inc 2: configuración (SPEC-002)
+
+# DEC-555: los listados de configuración (horario de la semana, puestos, catálogo, reservas en
+# conflicto) muestran un dato por línea y pueden pasar de 4 líneas; los demás mensajes siguen la
+# guía (sección 4).
+DIAS_LARGOS = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
+
+
+def hora(hhmm: str) -> str:
+    """"16:30" -> "4:30 p. m." (guía, sección 4). La API entrega la hora como HH:MM."""
+    horas, minutos = (int(parte) for parte in hhmm.split(":")[:2])
+    sufijo = "a. m." if horas < 12 else "p. m."
+    return f"{horas % 12 or 12}:{minutos:02d} {sufijo}"
+
+
+def hora_en_punto(horas: int) -> str:
+    """Botón de una hora en punto: 8 -> "8 a. m."."""
+    return f"{horas % 12 or 12} {'a. m.' if horas < 12 else 'p. m.'}"
+
+
+def lineas_horario(dias: dict[int, list[str]]) -> list[str]:
+    """BR-103: un tramo por día; los días sin tramo son cerrados."""
+    lineas = []
+    for dia, nombre in enumerate(_DIAS):
+        tramo = dias.get(dia)
+        lineas.append(f"{nombre}: {hora(tramo[0])} a {hora(tramo[1])}" if tramo else f"{nombre}: cerrado")
+    return lineas
+
+
+def cambio_rechazado(datos: dict) -> str:
+    """RF-111, BR-107, AC-109, AC-117 b y c, AC-128: cantidad y lista (fecha y hora) de las reservas
+    que habría que cancelar o mover. DEC-535: las horas llegan ya en hora de Bogotá."""
+    cantidad = int(datos.get("cantidad", 0))
+    una = cantidad == 1
+    palabra = "reserva" if una else "reservas"
+    if datos.get("motivo") == "capacidad":
+        # BR-107 a: la cantidad es el mínimo a cancelar o mover; la lista, las reservas en conflicto.
+        que_paso = (
+            "❌ No se puede: quedarían más reservas que puestos activos.\n"
+            f"Habría que cancelar o mover {cantidad} {palabra} de estas:"
+        )
+        que_hacer = f"👉 Cancele o mueva {cantidad} {palabra} y vuelva a intentarlo."
+    else:
+        # BR-107 b: la cantidad es el número de reservas que quedarían fuera del horario.
+        verbo = "quedaría" if una else "quedarían"
+        que_paso = f"❌ No se puede: {cantidad} {palabra} {verbo} fuera del horario:"
+        que_hacer = f"👉 Cancele o mueva {'esa reserva' if una else 'esas reservas'} y vuelva a intentarlo."
+    lineas = [f"• {fecha_hora(r['inicio'])}" for r in datos.get("reservas", [])]
+    return "\n".join([que_paso, *lineas, que_hacer])
+
+
+# ---------------------------------------------------------------- HU-100: horario de atención
+BOTON_GUARDAR_HORARIO = "✅ Guardar horario"
+BOTON_ATIENDE = "Atiende"
+BOTON_CERRADO = "Cerrado"
+
+
+def semana_horario(dias: dict[int, list[str]]) -> str:
+    return "\n".join(["🕒 Horario de atención:", *lineas_horario(dias), "👉 Elija un día para cambiarlo."])
+
+
+def pregunta_dia(dia: int) -> str:
+    return f"🕒 {DIAS_LARGOS[dia]}: ¿el lavadero atiende ese día?"
+
+
+def pregunta_hora(dia: int, apertura: str | None = None) -> str:
+    """Sin apertura pregunta la hora de apertura; con ella, la de cierre."""
+    if apertura is None:
+        return f"🕒 {DIAS_LARGOS[dia]}: elija la hora de apertura."
+    return f"🕒 {DIAS_LARGOS[dia]}: abre a las {hora(apertura)}. Elija la hora de cierre."
+
+
+def pregunta_minutos(dia: int, que: str) -> str:
+    """que: "apertura" o "cierre"."""
+    return f"🕒 {DIAS_LARGOS[dia]}: elija la hora exacta de {que}."
+
+
+def resumen_horario(dias: dict[int, list[str]]) -> str:
+    """BR-111, guía sección 6: el cambio de horario pide confirmación con el resumen."""
+    return "\n".join(["🕒 Confirme el nuevo horario:", *lineas_horario(dias)])
+
+
+HORARIO_GUARDADO = "✅ Horario guardado."
+HORARIO_CANCELADO = "❌ Operación cancelada. El horario no cambió."
+
+
+def error_horario(regla: str | None, dia: int | None) -> str:
+    """AC-116 b: se indica el día y la regla; se vuelve a la semana para corregirlo."""
+    if regla == "apertura_antes_de_cierre" and dia is not None:
+        return (
+            f"❌ {DIAS_LARGOS[dia]}: la hora de cierre debe ser posterior a la de apertura.\n"
+            "👉 Pulse «Corregir» y cambie ese día."
+        )
+    return ERROR_INESPERADO
+
+
+ERRORES_API.update(
+    {
+        # BR-105, DEC-113, AC-126 d
+        "ultimo_dia": (
+            "❌ Un lavadero activo debe atender al menos un día.\n"
+            "👉 Deje al menos un día con horario."
+        ),
+    }
+)

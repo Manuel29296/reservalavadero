@@ -1,0 +1,71 @@
+"""Reglas puras de la configuración del lavadero (SPEC-002). Sin base de datos.
+
+Cada problema se informa con el campo, la regla que no cumple y un mensaje (E2 de SPEC-002),
+para que el bot lo traduzca a un texto y vuelva a pedir ese dato.
+Las reglas que dependen de reservas (BR-103 aplicada a reservas y BR-107) viven en
+app/dominio/disponibilidad.py (COMP-005, ARQ-001 12E).
+"""
+
+from dataclasses import dataclass
+from datetime import time
+
+DIAS_SEMANA = 7  # 0 lunes a 6 domingo (ARQ-001 12A, horario_dia)
+
+# Reglas que no se cumplen (códigos estables que el bot traduce).
+REGLA_DIA_INVALIDO = "dia_invalido"
+REGLA_DIA_REPETIDO = "dia_repetido"
+REGLA_APERTURA_ANTES_DE_CIERRE = "apertura_antes_de_cierre"
+
+
+class DatoInvalido(Exception):
+    """E2: dato inválido, faltante o fuera de los límites. No se cambia nada."""
+
+    def __init__(self, campo: str, regla: str, mensaje: str, **datos: object):
+        super().__init__(regla)
+        self.campo = campo
+        self.regla = regla
+        self.mensaje = mensaje
+        self.datos = datos
+
+
+@dataclass(frozen=True)
+class Tramo:
+    """BR-103: un solo tramo por día, de la apertura al cierre."""
+
+    apertura: time
+    cierre: time
+
+
+# ---------------------------------------------------------------- horario (HU-100)
+
+
+# RF-101, BR-103, DEC-101, AC-116 a y b
+def validar_horario(dias: list[tuple[int, time, time]]) -> dict[int, Tramo]:
+    """Recibe (día, apertura, cierre) de los días que atienden. Los días ausentes son cerrados.
+
+    Rechaza un día fuera de 0 a 6, un día repetido (a lo sumo un tramo por día) y un tramo
+    con la apertura igual o posterior al cierre (AC-116 b).
+    """
+    horario: dict[int, Tramo] = {}
+    for dia, apertura, cierre in dias:
+        if not 0 <= dia < DIAS_SEMANA:
+            raise DatoInvalido(
+                "dia_semana", REGLA_DIA_INVALIDO, "El día debe ir de 0 (lunes) a 6 (domingo).",
+                dia_semana=dia,
+            )
+        if dia in horario:
+            # BR-103: a lo sumo un tramo por día.
+            raise DatoInvalido(
+                "dia_semana", REGLA_DIA_REPETIDO, "Cada día tiene a lo sumo un tramo.",
+                dia_semana=dia,
+            )
+        if apertura >= cierre:
+            # AC-116 b: apertura 17:00 y cierre 8:00, o cierre igual a la apertura.
+            raise DatoInvalido(
+                "cierre",
+                REGLA_APERTURA_ANTES_DE_CIERRE,
+                "La hora de cierre debe ser posterior a la de apertura.",
+                dia_semana=dia,
+            )
+        horario[dia] = Tramo(apertura, cierre)
+    return horario

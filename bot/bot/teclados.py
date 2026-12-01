@@ -75,6 +75,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "generar_codigo",  # HU-004
         "ingresar_codigo",  # HU-005
         "ver_enlace",  # HU-007
+        "horario_atencion",  # HU-100
     }
 )
 
@@ -194,3 +195,47 @@ def teclado_reintentar_codigo() -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+# ================================================================ Inc 2: configuración (SPEC-002)
+
+HORAS_DEL_DIA = range(5, 24)  # DEC-556: botones de 5 a. m. a 11 p. m.
+MINUTOS = (0, 15, 30, 45)
+
+
+# HU-100, RF-101: un botón por día (dos por fila), Guardar y Cancelar.
+def teclado_semana_horario() -> InlineKeyboardMarkup:
+    dias = [boton(nombre, f"hor:d:{dia}") for dia, nombre in enumerate(textos.DIAS_LARGOS)]
+    filas = en_filas(dias)
+    filas.append(
+        [boton(textos.BOTON_GUARDAR_HORARIO, "hor:guardar"), boton(textos.BOTON_CANCELAR, "hor:cancelar")]
+    )
+    return InlineKeyboardMarkup(filas)
+
+
+def teclado_dia_horario(dia: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [boton(textos.BOTON_ATIENDE, f"hor:a:{dia}"), boton(textos.BOTON_CERRADO, f"hor:c:{dia}")],
+            [boton(textos.BOTON_VOLVER, "hor:sem"), boton(textos.BOTON_CANCELAR, "hor:cancelar")],
+        ]
+    )
+
+
+def teclado_horas(dia: int, accion: str) -> InlineKeyboardMarkup:
+    """Horas en punto, tres por fila (guía, sección 2). accion: "ah" apertura o "ch" cierre."""
+    filas = en_filas(
+        [boton(textos.hora_en_punto(h), f"hor:{accion}:{dia}:{h}") for h in HORAS_DEL_DIA], por_fila=3
+    )
+    filas.append([boton(textos.BOTON_VOLVER, f"hor:d:{dia}"), boton(textos.BOTON_CANCELAR, "hor:cancelar")])
+    return InlineKeyboardMarkup(filas)
+
+
+def teclado_minutos(dia: int, horas: int, accion: str) -> InlineKeyboardMarkup:
+    """accion: "am" apertura o "cm" cierre."""
+    botones = [
+        boton(textos.hora(f"{horas:02d}:{m:02d}"), f"hor:{accion}:{dia}:{horas}:{m}") for m in MINUTOS
+    ]
+    filas = en_filas(botones, por_fila=3)
+    filas.append([boton(textos.BOTON_VOLVER, f"hor:d:{dia}"), boton(textos.BOTON_CANCELAR, "hor:cancelar")])
+    return InlineKeyboardMarkup(filas)

@@ -7,7 +7,7 @@ El programador de recordatorios se agrega en el Inc 5.
 
 from fastapi import APIRouter, Depends, FastAPI
 
-from app.api import identidad
+from app.api import configuracion, identidad
 from app.api.dependencias import verificar_clave_servicio
 from app.api.errores import registrar_manejadores
 
@@ -19,6 +19,7 @@ def crear_app() -> FastAPI:
     v1 = APIRouter(prefix="/v1", dependencies=[Depends(verificar_clave_servicio)])
     # Los routers de configuración, reservas, atención y reportes se incluyen aquí en sus incrementos.
     v1.include_router(identidad.router)
+    v1.include_router(configuracion.router)  # Inc 2 (SPEC-002)
     app.include_router(v1)
     return app
 

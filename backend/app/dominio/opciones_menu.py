@@ -14,6 +14,9 @@ VER_OPERARIOS = "ver_operarios"
 DESVINCULAR_OPERARIO = "desvincular_operario"
 VER_ENLACE = "ver_enlace"
 CAMBIAR_CONTEXTO = "cambiar_contexto"
+# SPEC-002, BR-100: opciones de configuración, solo para el administrador con su lavadero elegido.
+EDITAR_DATOS_LAVADERO = "editar_datos_lavadero"  # HU-100, RF-100
+HORARIO_ATENCION = "horario_atencion"  # HU-100, RF-101
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
@@ -28,6 +31,8 @@ _POR_ROL: dict[str, tuple[str, ...]] = {
         VER_OPERARIOS,
         DESVINCULAR_OPERARIO,
         VER_ENLACE,
+        EDITAR_DATOS_LAVADERO,
+        HORARIO_ATENCION,
         *_COMUNES,
     ),
 }

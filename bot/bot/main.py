@@ -11,7 +11,7 @@ import sys
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from bot.api_cliente import ClienteApi
-from bot.handlers import inicio, lavadero
+from bot.handlers import configuracion, inicio, lavadero
 
 ESPERA_LARGA_S = 5
 TIEMPO_TELEGRAM_S = 10
@@ -35,6 +35,7 @@ def registrar_handlers(aplicacion: Application) -> None:
     teclados.OPCIONES_IMPLEMENTADAS al registrar su handler "op:<codigo>" (DEC-506)."""
     inicio.registrar(aplicacion)  # HU-001 y HU-008
     lavadero.registrar(aplicacion)  # HU-003, HU-002, HU-004, HU-005 y HU-007
+    configuracion.registrar(aplicacion)  # SPEC-002: HU-100 a HU-107
 
 
 async def _al_iniciar(aplicacion: Application) -> None:

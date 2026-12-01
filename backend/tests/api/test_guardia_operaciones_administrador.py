@@ -33,9 +33,14 @@ pytestmark = pytest.mark.p1
 
 MENSAJE_BR_002 = "No tiene permiso para esa operación."
 OPERACIONES_ADMIN = operaciones.operaciones_de_administrador()
-# Cuerpo de ejemplo de las operaciones de administrador que lo necesiten (por ahora ninguna).
+# Cuerpo de ejemplo de las operaciones de administrador que lo necesiten (SPEC-002, AC-100).
 # Sin él, la validación del cuerpo respondería 422 antes de llegar a la guardia.
-CUERPOS_DE_EJEMPLO: dict[tuple[str, str], dict] = {}
+CUERPOS_DE_EJEMPLO: dict[tuple[str, str], dict | list] = {
+    ("PATCH", "/v1/lavaderos/{lavadero_id}"): {"telefono": "3001112233"},
+    ("PUT", "/v1/lavaderos/{lavadero_id}/horario"): [
+        {"dia_semana": 0, "apertura": "08:00", "cierre": "17:00"}
+    ],
+}
 
 
 def _tg(telegram_id: int) -> dict[str, str]:

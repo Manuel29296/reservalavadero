@@ -12,6 +12,9 @@ ADMINISTRADOR = [
     "ver_operarios",
     "desvincular_operario",
     "ver_enlace",
+    # SPEC-002, BR-100: configuración (HU-100 a HU-104)
+    "editar_datos_lavadero",
+    "horario_atencion",
     *COMUNES,
 ]
 

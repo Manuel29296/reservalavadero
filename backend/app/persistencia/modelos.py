@@ -1,12 +1,12 @@
-"""COMP-009. Modelos de las tablas del Inc 1 (ARQ-001 v1.2, 12A y 12E).
+"""COMP-009. Modelos de las tablas (ARQ-001 v1.2, 12A y 12E).
 
-Tablas: usuario, lavadero (sin columnas de parámetros, que llegan en el Inc 2),
-vinculacion, asociacion_cliente, codigo_invitacion y registro_auditoria.
+Inc 1: usuario, lavadero, vinculacion, asociacion_cliente, codigo_invitacion y registro_auditoria.
+Inc 2 (SPEC-002): horario_dia (HU-100) y las demás tablas de configuración en sus HU.
 Las fechas y horas se guardan como timestamptz en UTC (ADR-007).
 Las restricciones de unicidad viven en la base (ADR-010).
 """
 
-from datetime import datetime
+from datetime import datetime, time
 from typing import Any
 
 from sqlalchemy import (
@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     Text,
+    Time,
     UniqueConstraint,
     text,
 )
@@ -223,3 +224,21 @@ class RegistroAuditoria(Base):
     entidad_id: Mapped[int | None] = mapped_column(BigInteger)
     datos: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     creado_en: Mapped[datetime] = _instante()
+
+
+class HorarioDia(Base):
+    """RF-101, BR-103 (SPEC-002). Un tramo por día; un día sin fila es día cerrado."""
+
+    __tablename__ = "horario_dia"
+
+    id: Mapped[int] = _id()
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lavadero.id"), nullable=False)
+    dia_semana: Mapped[int] = mapped_column(Integer, nullable=False)  # 0 lunes a 6 domingo
+    apertura: Mapped[time] = mapped_column(Time, nullable=False)
+    cierre: Mapped[time] = mapped_column(Time, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("dia_semana BETWEEN 0 AND 6", name="dia_semana_valido"),
+        CheckConstraint("apertura < cierre", name="apertura_antes_de_cierre"),  # AC-116 b
+        UniqueConstraint("lavadero_id", "dia_semana", name="uq_horario_dia"),  # BR-103
+    )

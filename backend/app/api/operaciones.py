@@ -5,6 +5,8 @@ Cada ruta de /v1 debe aparecer aquí con el permiso que exige:
 - "sin_registrar": no pide registro (aviso y registro, BR-001).
 - "registrado": cualquier usuario registrado, sin importar su lavadero y rol elegidos.
 - "administrador": guardia autorizar() con el lavadero de la ruta y el rol administrador.
+- "consulta_por_rol": guardia autorizar_consulta() con el lavadero de la ruta y uno de varios roles
+  (cada rol ve solo su parte, RF-109 de SPEC-002).
 
 La prueba tests/api/test_guardia_operaciones_administrador.py compara esta lista con las rutas
 registradas en la app: si alguien agrega una ruta sin clasificarla, o una ruta sobre un lavadero
@@ -15,6 +17,7 @@ la prueba falla.
 SIN_REGISTRAR = "sin_registrar"
 REGISTRADO = "registrado"
 ADMINISTRADOR = "administrador"
+CONSULTA_POR_ROL = "consulta_por_rol"
 
 PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     # HU-001
@@ -37,6 +40,11 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("GET", "/v1/lavaderos/{lavadero_id}/operarios"): ADMINISTRADOR,
     ("POST", "/v1/lavaderos/{lavadero_id}/operarios/{vinculacion_id}/desvinculacion"): ADMINISTRADOR,
     ("GET", "/v1/lavaderos/{lavadero_id}/enlace"): ADMINISTRADOR,
+    # SPEC-002, RF-109: administrador, operario y cliente, cada uno con su parte.
+    ("GET", "/v1/lavaderos/{lavadero_id}/configuracion"): CONSULTA_POR_ROL,
+    # SPEC-002, BR-100: operaciones de configuración (HU-100 a HU-104).
+    ("PATCH", "/v1/lavaderos/{lavadero_id}"): ADMINISTRADOR,
+    ("PUT", "/v1/lavaderos/{lavadero_id}/horario"): ADMINISTRADOR,
 }
 
 

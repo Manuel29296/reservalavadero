@@ -29,11 +29,23 @@ TABLAS_INC1 = {
 }
 
 
+def _cabeza_de_alembic() -> str:
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    from tests.conftest import RAIZ_BACKEND
+
+    config = Config(str(RAIZ_BACKEND / "alembic.ini"))
+    config.set_main_option("script_location", str(RAIZ_BACKEND / "alembic"))
+    return ScriptDirectory.from_config(config).get_current_head()
+
+
 def test_migracion_0001_crea_tablas_del_inc1(sesion):
     tablas = set(inspect(sesion.connection()).get_table_names())
     assert TABLAS_INC1 <= tablas
     version = sesion.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert version == "0001"
+    # La base queda en la última migración (Inc 2 agrega 0002 en adelante).
+    assert version == _cabeza_de_alembic()
     extension = sesion.execute(
         text("SELECT 1 FROM pg_extension WHERE extname = 'btree_gist'")
     ).scalar()
