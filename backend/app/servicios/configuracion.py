@@ -1,6 +1,6 @@
 """COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101),
 tipos de vehículo, servicios y tarifas (HU-102),
-parámetros de reserva (HU-103).
+parámetros de reserva (HU-103), activación (HU-104).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -136,6 +136,7 @@ def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: i
     # RF-103 a RF-106, BR-104: catálogo completo con la marca de qué combinaciones se ofrecen.
     resultado.update(_catalogo(sesion, lavadero_id))
     resultado["parametros"] = _parametros(lavadero)  # RF-107
+    resultado["faltantes_activacion"] = _faltantes(sesion, lavadero_id)  # RF-108, BR-105
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
     return resultado
 
@@ -523,3 +524,39 @@ def cambiar_parametros(
     _auditar(sesion, reloj.ahora(), usuario, lavadero_id, {"cambio": "parametros", **nuevos})
     sesion.commit()
     return _parametros(lavadero)
+
+
+
+# ---------------------------------------------------------------- activación (HU-104)
+
+
+def _faltantes(sesion: Session, lavadero_id: int) -> list[str]:
+    catalogo = _catalogo(sesion, lavadero_id)
+    return reglas.faltantes_activacion(
+        puestos_activos=_capacidad(sesion, lavadero_id),
+        dias_atencion=len(repositorio.horario_del_lavadero(sesion, lavadero_id)),
+        tipos_activos=sum(1 for t in catalogo["tipos_vehiculo"] if t["estado"] == ESTADO_ACTIVO),
+        servicios_activos=sum(1 for s in catalogo["servicios"] if s["estado"] == ESTADO_ACTIVO),
+        combinaciones_ofrecidas=len(catalogo["ofertas"]),
+    )
+
+
+# RF-108, RF-110, RF-112, BR-105, BR-110, DEC-100, AC-113, AC-114. La confirmación explícita la
+# pide el bot con el resumen antes de llamar (BR-111).
+def activar_lavadero(sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int) -> dict[str, Any]:
+    # ARQ-001 12C, paso 1: activar el lavadero toma el bloqueo del lavadero.
+    lavadero = _guardia_con_bloqueo(sesion, usuario, lavadero_id)
+    if lavadero.estado == ESTADO_ACTIVO:
+        # DEC-561: ya estaba Activo (por ejemplo, doble clic): sin cambios ni auditoría.
+        return {"id": lavadero.id, "nombre": lavadero.nombre, "estado": lavadero.estado}
+    faltantes = _faltantes(sesion, lavadero_id)
+    if faltantes:
+        # E4, CL-102: se rechaza indicando qué falta; sigue En configuración.
+        raise ErrorDominio(
+            409, "faltan_condiciones", "Al lavadero le falta configuración para activarse.", {"faltantes": faltantes}
+        )
+    # SPEC-001 DEC-009: de En configuración a Activo; desde ahora aparece para los clientes (BR-016).
+    lavadero.estado = ESTADO_ACTIVO
+    _auditar(sesion, reloj.ahora(), usuario, lavadero_id, {"cambio": "activacion"})
+    sesion.commit()
+    return {"id": lavadero.id, "nombre": lavadero.nombre, "estado": lavadero.estado}

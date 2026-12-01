@@ -64,6 +64,7 @@ BOTONES_OPCION = {
     "tipos_vehiculo": "🚗 Tipos de vehículo",
     "servicios_tarifas": "💲 Servicios y tarifas",
     "parametros_reserva": "📅 Parámetros de reserva",
+    "activar_lavadero": "✅ Activar lavadero",
     "cambiar_contexto": BOTON_CAMBIAR_CONTEXTO,
 }
 
@@ -626,3 +627,43 @@ def error_parametro(regla: str | None) -> str:
     if regla == "no_entero":
         return "❌ El valor debe ser un número entero, sin decimales.\n👉 Escríbalo de nuevo."
     return "❌ Ese valor está fuera de los límites permitidos.\n👉 Escriba un valor dentro del rango."
+
+
+# ---------------------------------------------------------------- HU-104: activar el lavadero
+_FALTANTES = {
+    "puesto_activo": "al menos un puesto activo",
+    "dia_atencion": "al menos un día de atención",
+    "tipo_vehiculo_activo": "al menos un tipo de vehículo activo",
+    "servicio_activo": "al menos un servicio activo",
+    "combinacion_ofrecida": "duración y tarifa de un servicio activo para un tipo de vehículo activo",
+}
+
+
+def faltan_condiciones(faltantes: list[str]) -> str:
+    """RF-108, BR-105, AC-113: indica lo que falta para activar (qué pasó y qué hacer)."""
+    lineas = ["❌ Todavía no se puede activar el lavadero. Falta:"]
+    lineas += [f"• {_FALTANTES.get(f, f)}" for f in faltantes]
+    lineas.append("👉 Complete lo que falta y vuelva a intentarlo.")
+    return "\n".join(lineas)
+
+
+def resumen_activacion(config: dict) -> str:
+    """RF-108, BR-111, guía sección 6: resumen antes de confirmar la activación."""
+    dias = sum(1 for d in config["horario"] if d["atiende"])
+    return "\n".join(
+        [
+            f"📍 Confirme que quiere activar «{config['lavadero']['nombre']}»:",
+            f"Puestos activos: {config['capacidad']}",
+            f"Días de atención: {dias}",
+            f"Servicios ofrecidos: {len(config['ofertas'])}",
+            "Al activarlo, los clientes podrán encontrarlo y reservar.",
+        ]
+    )
+
+
+def lavadero_activado(nombre: str) -> str:
+    """AC-114: queda Activo y aparece en la lista de lavaderos para clientes."""
+    return f"✅ Lavadero «{nombre}» activo: ya aparece para los clientes."
+
+
+ACTIVACION_CANCELADA = "❌ Operación cancelada. El lavadero sigue en configuración."

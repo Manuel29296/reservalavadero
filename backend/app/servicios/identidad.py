@@ -169,8 +169,18 @@ def consultar_yo(sesion: Session, usuario: Usuario) -> dict[str, Any]:
             {"lavadero_id": r.lavadero_id, "lavadero_nombre": r.lavadero_nombre, "rol": r.rol}
             for r in roles
         ],
-        "opciones": opciones_menu(eleccion.rol if eleccion else None, len(roles)),
+        "opciones": opciones_menu(
+            eleccion.rol if eleccion else None,
+            len(roles),
+            _estado_lavadero(sesion, eleccion.lavadero_id) if eleccion else None,
+        ),
     }
+
+
+def _estado_lavadero(sesion: Session, lavadero_id: int) -> str | None:
+    """SPEC-002, RF-108: el menú del administrador ofrece activar solo En configuración."""
+    lavadero = sesion.get(Lavadero, lavadero_id)
+    return lavadero.estado if lavadero else None
 
 
 # RF-011, BR-009, BR-018 (elegir lavadero y rol: solo entre los propios), AC-021 a

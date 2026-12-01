@@ -1,6 +1,6 @@
 """COMP-001. Configuración del lavadero en el bot (SPEC-002): horario de atención (HU-100),
-puestos (HU-101) y tipos de vehículo, servicios y tarifas (HU-102) y
-parámetros de reserva (HU-103).
+puestos (HU-101) y tipos de vehículo, servicios y tarifas (HU-102),
+parámetros de reserva (HU-103) y activación del lavadero (HU-104).
 
 El bot no decide nada: muestra lo que entrega la API (GET /v1/lavaderos/{id}/configuracion),
 arma el borrador en su memoria (ADR-009) y, solo al confirmar, pide a la API el cambio. La API
@@ -525,6 +525,68 @@ async def guardar_intervalo(update: Update, contexto: ContextTypes.DEFAULT_TYPE)
     await _mostrar_parametros(api, usuario.id, int(lavadero_id), editar, textos.PARAMETRO_GUARDADO)
 
 
+# ---------------------------------------------------------------- HU-104: activar el lavadero
+
+
+# RF-108, BR-105, AC-113: si falta algo, se indica sin pedir confirmación; si no, resumen (BR-111).
+async def resumen_activar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    yo = await _yo_con_opcion(update, contexto, "activar_lavadero")
+    if yo is None:
+        return
+    lavadero_id = int(yo["eleccion"]["lavadero_id"])
+    config = await _configuracion(
+        _api(contexto), update.effective_user.id, lavadero_id, consulta.edit_message_text, consulta.data
+    )
+    if config is None:
+        return
+    if config["faltantes_activacion"]:
+        await consulta.edit_message_text(
+            textos.faltan_condiciones(config["faltantes_activacion"]), reply_markup=teclados.teclado_menu_solo()
+        )
+        return
+    await consulta.edit_message_text(
+        textos.resumen_activacion(config), reply_markup=teclados.teclado_confirmar_activacion(lavadero_id)
+    )
+
+
+# RF-108, AC-114: solo al confirmar se pide a la API activar; la API vuelve a verificar todo.
+async def confirmar_activar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    lavadero_id = int(consulta.data.split(":")[2])
+    # Guía, sección 2: después de confirmar se quitan los botones (evita el doble clic).
+    await consulta.edit_message_reply_markup(reply_markup=None)
+    responder = consulta.message.reply_text
+    api = _api(contexto)
+    try:
+        respuesta = await api.solicitar("POST", f"/v1/lavaderos/{lavadero_id}/activacion", usuario.id)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, responder)  # BR-001
+            return
+    except ApiNoDisponible:
+        await responder(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    codigo = _codigo_error(respuesta)
+    if respuesta.status_code == 200:
+        await _resultado_con_menu(api, usuario.id, responder, textos.lavadero_activado(respuesta.json()["nombre"]))
+    elif respuesta.status_code == 409 and codigo == "faltan_condiciones":
+        # E4: algo cambió entre el resumen y la confirmación; se indica qué falta.
+        faltantes = _datos_error(respuesta).get("faltantes", [])
+        await responder(textos.faltan_condiciones(faltantes), reply_markup=teclados.teclado_menu_solo())
+    else:
+        await responder(textos.error_api(codigo), reply_markup=teclados.teclado_menu_solo())
+
+
+# BR-111, AC-105 a: cancelar no cambia el estado.
+async def cancelar_activar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    await consulta.edit_message_text(textos.ACTIVACION_CANCELADA, reply_markup=teclados.teclado_menu_solo())
+
+
 # ---------------------------------------------------------------- formulario de texto (nombres y valores)
 # Un solo formulario para los datos que se escriben (nombre de un puesto, tipo o servicio, duración,
 # tarifa, parámetros). Va en su propio grupo, como los formularios del Inc 1: un botón de otra
@@ -791,6 +853,10 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(abrir_parametros, pattern=r"^op:parametros_reserva$"))
     aplicacion.add_handler(CallbackQueryHandler(elegir_intervalo, pattern=r"^par:i:\d+$"))
     aplicacion.add_handler(CallbackQueryHandler(guardar_intervalo, pattern=r"^par:iv:\d+:(15|30|60)$"))
+    # HU-104
+    aplicacion.add_handler(CallbackQueryHandler(resumen_activar, pattern=r"^op:activar_lavadero$"))
+    aplicacion.add_handler(CallbackQueryHandler(confirmar_activar, pattern=r"^act:si:\d+$"))
+    aplicacion.add_handler(CallbackQueryHandler(cancelar_activar, pattern=r"^act:no$"))
     # Formulario de texto (HU-101 a HU-103) y su "Cancelar" viejo (DEC-532).
     aplicacion.add_handler(CallbackQueryHandler(cancelar_texto_terminado, pattern=r"^cfg:cancelar$"))
     aplicacion.add_handler(formulario_texto(), group=GRUPO_CONFIGURACION)

@@ -52,3 +52,13 @@ def test_br_019_operario_no_ve_opciones_de_administrador():
 def test_br_019_ningun_rol_consulta_la_trazabilidad():
     for rol, cantidad in [(None, 0), ("cliente", 2), ("operario", 2), ("administrador", 2)]:
         assert not any("auditoria" in o or "trazabilidad" in o for o in opciones_menu(rol, cantidad))
+
+
+
+@pytest.mark.p1
+def test_rf_108_activar_solo_para_el_administrador_con_el_lavadero_en_configuracion():
+    """SPEC-002, RF-108, DEC-506: la opción desaparece cuando el lavadero ya está Activo."""
+    en_configuracion = opciones_menu("administrador", 1, "En configuración")
+    assert en_configuracion.index("activar_lavadero") == en_configuracion.index("parametros_reserva") + 1
+    assert "activar_lavadero" not in opciones_menu("administrador", 1, "Activo")
+    assert "activar_lavadero" not in opciones_menu("operario", 1, "En configuración")

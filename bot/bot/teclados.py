@@ -80,6 +80,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "tipos_vehiculo",  # HU-102
         "servicios_tarifas",  # HU-102
         "parametros_reserva",  # HU-103
+        "activar_lavadero",  # HU-104
     }
 )
 
@@ -327,4 +328,12 @@ def teclado_intervalo(lavadero_id: int) -> InlineKeyboardMarkup:
     botones = [boton(f"{minutos} min", f"par:iv:{lavadero_id}:{minutos}") for minutos in (15, 30, 60)]
     return InlineKeyboardMarkup(
         [botones, [boton(textos.BOTON_VOLVER, "op:parametros_reserva"), boton(textos.BOTON_MENU, "menu")]]
+    )
+
+
+
+# HU-104, BR-111: confirmar o cancelar la activación (sin "Corregir", DEC-540).
+def teclado_confirmar_activacion(lavadero_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [[boton(textos.BOTON_CONFIRMAR, f"act:si:{lavadero_id}"), boton(textos.BOTON_CANCELAR, "act:no")]]
     )

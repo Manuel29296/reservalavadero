@@ -21,6 +21,7 @@ PUESTOS = "puestos"  # HU-101, RF-102
 TIPOS_VEHICULO = "tipos_vehiculo"  # HU-102, RF-103
 SERVICIOS_TARIFAS = "servicios_tarifas"  # HU-102, RF-104 a RF-106
 PARAMETROS_RESERVA = "parametros_reserva"  # HU-103, RF-107
+ACTIVAR_LAVADERO = "activar_lavadero"  # HU-104, RF-108: solo con el lavadero En configuración
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
@@ -47,7 +48,9 @@ _POR_ROL: dict[str, tuple[str, ...]] = {
 
 
 # BR-019: opciones según el rol elegido; ninguna consulta el registro de trazabilidad.
-def opciones_menu(rol_elegido: str | None, cantidad_roles: int) -> list[str]:
+def opciones_menu(
+    rol_elegido: str | None, cantidad_roles: int, lavadero_estado: str | None = None
+) -> list[str]:
     """Devuelve las opciones para el rol elegido.
 
     - Sin ningún rol (persona sin rol): asociarse, registrar lavadero e ingresar código.
@@ -57,6 +60,9 @@ def opciones_menu(rol_elegido: str | None, cantidad_roles: int) -> list[str]:
     if cantidad_roles == 0:
         return list(_COMUNES)
     opciones = list(_POR_ROL[rol_elegido]) if rol_elegido else []
+    if rol_elegido == "administrador" and lavadero_estado == "En configuración":
+        # RF-108, DEC-506: activar solo se ofrece mientras el lavadero está En configuración.
+        opciones.insert(opciones.index(PARAMETROS_RESERVA) + 1, ACTIVAR_LAVADERO)
     if cantidad_roles > 1:
         opciones.append(CAMBIAR_CONTEXTO)
     return opciones

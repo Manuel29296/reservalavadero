@@ -172,3 +172,33 @@ def validar_parametro(nombre: str, valor: object) -> int:
             minimo=minimo, maximo=maximo,
         )
     return numero
+
+
+
+# ---------------------------------------------------------------- activación (HU-104)
+
+FALTA_PUESTO = "puesto_activo"
+FALTA_DIA = "dia_atencion"
+FALTA_TIPO = "tipo_vehiculo_activo"
+FALTA_SERVICIO = "servicio_activo"
+FALTA_COMBINACION = "combinacion_ofrecida"
+
+
+# RF-108, BR-105, DEC-100, AC-113, AC-127, CL-102: lo que falta para activar. Solo cuentan los
+# elementos Activos, aunque existan Inactivos. La combinación (duración y tarifa para un servicio
+# y un tipo Activos) solo se pide cuando ya hay servicio y tipo Activos, para no repetir lo mismo.
+def faltantes_activacion(
+    puestos_activos: int, dias_atencion: int, tipos_activos: int, servicios_activos: int, combinaciones_ofrecidas: int
+) -> list[str]:
+    faltantes = []
+    if puestos_activos == 0:
+        faltantes.append(FALTA_PUESTO)
+    if dias_atencion == 0:
+        faltantes.append(FALTA_DIA)
+    if tipos_activos == 0:
+        faltantes.append(FALTA_TIPO)
+    if servicios_activos == 0:
+        faltantes.append(FALTA_SERVICIO)
+    if tipos_activos and servicios_activos and combinaciones_ofrecidas == 0:
+        faltantes.append(FALTA_COMBINACION)
+    return faltantes

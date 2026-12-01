@@ -4,6 +4,7 @@ HU-100: consulta de la configuración, edición de datos y horario de atención.
 HU-101: puestos (crear, desactivar y reactivar).
 HU-102: tipos de vehículo, servicios (crear, desactivar y reactivar) y tarifas.
 HU-103: parámetros de reserva.
+HU-104: activación del lavadero.
 Cada ruta nueva se clasifica en app/api/operaciones.py (DEC-548).
 """
 
@@ -231,3 +232,12 @@ def cambiar_parametros(
         sesion, reloj, usuario, lavadero_id=lavadero_id, cambios=datos.model_dump(exclude_none=True)
     )
     return {"parametros": parametros}
+
+
+
+# RF-108, BR-105. Rol: administrador. Errores: 409 "faltan_condiciones" con la lista de faltantes.
+@router.post("/lavaderos/{lavadero_id}/activacion")
+def activar_lavadero(
+    lavadero_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.activar_lavadero(sesion, reloj, usuario, lavadero_id=lavadero_id)
