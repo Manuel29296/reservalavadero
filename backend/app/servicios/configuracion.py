@@ -1,7 +1,8 @@
 """COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101),
 tipos de vehículo, servicios y tarifas (HU-102),
 parámetros de reserva (HU-103), activación (HU-104),
-consulta del cliente (HU-105).
+consulta del cliente (HU-105),
+regla de capacidad frente a reservas futuras (HU-106).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -20,7 +21,7 @@ from app.api.errores import ErrorDominio
 from app.dominio import configuracion as reglas
 from app.dominio import lavadero as datos_lavadero
 from app.dominio.configuracion import DIAS_SEMANA, Tramo
-from app.dominio.disponibilidad import IntervaloReserva, reservas_fuera_de_horario
+from app.dominio.disponibilidad import IntervaloReserva, exceso_de_capacidad, reservas_fuera_de_horario
 from app.dominio.normalizacion import normalizar
 from app.persistencia import bloqueos
 from app.persistencia.modelos import Lavadero, Puesto, Servicio, TipoVehiculo, Usuario
@@ -347,6 +348,12 @@ def desactivar_puesto(
         if lavadero.estado == ESTADO_ACTIVO and activos_despues == 0:
             # BR-105, DEC-113: con el lavadero Activo no se desactiva el último puesto activo.
             raise ErrorDominio(409, "ultimo_puesto", "Un lavadero Activo necesita al menos un puesto activo.")
+        # HU-106, RF-111, BR-107 a, DEC-115: ninguna reserva futura activa puede quedar sin puesto.
+        # Se lee con el bloqueo del lavadero tomado (ARQ-001 12C, pasos 1, 3 y 9).
+        reservas = repositorio.reservas_futuras_activas(sesion, lavadero_id, reloj.ahora())
+        cantidad, conflicto = exceso_de_capacidad(reservas, activos_despues)
+        if cantidad:
+            raise _cambio_rechazado("capacidad", cantidad, conflicto)
 
     puesto = _cambiar_estado(
         sesion, reloj, usuario, Puesto, "puesto",

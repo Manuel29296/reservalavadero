@@ -46,3 +46,37 @@ def reservas_fuera_de_horario(
 ) -> list[IntervaloReserva]:
     fuera = [r for r in reservas if not dentro_del_horario(r.inicio, r.fin, horario)]
     return sorted(fuera, key=lambda r: (r.inicio, r.reserva_id))
+
+
+# RF-111, BR-107 a, DEC-105, DEC-110, DEC-115, AC-109: con los puestos Activos que quedarían,
+# ¿cuántas reservas futuras activas habría que cancelar o mover como mínimo para que en ningún
+# instante haya más reservas simultáneas que puestos? Devuelve esa cantidad y la lista de
+# reservas en conflicto (las que se cruzan en algún instante con exceso), entre las cuales basta
+# cancelar o mover la cantidad indicada. Intervalos [inicio, fin): 9:00-10:00 y 10:00-11:00 no se cruzan.
+def exceso_de_capacidad(
+    reservas: list[IntervaloReserva], puestos_activos: int
+) -> tuple[int, list[IntervaloReserva]]:
+    ordenadas = sorted(reservas, key=lambda r: (r.inicio, r.fin, r.reserva_id))
+
+    # Cantidad mínima (algoritmo voraz): se recorren por hora de inicio; cuando hay más reservas
+    # simultáneas que puestos, se quita la que termina más tarde, que es la que más estorba.
+    cantidad = 0
+    en_curso: list[IntervaloReserva] = []
+    for reserva in ordenadas:
+        en_curso = [r for r in en_curso if r.fin > reserva.inicio]
+        en_curso.append(reserva)
+        if len(en_curso) > puestos_activos:
+            en_curso.remove(max(en_curso, key=lambda r: (r.fin, r.inicio, r.reserva_id)))
+            cantidad += 1
+
+    # Lista: reservas que contienen algún instante con más reservas simultáneas que puestos.
+    # Basta mirar los instantes en que empieza alguna reserva, porque ahí sube la ocupación.
+    def ocupacion(instante: datetime) -> int:
+        return sum(1 for r in ordenadas if r.inicio <= instante < r.fin)
+
+    conflicto = [
+        r
+        for r in ordenadas
+        if any(r.inicio <= otra.inicio < r.fin and ocupacion(otra.inicio) > puestos_activos for otra in ordenadas)
+    ]
+    return cantidad, conflicto
