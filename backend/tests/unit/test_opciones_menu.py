@@ -16,6 +16,8 @@ ADMINISTRADOR = [
     "editar_datos_lavadero",
     "horario_atencion",
     "puestos",
+    "tipos_vehiculo",
+    "servicios_tarifas",
     *COMUNES,
 ]
 

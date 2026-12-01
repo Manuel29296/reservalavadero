@@ -115,3 +115,31 @@ def test_dec_116_el_horario_se_compara_en_hora_de_bogota_aunque_la_reserva_venga
     )
     assert reservas_fuera_de_horario([reserva], {VIERNES: Tramo(time(8), time(17))}) == []
     assert len(reservas_fuera_de_horario([reserva], {VIERNES: Tramo(time(8), time(16, 30))})) == 1
+
+
+# ---------------------------------------------------------------- BR-104 (HU-102)
+from app.dominio.configuracion import combinacion_ofrecida, validar_entero_positivo  # noqa: E402
+
+
+@pytest.mark.parametrize("valor", [0, -1, 45.5, "1,5", "2.5", "abc", "", None, True])
+def test_ac_119_b_duracion_o_tarifa_no_entera_o_no_positiva_se_rechaza(valor):
+    with pytest.raises(DatoInvalido):
+        validar_entero_positivo("precio", valor)
+
+
+@pytest.mark.parametrize(("valor", "esperado"), [(45, 45), ("30000", 30000), (" 60 ", 60)])
+def test_ac_119_a_entero_positivo_se_acepta(valor, esperado):
+    assert validar_entero_positivo("duracion_min", valor) == esperado
+
+
+@pytest.mark.parametrize(
+    ("servicio", "tipo", "tarifa", "ofrecida"),
+    [
+        ("Activo", "Activo", True, True),
+        ("Activo", "Activo", False, False),  # AC-119 c: sin duración ni tarifa no se ofrece
+        ("Inactivo", "Activo", True, False),
+        ("Activo", "Inactivo", True, False),
+    ],
+)
+def test_br_104_combinacion_ofrecida(servicio, tipo, tarifa, ofrecida):
+    assert combinacion_ofrecida(servicio, tipo, tarifa) is ofrecida

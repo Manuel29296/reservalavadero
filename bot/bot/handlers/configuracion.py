@@ -1,5 +1,5 @@
-"""COMP-001. Configuración del lavadero en el bot (SPEC-002): horario de atención (HU-100) y
-puestos (HU-101).
+"""COMP-001. Configuración del lavadero en el bot (SPEC-002): horario de atención (HU-100),
+puestos (HU-101) y tipos de vehículo, servicios y tarifas (HU-102).
 
 El bot no decide nada: muestra lo que entrega la API (GET /v1/lavaderos/{id}/configuracion),
 arma el borrador en su memoria (ADR-009) y, solo al confirmar, pide a la API el cambio. La API
@@ -388,56 +388,206 @@ async def cancelar_desactivacion(update: Update, contexto: ContextTypes.DEFAULT_
     await consulta.edit_message_text(textos.DESACTIVACION_CANCELADA, reply_markup=teclados.teclado_menu_solo())
 
 
+# ---------------------------------------------------------------- HU-102: tipos, servicios y tarifas
+
+
+async def _mostrar_catalogo(
+    api: ClienteApi, telegram_id: int, lavadero_id: int, enviar, que: str, resultado: str | None = None
+) -> None:
+    """que: "tipos" o "servicios". Pinta la lista que entrega la API (RF-109)."""
+    reintentar = "op:tipos_vehiculo" if que == "tipos" else "op:servicios_tarifas"
+    config = await _configuracion(api, telegram_id, lavadero_id, enviar, reintentar)
+    if config is None:
+        return
+    if que == "tipos":
+        texto, teclado = textos.lista_tipos(config["tipos_vehiculo"]), teclados.teclado_tipos(lavadero_id)
+    else:
+        texto, teclado = textos.lista_servicios(config), teclados.teclado_servicios(lavadero_id)
+    await enviar(f"{resultado}\n{texto}" if resultado else texto, reply_markup=teclado)
+
+
+# RF-103, RF-109: tipos de vehículo del lavadero elegido.
+async def abrir_tipos(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    yo = await _yo_con_opcion(update, contexto, "tipos_vehiculo")
+    if yo is None:
+        return
+    await _mostrar_catalogo(
+        _api(contexto), update.effective_user.id, int(yo["eleccion"]["lavadero_id"]), consulta.edit_message_text, "tipos"
+    )
+
+
+# RF-104 a RF-106, RF-109: servicios con su duración y tarifa por tipo de vehículo.
+async def abrir_servicios(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    yo = await _yo_con_opcion(update, contexto, "servicios_tarifas")
+    if yo is None:
+        return
+    await _mostrar_catalogo(
+        _api(contexto), update.effective_user.id, int(yo["eleccion"]["lavadero_id"]),
+        consulta.edit_message_text, "servicios",
+    )
+
+
+CLAVE_NOMBRES = "nombres_catalogo"  # nombres para las preguntas de duración y tarifa
+
+
+# RF-105: definir tarifa, paso 1 (elegir el servicio) y paso 2 (elegir el tipo de vehículo).
+async def elegir_para_tarifa(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    partes = consulta.data.split(":")
+    lavadero_id = int(partes[2])
+    config = await _configuracion(
+        _api(contexto), update.effective_user.id, lavadero_id, consulta.edit_message_text, consulta.data
+    )
+    if config is None:
+        return
+    servicios, tipos = config["servicios"], config["tipos_vehiculo"]
+    if not servicios or not tipos:
+        await consulta.edit_message_text(
+            textos.FALTA_CATALOGO_PARA_TARIFA, reply_markup=teclados.teclado_servicios(lavadero_id)
+        )
+        return
+    contexto.user_data[CLAVE_NOMBRES] = {
+        "servicios": {s["id"]: s["nombre"] for s in servicios},
+        "tipos": {t["id"]: t["nombre"] for t in tipos},
+    }
+    if partes[1] == "s":
+        await consulta.edit_message_text(
+            textos.ELIJA_SERVICIO_TARIFA, reply_markup=teclados.teclado_elegir_servicio(lavadero_id, servicios)
+        )
+        return
+    servicio_id = int(partes[3])
+    nombre = contexto.user_data[CLAVE_NOMBRES]["servicios"].get(servicio_id, "")
+    await consulta.edit_message_text(
+        textos.elija_tipo_tarifa(nombre), reply_markup=teclados.teclado_elegir_tipo(lavadero_id, servicio_id, tipos)
+    )
+
+
 # ---------------------------------------------------------------- formulario de texto (nombres y valores)
 # Un solo formulario para los datos que se escriben (nombre de un puesto, tipo o servicio, duración,
 # tarifa, parámetros). Va en su propio grupo, como los formularios del Inc 1: un botón de otra
-# parte del bot, "🏠 Menú" o /start lo cierran sin guardar nada.
+# parte del bot, "🏠 Menú" o /start lo cierran sin guardar nada. La API valida cada dato (E2).
 
 ESPERAR_TEXTO = 0
 CLAVE_TEXTO = "texto_configuracion"
 GRUPO_CONFIGURACION = 4
-PATRON_PEDIR_TEXTO = r"^cfg:t:puesto:\d+$"
-PREGUNTAS = {"puesto": textos.PEDIR_NOMBRE_PUESTO}
+PATRON_PEDIR_TEXTO = r"^cfg:t:(puesto|tipo|servicio):\d+$|^cfg:t:dur:\d+:\d+:\d+$"
+
+# Formularios de un nombre: ruta de la API, pregunta, texto del resultado y pantalla que se muestra.
+NOMBRES = {
+    "puesto": ("puestos", textos.PEDIR_NOMBRE_PUESTO, textos.puesto_agregado),
+    "tipo": ("tipos-vehiculo", textos.PEDIR_NOMBRE_TIPO, textos.tipo_agregado),
+    "servicio": ("servicios", textos.PEDIR_NOMBRE_SERVICIO, textos.servicio_agregado),
+}
 
 
 def _teclado_pregunta() -> Any:
     return teclados.teclado_formulario("cfg", con_volver=False)
 
 
+def _pregunta_actual(formulario: dict) -> str:
+    tipo = formulario["tipo"]
+    if tipo in NOMBRES:
+        return NOMBRES[tipo][1]
+    if tipo == "dur":
+        return textos.pedir_duracion(formulario["servicio"], formulario["tipo_vehiculo"])
+    return textos.pedir_precio(formulario["servicio"], formulario["tipo_vehiculo"])
+
+
 async def pedir_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> int:
     consulta = update.callback_query
     await consulta.answer()
     _, _, tipo, lavadero_id, *extra = consulta.data.split(":")
-    contexto.user_data[CLAVE_TEXTO] = {"tipo": tipo, "lavadero_id": int(lavadero_id), "extra": extra}
-    await consulta.edit_message_text(PREGUNTAS[tipo], reply_markup=_teclado_pregunta())
+    formulario: dict[str, Any] = {"tipo": tipo, "lavadero_id": int(lavadero_id)}
+    if tipo == "dur":
+        # RF-105: la combinación elegida (servicio y tipo) y sus nombres para las preguntas.
+        nombres = contexto.user_data.get(CLAVE_NOMBRES, {"servicios": {}, "tipos": {}})
+        formulario["servicio_id"], formulario["tipo_vehiculo_id"] = int(extra[0]), int(extra[1])
+        formulario["servicio"] = nombres["servicios"].get(int(extra[0]), "El servicio")
+        formulario["tipo_vehiculo"] = nombres["tipos"].get(int(extra[1]), "ese tipo")
+    contexto.user_data[CLAVE_TEXTO] = formulario
+    await consulta.edit_message_text(_pregunta_actual(formulario), reply_markup=_teclado_pregunta())
     return ESPERAR_TEXTO
 
 
-# RF-102, BR-108: el nombre lo valida la API; si tiene un problema se indica y se vuelve a pedir.
-async def _recibir_nombre_puesto(update: Update, contexto: ContextTypes.DEFAULT_TYPE, formulario: dict) -> int:
+async def _solicitar(update: Update, contexto: ContextTypes.DEFAULT_TYPE, metodo: str, ruta: str, cuerpo: dict):
+    """Llama a la API. Devuelve la respuesta, o None si ya se respondió (aviso o API caída)."""
     mensaje = update.effective_message
     usuario = update.effective_user
     api = _api(contexto)
-    lavadero_id = formulario["lavadero_id"]
     try:
-        respuesta = await api.solicitar(
-            "POST", f"/v1/lavaderos/{lavadero_id}/puestos", usuario.id, json={"nombre": mensaje.text}
-        )
-        if _es_aviso_requerido(respuesta):
-            await _mostrar_aviso(api, usuario.id, mensaje.reply_text)  # BR-001
-            return _terminar_texto(contexto)
+        respuesta = await api.solicitar(metodo, ruta, usuario.id, json=cuerpo)
     except ApiNoDisponible:
+        # ADR-009: no se guardó nada; se vuelve a pedir el mismo dato.
+        formulario = contexto.user_data[CLAVE_TEXTO]
         await mensaje.reply_text(
-            f"{textos.SERVICIO_NO_DISPONIBLE}\n{PREGUNTAS['puesto']}", reply_markup=_teclado_pregunta()
+            f"{textos.SERVICIO_NO_DISPONIBLE}\n{_pregunta_actual(formulario)}", reply_markup=_teclado_pregunta()
         )
-        return ESPERAR_TEXTO
-    if respuesta.status_code == 201:
+        return None
+    if _es_aviso_requerido(respuesta):
         _terminar_texto(contexto)
-        await _mostrar_puestos(
-            api, usuario.id, lavadero_id, mensaje.reply_text, "op:puestos", textos.puesto_agregado(respuesta.json()["nombre"])
-        )
-        return ConversationHandler.END
-    return await _rechazo_de_texto(update, contexto, respuesta)
+        await _mostrar_aviso(api, usuario.id, mensaje.reply_text)  # BR-001
+        return None
+    return respuesta
+
+
+# RF-102 a RF-104, BR-108: crea un puesto, tipo o servicio con el nombre escrito.
+async def _recibir_nombre(update: Update, contexto: ContextTypes.DEFAULT_TYPE, formulario: dict) -> int:
+    mensaje = update.effective_message
+    lavadero_id, tipo = formulario["lavadero_id"], formulario["tipo"]
+    ruta, _, resultado = NOMBRES[tipo]
+    respuesta = await _solicitar(
+        update, contexto, "POST", f"/v1/lavaderos/{lavadero_id}/{ruta}", {"nombre": mensaje.text}
+    )
+    if respuesta is None:
+        return ESPERAR_TEXTO if CLAVE_TEXTO in contexto.user_data else ConversationHandler.END
+    if respuesta.status_code != 201:
+        return await _rechazo_de_texto(update, contexto, respuesta)
+    _terminar_texto(contexto)
+    api, telegram_id = _api(contexto), update.effective_user.id
+    texto_resultado = resultado(respuesta.json()["nombre"])
+    if tipo == "puesto":
+        await _mostrar_puestos(api, telegram_id, lavadero_id, mensaje.reply_text, "op:puestos", texto_resultado)
+    else:
+        que = "tipos" if tipo == "tipo" else "servicios"
+        await _mostrar_catalogo(api, telegram_id, lavadero_id, mensaje.reply_text, que, texto_resultado)
+    return ConversationHandler.END
+
+
+# RF-105, AC-119: la duración se guarda en el borrador y se pide la tarifa; la API valida ambas.
+async def _recibir_duracion(update: Update, contexto: ContextTypes.DEFAULT_TYPE, formulario: dict) -> int:
+    formulario["duracion_min"] = update.effective_message.text
+    formulario["tipo"] = "precio"
+    await update.effective_message.reply_text(_pregunta_actual(formulario), reply_markup=_teclado_pregunta())
+    return ESPERAR_TEXTO
+
+
+# RF-105, RF-106, AC-119 a y b: guarda la combinación sin pedir confirmación (DEC-106).
+async def _recibir_precio(update: Update, contexto: ContextTypes.DEFAULT_TYPE, formulario: dict) -> int:
+    mensaje = update.effective_message
+    ruta = (
+        f"/v1/lavaderos/{formulario['lavadero_id']}/tarifas/"
+        f"{formulario['servicio_id']}/{formulario['tipo_vehiculo_id']}"
+    )
+    respuesta = await _solicitar(
+        update, contexto, "PUT", ruta, {"duracion_min": formulario["duracion_min"], "precio": mensaje.text}
+    )
+    if respuesta is None:
+        return ESPERAR_TEXTO if CLAVE_TEXTO in contexto.user_data else ConversationHandler.END
+    if respuesta.status_code == 422 and _datos_error(respuesta).get("campo") == "duracion_min":
+        formulario["tipo"] = "dur"  # se vuelve a pedir la duración, y después la tarifa
+    if respuesta.status_code != 200:
+        return await _rechazo_de_texto(update, contexto, respuesta)
+    _terminar_texto(contexto)
+    await _mostrar_catalogo(
+        _api(contexto), update.effective_user.id, formulario["lavadero_id"], mensaje.reply_text, "servicios",
+        textos.tarifa_guardada(respuesta.json()),
+    )
+    return ConversationHandler.END
 
 
 async def _rechazo_de_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE, respuesta) -> int:
@@ -447,7 +597,9 @@ async def _rechazo_de_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE,
     formulario = contexto.user_data.get(CLAVE_TEXTO, {})
     codigo = _codigo_error(respuesta)
     if respuesta.status_code == 422:
-        texto = _error_de_dato(formulario, _datos_error(respuesta))
+        datos = _datos_error(respuesta)
+        campo = datos.get("campo")
+        texto = textos.error_numero(campo) if campo in ("duracion_min", "precio") else textos.error_nombre(datos.get("regla"))
     elif codigo == "nombre_duplicado":
         texto = textos.error_api(codigo)
     else:
@@ -458,15 +610,13 @@ async def _rechazo_de_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE,
     return ESPERAR_TEXTO
 
 
-def _error_de_dato(formulario: dict, datos: dict) -> str:
-    return textos.error_nombre(datos.get("regla"))
-
-
-def _pregunta_actual(formulario: dict) -> str:
-    return PREGUNTAS[formulario["tipo"]]
-
-
-RECEPTORES = {"puesto": _recibir_nombre_puesto}
+RECEPTORES = {
+    "puesto": _recibir_nombre,
+    "tipo": _recibir_nombre,
+    "servicio": _recibir_nombre,
+    "dur": _recibir_duracion,
+    "precio": _recibir_precio,
+}
 
 
 async def recibir_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> int:
@@ -544,6 +694,10 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(confirmar_desactivar_puesto, pattern=r"^pue:si:\d+:\d+$"))
     aplicacion.add_handler(CallbackQueryHandler(cancelar_desactivacion, pattern=r"^pue:no$"))
     aplicacion.add_handler(CallbackQueryHandler(reactivar_puesto, pattern=r"^pue:rea:\d+:\d+$"))
+    # HU-102
+    aplicacion.add_handler(CallbackQueryHandler(abrir_tipos, pattern=r"^op:tipos_vehiculo$"))
+    aplicacion.add_handler(CallbackQueryHandler(abrir_servicios, pattern=r"^op:servicios_tarifas$"))
+    aplicacion.add_handler(CallbackQueryHandler(elegir_para_tarifa, pattern=r"^tar:(s:\d+|t:\d+:\d+)$"))
     # Formulario de texto (HU-101 a HU-103) y su "Cancelar" viejo (DEC-532).
     aplicacion.add_handler(CallbackQueryHandler(cancelar_texto_terminado, pattern=r"^cfg:cancelar$"))
     aplicacion.add_handler(formulario_texto(), group=GRUPO_CONFIGURACION)

@@ -2,6 +2,7 @@
 
 HU-100: consulta de la configuración, edición de datos y horario de atención.
 HU-101: puestos (crear, desactivar y reactivar).
+HU-102: tipos de vehículo, servicios (crear, desactivar y reactivar) y tarifas.
 Cada ruta nueva se clasifica en app/api/operaciones.py (DEC-548).
 """
 
@@ -115,3 +116,92 @@ def reactivar_puesto(
     lavadero_id: int, puesto_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
 ) -> dict[str, Any]:
     return configuracion.reactivar_puesto(sesion, reloj, usuario, lavadero_id=lavadero_id, puesto_id=puesto_id)
+
+
+
+class SolicitudTarifa(BaseModel):
+    """RF-105, RF-106: se reciben tal cual para que la regla de dominio indique el problema
+    (cero, negativo, decimal o no numérico, AC-119 b)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    duracion_min: Any
+    precio: Any
+
+
+# RF-103, BR-108. Rol: administrador. Errores: 422 nombre; 409 "nombre_duplicado".
+@router.post("/lavaderos/{lavadero_id}/tipos-vehiculo", status_code=201)
+def crear_tipo_vehiculo(
+    lavadero_id: int, datos: SolicitudNombre, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.crear_tipo_vehiculo(sesion, reloj, usuario, lavadero_id=lavadero_id, nombre=datos.nombre)
+
+
+# RF-104, BR-108. Rol: administrador. Errores: 422 nombre; 409 "nombre_duplicado".
+@router.post("/lavaderos/{lavadero_id}/servicios", status_code=201)
+def crear_servicio(
+    lavadero_id: int, datos: SolicitudNombre, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.crear_servicio(sesion, reloj, usuario, lavadero_id=lavadero_id, nombre=datos.nombre)
+
+
+# RF-103, BR-105, BR-113. Rol: administrador. Errores: 404; 409 "ultimo_tipo".
+@router.post("/lavaderos/{lavadero_id}/tipos-vehiculo/{tipo_id}/desactivacion")
+def desactivar_tipo_vehiculo(
+    lavadero_id: int, tipo_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.desactivar_elemento_catalogo(
+        sesion, reloj, usuario, "tipo_vehiculo", lavadero_id=lavadero_id, elemento_id=tipo_id
+    )
+
+
+@router.post("/lavaderos/{lavadero_id}/tipos-vehiculo/{tipo_id}/reactivacion")
+def reactivar_tipo_vehiculo(
+    lavadero_id: int, tipo_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.reactivar_elemento_catalogo(
+        sesion, reloj, usuario, "tipo_vehiculo", lavadero_id=lavadero_id, elemento_id=tipo_id
+    )
+
+
+# RF-104, BR-105, BR-113. Rol: administrador. Errores: 404; 409 "ultimo_servicio".
+@router.post("/lavaderos/{lavadero_id}/servicios/{servicio_id}/desactivacion")
+def desactivar_servicio(
+    lavadero_id: int, servicio_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.desactivar_elemento_catalogo(
+        sesion, reloj, usuario, "servicio", lavadero_id=lavadero_id, elemento_id=servicio_id
+    )
+
+
+@router.post("/lavaderos/{lavadero_id}/servicios/{servicio_id}/reactivacion")
+def reactivar_servicio(
+    lavadero_id: int, servicio_id: int, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
+) -> dict[str, Any]:
+    return configuracion.reactivar_elemento_catalogo(
+        sesion, reloj, usuario, "servicio", lavadero_id=lavadero_id, elemento_id=servicio_id
+    )
+
+
+# RF-105, RF-106, BR-104, BR-112. Rol: administrador. Entrada: {duracion_min, precio}.
+# Errores: 422 (cero, negativo, decimal, no numérico); 404 servicio o tipo de otro lavadero.
+@router.put("/lavaderos/{lavadero_id}/tarifas/{servicio_id}/{tipo_id}")
+def definir_tarifa(
+    lavadero_id: int,
+    servicio_id: int,
+    tipo_id: int,
+    datos: SolicitudTarifa,
+    usuario: UsuarioRegistrado,
+    sesion: SesionBD,
+    reloj: RelojActual,
+) -> dict[str, Any]:
+    return configuracion.definir_tarifa(
+        sesion,
+        reloj,
+        usuario,
+        lavadero_id=lavadero_id,
+        servicio_id=servicio_id,
+        tipo_vehiculo_id=tipo_id,
+        duracion_min=datos.duracion_min,
+        precio=datos.precio,
+    )

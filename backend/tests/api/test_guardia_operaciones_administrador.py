@@ -26,6 +26,9 @@ from tests.fabricas import (
     crear_codigo_pendiente,
     crear_lavadero,
     crear_puesto,
+    crear_servicio,
+    crear_tarifa,
+    crear_tipo_vehiculo,
     crear_usuario,
     crear_vinculacion,
 )
@@ -42,6 +45,9 @@ CUERPOS_DE_EJEMPLO: dict[tuple[str, str], dict | list] = {
         {"dia_semana": 0, "apertura": "08:00", "cierre": "17:00"}
     ],
     ("POST", "/v1/lavaderos/{lavadero_id}/puestos"): {"nombre": "Puesto nuevo"},
+    ("POST", "/v1/lavaderos/{lavadero_id}/tipos-vehiculo"): {"nombre": "Camioneta"},
+    ("POST", "/v1/lavaderos/{lavadero_id}/servicios"): {"nombre": "Polichado"},
+    ("PUT", "/v1/lavaderos/{lavadero_id}/tarifas/{servicio_id}/{tipo_id}"): {"duracion_min": 30, "precio": 20000},
 }
 
 
@@ -115,6 +121,13 @@ def escenario(sesion, reloj):
     # SPEC-002: configuración mínima de A para las operaciones de configuración (AC-100).
     puesto_1 = crear_puesto(sesion, ahora, a.id, "Puesto 1")
     crear_puesto(sesion, ahora, a.id, "Puesto 2")
+    automovil = crear_tipo_vehiculo(sesion, a.id, "Automóvil")
+    moto = crear_tipo_vehiculo(sesion, a.id, "Moto")
+    basico = crear_servicio(sesion, a.id, "Lavado básico")
+    completo = crear_servicio(sesion, a.id, "Lavado completo")
+    crear_tarifa(sesion, a.id, basico.id, automovil.id, 45, 30000)
+    # Otra combinación ofrecida: así desactivar "Lavado básico" o "Automóvil" no choca con BR-105.
+    crear_tarifa(sesion, a.id, completo.id, moto.id, 60, 25000)
     return {
         "a": a,
         "b": b,
@@ -131,6 +144,8 @@ def escenario(sesion, reloj):
             "vinculacion_id": vinculacion_beto.id,
             "codigo_id": codigo_x.id,
             "puesto_id": puesto_1.id,
+            "tipo_id": automovil.id,
+            "servicio_id": basico.id,
         },
     }
 

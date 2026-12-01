@@ -77,6 +77,8 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "ver_enlace",  # HU-007
         "horario_atencion",  # HU-100
         "puestos",  # HU-101
+        "tipos_vehiculo",  # HU-102
+        "servicios_tarifas",  # HU-102
     }
 )
 
@@ -265,3 +267,42 @@ def teclado_confirmar_desactivacion(prefijo: str, lavadero_id: int, elemento_id:
             ]
         ]
     )
+
+
+
+# HU-102, RF-103: agregar tipo y 🏠 Menú (desactivar y reactivar tipos llega con AC-120, P2; DEC-559).
+def teclado_tipos(lavadero_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [[boton(textos.BOTON_AGREGAR_TIPO, f"cfg:t:tipo:{lavadero_id}"), boton(textos.BOTON_MENU, "menu")]]
+    )
+
+
+# HU-102, RF-104, RF-105: agregar servicio, definir tarifa y 🏠 Menú.
+def teclado_servicios(lavadero_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_AGREGAR_SERVICIO, f"cfg:t:servicio:{lavadero_id}"),
+                boton(textos.BOTON_DEFINIR_TARIFA, f"tar:s:{lavadero_id}"),
+            ],
+            [boton(textos.BOTON_MENU, "menu")],
+        ]
+    )
+
+
+def _uno_por_fila(elementos: Sequence[dict], accion) -> list[list[InlineKeyboardButton]]:
+    """Botones con nombres: uno por fila (DEC-511), recortados a 24 caracteres."""
+    return [[boton(textos.recortar(e["nombre"]), accion(e))] for e in elementos]
+
+
+# HU-102, RF-105: elegir el servicio y luego el tipo de la combinación.
+def teclado_elegir_servicio(lavadero_id: int, servicios: Sequence[dict]) -> InlineKeyboardMarkup:
+    filas = _uno_por_fila(servicios, lambda s: f"tar:t:{lavadero_id}:{s['id']}")
+    filas.append([boton(textos.BOTON_VOLVER, "op:servicios_tarifas"), boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+def teclado_elegir_tipo(lavadero_id: int, servicio_id: int, tipos: Sequence[dict]) -> InlineKeyboardMarkup:
+    filas = _uno_por_fila(tipos, lambda t: f"cfg:t:dur:{lavadero_id}:{servicio_id}:{t['id']}")
+    filas.append([boton(textos.BOTON_VOLVER, f"tar:s:{lavadero_id}"), boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)

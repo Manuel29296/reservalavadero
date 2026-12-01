@@ -61,6 +61,8 @@ BOTONES_OPCION = {
     "editar_datos_lavadero": "📍 Editar datos",
     "horario_atencion": "🕒 Horario de atención",
     "puestos": "📍 Puestos y capacidad",
+    "tipos_vehiculo": "🚗 Tipos de vehículo",
+    "servicios_tarifas": "💲 Servicios y tarifas",
     "cambiar_contexto": BOTON_CAMBIAR_CONTEXTO,
 }
 
@@ -434,12 +436,16 @@ ERRORES_API.update(
 LARGO_MAXIMO_BOTON_ELEMENTO = 24  # guía, sección 2
 
 
-def boton_elemento(accion: str, nombre: str) -> str:
-    """ "Desactivar Puesto 1", recortado con "…" (guía, sección 2)."""
-    texto = f"{accion} {nombre}"
+def recortar(texto: str) -> str:
+    """Botones con nombres: máximo 24 caracteres, recortados con "…" (guía, sección 2)."""
     if len(texto) > LARGO_MAXIMO_BOTON_ELEMENTO:
         texto = texto[: LARGO_MAXIMO_BOTON_ELEMENTO - 1].rstrip() + "…"
     return texto
+
+
+def boton_elemento(accion: str, nombre: str) -> str:
+    """ "Desactivar Puesto 1", recortado con "…"."""
+    return recortar(f"{accion} {nombre}")
 
 
 def error_nombre(regla: str | None) -> str:
@@ -492,5 +498,89 @@ ERRORES_API.update(
             "👉 Agregue o reactive otro puesto antes de desactivar este."
         ),
         "puesto_no_encontrado": "❌ Ese puesto ya no está en su lavadero.\n👉 Vuelva al menú y ábralo de nuevo.",
+    }
+)
+
+
+# ---------------------------------------------------------------- HU-102: tipos, servicios y tarifas
+BOTON_AGREGAR_TIPO = "🚗 Agregar tipo"
+BOTON_AGREGAR_SERVICIO = "💲 Agregar servicio"
+BOTON_DEFINIR_TARIFA = "💲 Definir tarifa"
+PEDIR_NOMBRE_TIPO = "🚗 Escriba el nombre del tipo de vehículo. Ej.: Automóvil"
+PEDIR_NOMBRE_SERVICIO = "💲 Escriba el nombre del servicio. Ej.: Lavado básico"
+ELIJA_SERVICIO_TARIFA = "💲 Elija el servicio al que le va a definir la tarifa:"
+FALTA_CATALOGO_PARA_TARIFA = (
+    "⚠️ Para definir una tarifa primero agregue un servicio y un tipo de vehículo.\n"
+    "👉 Use «Agregar servicio» y «Tipos de vehículo»."
+)
+
+
+def precio(pesos: int) -> str:
+    """Guía, sección 4: 30000 -> "$ 30.000"."""
+    return "$ " + f"{int(pesos):,}".replace(",", ".")
+
+
+def lista_tipos(tipos: list[dict]) -> str:
+    lineas = ["🚗 Tipos de vehículo:"]
+    lineas += [f"{t['nombre']}: {ESTADOS_ELEMENTO[t['estado']]}" for t in tipos] or ["Todavía no hay tipos de vehículo."]
+    return "\n".join(lineas)
+
+
+def lista_servicios(config: dict) -> str:
+    """RF-104 a RF-106: cada servicio con sus combinaciones (duración y tarifa) por tipo de vehículo."""
+    tipos = {t["id"]: t["nombre"] for t in config["tipos_vehiculo"]}
+    lineas = ["💲 Servicios y tarifas:"]
+    for s in config["servicios"]:
+        lineas.append(f"{s['nombre']} ({ESTADOS_ELEMENTO[s['estado']]}):")
+        tarifas = [t for t in config["tarifas"] if t["servicio_id"] == s["id"]]
+        lineas += [
+            f"  {tipos[t['tipo_vehiculo_id']]}: {t['duracion_min']} min, {precio(t['precio'])}" for t in tarifas
+        ] or ["  sin tarifas"]
+    if not config["servicios"]:
+        lineas.append("Todavía no hay servicios.")
+    return "\n".join(lineas)
+
+
+def tipo_agregado(nombre: str) -> str:
+    return f"✅ Tipo de vehículo «{nombre}» agregado."
+
+
+def servicio_agregado(nombre: str) -> str:
+    return f"✅ Servicio «{nombre}» agregado."
+
+
+def elija_tipo_tarifa(servicio: str) -> str:
+    return f"💲 {servicio}: elija el tipo de vehículo."
+
+
+def pedir_duracion(servicio: str, tipo: str) -> str:
+    return f"🕒 {servicio} para {tipo}: escriba la duración en minutos. Ej.: 45"
+
+
+def pedir_precio(servicio: str, tipo: str) -> str:
+    return f"💲 {servicio} para {tipo}: escriba la tarifa en pesos, sin puntos. Ej.: 30000"
+
+
+def error_numero(campo: str | None) -> str:
+    """AC-119 b, CL-104: cero, negativo, con decimales o no numérico."""
+    if campo == "duracion_min":
+        return "❌ La duración debe ser un número entero de minutos mayor que cero.\n👉 Escríbala de nuevo."
+    return "❌ La tarifa debe ser un valor entero en pesos mayor que cero, sin puntos.\n👉 Escríbala de nuevo."
+
+
+def tarifa_guardada(datos: dict) -> str:
+    """AC-119 a: la combinación queda ofrecida, sin pedir confirmación (DEC-106)."""
+    return (
+        f"✅ Tarifa guardada: {datos['servicio']} para {datos['tipo_vehiculo']}, "
+        f"{datos['duracion_min']} min, {precio(datos['precio'])}."
+    )
+
+
+ERRORES_API.update(
+    {
+        "servicio_no_encontrado": "❌ Ese servicio ya no está en su lavadero.\n👉 Vuelva al menú y ábralo de nuevo.",
+        "tipo_vehiculo_no_encontrado": (
+            "❌ Ese tipo de vehículo ya no está en su lavadero.\n👉 Vuelva al menú y ábralo de nuevo."
+        ),
     }
 )

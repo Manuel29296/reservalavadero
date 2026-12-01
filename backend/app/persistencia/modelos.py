@@ -14,6 +14,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
@@ -265,4 +266,70 @@ class Puesto(Base):
         CheckConstraint(f"estado IN ({_en(ESTADOS_ELEMENTO)})", name="estado_valido"),
         UniqueConstraint("lavadero_id", "nombre_norm", name="uq_puesto_nombre"),  # BR-108
         UniqueConstraint("id", "lavadero_id", name="uq_puesto_id_lavadero"),  # FK compuesta (Inc 3)
+    )
+
+
+class TipoVehiculo(Base):
+    """RF-103, BR-108, BR-111, BR-113 (SPEC-002). Columnas como puesto, sin creado_en (ARQ-001 12A)."""
+
+    __tablename__ = "tipo_vehiculo"
+
+    id: Mapped[int] = _id()
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lavadero.id"), nullable=False)
+    nombre: Mapped[str] = mapped_column(Text, nullable=False)
+    nombre_norm: Mapped[str] = mapped_column(Text, nullable=False)
+    estado: Mapped[str] = mapped_column(Text, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("char_length(btrim(nombre)) BETWEEN 1 AND 100", name="nombre_longitud"),
+        CheckConstraint(f"estado IN ({_en(ESTADOS_ELEMENTO)})", name="estado_valido"),
+        UniqueConstraint("lavadero_id", "nombre_norm", name="uq_tipo_vehiculo_nombre"),  # BR-108
+        UniqueConstraint("id", "lavadero_id", name="uq_tipo_vehiculo_id_lavadero"),
+    )
+
+
+class Servicio(Base):
+    """RF-104, BR-108, BR-111, BR-113 (SPEC-002). Igual que tipo_vehiculo (ARQ-001 12A)."""
+
+    __tablename__ = "servicio"
+
+    id: Mapped[int] = _id()
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lavadero.id"), nullable=False)
+    nombre: Mapped[str] = mapped_column(Text, nullable=False)
+    nombre_norm: Mapped[str] = mapped_column(Text, nullable=False)
+    estado: Mapped[str] = mapped_column(Text, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("char_length(btrim(nombre)) BETWEEN 1 AND 100", name="nombre_longitud"),
+        CheckConstraint(f"estado IN ({_en(ESTADOS_ELEMENTO)})", name="estado_valido"),
+        UniqueConstraint("lavadero_id", "nombre_norm", name="uq_servicio_nombre"),  # BR-108
+        UniqueConstraint("id", "lavadero_id", name="uq_servicio_id_lavadero"),
+    )
+
+
+class Tarifa(Base):
+    """Combinación servicio y tipo de vehículo con duración y precio (RF-105, RF-106, BR-104).
+    Las FK compuestas impiden mezclar lavaderos (ARQ-001 12A)."""
+
+    __tablename__ = "tarifa"
+
+    id: Mapped[int] = _id()
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lavadero.id"), nullable=False)
+    servicio_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    tipo_vehiculo_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    duracion_min: Mapped[int] = mapped_column(Integer, nullable=False)
+    precio: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("duracion_min > 0", name="duracion_positiva"),  # DEC-103
+        CheckConstraint("precio > 0", name="precio_positivo"),  # DEC-104
+        UniqueConstraint("servicio_id", "tipo_vehiculo_id", name="uq_tarifa_combinacion"),
+        ForeignKeyConstraint(
+            ["servicio_id", "lavadero_id"], ["servicio.id", "servicio.lavadero_id"],
+            name="fk_tarifa_servicio_lavadero",
+        ),
+        ForeignKeyConstraint(
+            ["tipo_vehiculo_id", "lavadero_id"], ["tipo_vehiculo.id", "tipo_vehiculo.lavadero_id"],
+            name="fk_tarifa_tipo_vehiculo_lavadero",
+        ),
     )

@@ -18,6 +18,9 @@ from app.persistencia.modelos import (
     HorarioDia,
     Lavadero,
     Puesto,
+    Servicio,
+    Tarifa,
+    TipoVehiculo,
     Usuario,
     Vinculacion,
 )
@@ -161,3 +164,32 @@ def crear_puesto(
     sesion.add(puesto)
     sesion.flush()
     return puesto
+
+
+def crear_tipo_vehiculo(sesion: Session, lavadero_id: int, nombre: str, estado: str = "Activo") -> TipoVehiculo:
+    tipo = TipoVehiculo(lavadero_id=lavadero_id, nombre=nombre, nombre_norm=normalizar(nombre), estado=estado)
+    sesion.add(tipo)
+    sesion.flush()
+    return tipo
+
+
+def crear_servicio(sesion: Session, lavadero_id: int, nombre: str, estado: str = "Activo") -> Servicio:
+    servicio = Servicio(lavadero_id=lavadero_id, nombre=nombre, nombre_norm=normalizar(nombre), estado=estado)
+    sesion.add(servicio)
+    sesion.flush()
+    return servicio
+
+
+def crear_tarifa(
+    sesion: Session, lavadero_id: int, servicio_id: int, tipo_vehiculo_id: int, duracion_min: int, precio: int
+) -> Tarifa:
+    tarifa = Tarifa(
+        lavadero_id=lavadero_id,
+        servicio_id=servicio_id,
+        tipo_vehiculo_id=tipo_vehiculo_id,
+        duracion_min=duracion_min,
+        precio=precio,
+    )
+    sesion.add(tarifa)
+    sesion.flush()
+    return tarifa

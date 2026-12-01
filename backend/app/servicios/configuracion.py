@@ -1,4 +1,5 @@
-"""COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101).
+"""COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101),
+tipos de vehículo, servicios y tarifas (HU-102).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -20,7 +21,7 @@ from app.dominio.configuracion import DIAS_SEMANA, Tramo
 from app.dominio.disponibilidad import IntervaloReserva, reservas_fuera_de_horario
 from app.dominio.normalizacion import normalizar
 from app.persistencia import bloqueos
-from app.persistencia.modelos import Lavadero, Puesto, Usuario
+from app.persistencia.modelos import Lavadero, Puesto, Servicio, TipoVehiculo, Usuario
 from app.persistencia.repositorios import configuracion as repositorio
 from app.reloj import Reloj, a_bogota
 from app.servicios import auditoria, permisos
@@ -131,6 +132,8 @@ def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: i
     # RF-102, BR-102: puestos con su estado y la capacidad real (puestos Activos).
     resultado["puestos"] = [_elemento(p) for p in puestos]
     resultado["capacidad"] = reglas.capacidad([p.estado for p in puestos])
+    # RF-103 a RF-106, BR-104: catálogo completo con la marca de qué combinaciones se ofrecen.
+    resultado.update(_catalogo(sesion, lavadero_id))
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
     return resultado
 
@@ -332,3 +335,158 @@ def reactivar_puesto(
         sesion, reloj, usuario, Puesto, "puesto", lavadero_id=lavadero_id, elemento_id=puesto_id, estado=ESTADO_ACTIVO
     )
     return {**_elemento(puesto), "capacidad": _capacidad(sesion, lavadero_id)}
+
+
+
+# ---------------------------------------------------------------- tipos, servicios y tarifas (HU-102)
+
+
+def _catalogo(sesion: Session, lavadero_id: int, cambio: tuple[str, int, str] | None = None) -> dict[str, Any]:
+    """Servicios, tipos, tarifas y combinaciones ofrecidas (BR-104).
+
+    cambio = (entidad, id, estado) simula un cambio de estado sin escribirlo, para saber si después
+    de desactivar quedaría alguna combinación ofrecida (BR-105, DEC-113)."""
+    servicios = repositorio.elementos_del_lavadero(sesion, Servicio, lavadero_id)
+    tipos = repositorio.elementos_del_lavadero(sesion, TipoVehiculo, lavadero_id)
+    estado_servicio = {s.id: s.estado for s in servicios}
+    estado_tipo = {t.id: t.estado for t in tipos}
+    if cambio is not None:
+        entidad, elemento_id, estado = cambio
+        (estado_servicio if entidad == "servicio" else estado_tipo)[elemento_id] = estado
+    nombre_servicio = {s.id: s.nombre for s in servicios}
+    nombre_tipo = {t.id: t.nombre for t in tipos}
+    tarifas, ofertas = [], []
+    for t in repositorio.tarifas_del_lavadero(sesion, lavadero_id):
+        ofrecida = reglas.combinacion_ofrecida(
+            estado_servicio[t.servicio_id], estado_tipo[t.tipo_vehiculo_id], tiene_tarifa=True
+        )
+        tarifas.append(
+            {
+                "servicio_id": t.servicio_id,
+                "tipo_vehiculo_id": t.tipo_vehiculo_id,
+                "duracion_min": t.duracion_min,
+                "precio": t.precio,
+                "ofrecida": ofrecida,
+            }
+        )
+        if ofrecida:
+            ofertas.append(
+                {
+                    "servicio_id": t.servicio_id,
+                    "servicio": nombre_servicio[t.servicio_id],
+                    "tipo_vehiculo_id": t.tipo_vehiculo_id,
+                    "tipo_vehiculo": nombre_tipo[t.tipo_vehiculo_id],
+                    "duracion_min": t.duracion_min,
+                    "precio": t.precio,
+                }
+            )
+    return {
+        "servicios": [_elemento(s) for s in servicios],
+        "tipos_vehiculo": [_elemento(t) for t in tipos],
+        "tarifas": tarifas,
+        "ofertas": ofertas,
+    }
+
+
+# RF-103, BR-108
+def crear_tipo_vehiculo(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, nombre: str
+) -> dict[str, Any]:
+    tipo = _crear_elemento(sesion, reloj, usuario, TipoVehiculo, "tipo_vehiculo", lavadero_id=lavadero_id, nombre=nombre)
+    return _elemento(tipo)
+
+
+# RF-104, BR-108
+def crear_servicio(sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, nombre: str) -> dict[str, Any]:
+    servicio = _crear_elemento(sesion, reloj, usuario, Servicio, "servicio", lavadero_id=lavadero_id, nombre=nombre)
+    return _elemento(servicio)
+
+
+_MODELO_CATALOGO = {"servicio": Servicio, "tipo_vehiculo": TipoVehiculo}
+_ULTIMO = {
+    "servicio": ("ultimo_servicio", "Un lavadero Activo necesita al menos un servicio ofrecido."),
+    "tipo_vehiculo": ("ultimo_tipo", "Un lavadero Activo necesita al menos un tipo de vehículo ofrecido."),
+}
+
+
+# RF-103, RF-104, BR-105, BR-111, BR-113, DEC-110, DEC-113, DEC-554. Con confirmación en el bot.
+# Se permite aunque haya reservas futuras: esas reservas se mantienen (BR-113).
+def desactivar_elemento_catalogo(
+    sesion: Session, reloj: Reloj, usuario: Usuario, entidad: str, *, lavadero_id: int, elemento_id: int
+) -> dict[str, Any]:
+    def validar(lavadero: Lavadero, elemento: Any) -> None:
+        if lavadero.estado != ESTADO_ACTIVO:
+            return
+        despues = _catalogo(sesion, lavadero_id, cambio=(entidad, elemento.id, ESTADO_INACTIVO))
+        if not despues["ofertas"]:
+            # BR-105, DEC-113: no se desactiva el último servicio o tipo con combinación definida.
+            codigo, mensaje = _ULTIMO[entidad]
+            raise ErrorDominio(409, codigo, mensaje)
+
+    elemento = _cambiar_estado(
+        sesion, reloj, usuario, _MODELO_CATALOGO[entidad], entidad,
+        lavadero_id=lavadero_id, elemento_id=elemento_id, estado=ESTADO_INACTIVO, validar=validar,
+    )
+    return _elemento(elemento)
+
+
+# RF-103, RF-104: se reactiva sin confirmación (BR-111).
+def reactivar_elemento_catalogo(
+    sesion: Session, reloj: Reloj, usuario: Usuario, entidad: str, *, lavadero_id: int, elemento_id: int
+) -> dict[str, Any]:
+    elemento = _cambiar_estado(
+        sesion, reloj, usuario, _MODELO_CATALOGO[entidad], entidad,
+        lavadero_id=lavadero_id, elemento_id=elemento_id, estado=ESTADO_ACTIVO,
+    )
+    return _elemento(elemento)
+
+
+# RF-105, RF-106, RF-110, RF-112, BR-104, BR-110, BR-112, AC-119. Sin confirmación (DEC-106).
+# BR-112: solo afecta reservas nuevas; las reservas guardan su propia duración y precio (Inc 3).
+def definir_tarifa(
+    sesion: Session,
+    reloj: Reloj,
+    usuario: Usuario,
+    *,
+    lavadero_id: int,
+    servicio_id: int,
+    tipo_vehiculo_id: int,
+    duracion_min: object,
+    precio: object,
+) -> dict[str, Any]:
+    permisos.autorizar(sesion, usuario, lavadero_id, permisos.ROL_ADMINISTRADOR)
+    try:
+        duracion = reglas.validar_entero_positivo("duracion_min", duracion_min)
+        pesos = reglas.validar_entero_positivo("precio", precio)
+    except reglas.DatoInvalido as error:
+        raise _dato_invalido(error) from None
+    servicio = repositorio.buscar_elemento(sesion, Servicio, lavadero_id, servicio_id)
+    if servicio is None:
+        raise _no_encontrado("servicio")
+    tipo = repositorio.buscar_elemento(sesion, TipoVehiculo, lavadero_id, tipo_vehiculo_id)
+    if tipo is None:
+        raise _no_encontrado("tipo_vehiculo")
+    repositorio.guardar_tarifa(
+        sesion,
+        lavadero_id=lavadero_id,
+        servicio_id=servicio_id,
+        tipo_vehiculo_id=tipo_vehiculo_id,
+        duracion_min=duracion,
+        precio=pesos,
+    )
+    _auditar(
+        sesion, reloj.ahora(), usuario, lavadero_id,
+        {"cambio": "tarifa", "servicio_id": servicio_id, "tipo_vehiculo_id": tipo_vehiculo_id,
+         "duracion_min": duracion, "precio": pesos},
+        entidad="servicio", entidad_id=servicio_id,
+    )
+    sesion.commit()
+    return {
+        "servicio_id": servicio_id,
+        "servicio": servicio.nombre,
+        "tipo_vehiculo_id": tipo_vehiculo_id,
+        "tipo_vehiculo": tipo.nombre,
+        "duracion_min": duracion,
+        "precio": pesos,
+        "ofrecida": reglas.combinacion_ofrecida(servicio.estado, tipo.estado, tiene_tarifa=True),
+    }

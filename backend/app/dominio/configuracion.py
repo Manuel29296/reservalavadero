@@ -94,3 +94,42 @@ def validar_nombre(nombre: str) -> str:
 # BR-102, DEC-102: la capacidad real es el número de puestos Activos; un Inactivo no cuenta.
 def capacidad(estados_de_puestos: list[str]) -> int:
     return sum(1 for estado in estados_de_puestos if estado == "Activo")
+
+
+
+# ---------------------------------------------------------------- duración y tarifa (HU-102)
+
+REGLA_ENTERO_MAYOR_QUE_CERO = "entero_mayor_que_cero"
+_MENSAJES_ENTERO = {
+    "duracion_min": "La duración debe ser un número entero de minutos mayor que cero.",
+    "precio": "La tarifa debe ser un valor entero en pesos mayor que cero.",
+}
+
+
+def _entero(valor: object) -> int | None:
+    """Entero exacto: un int (no bool) o un texto de solo dígitos (con signo menos opcional).
+    Decimales ("1,5", 45.5) y textos no numéricos no son enteros (CL-104)."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        return valor
+    if isinstance(valor, str):
+        texto = valor.strip()
+        cuerpo = texto[1:] if texto.startswith("-") else texto
+        if cuerpo.isascii() and cuerpo.isdigit():
+            return int(texto)
+    return None
+
+
+# RF-105, RF-106, BR-104, DEC-103, DEC-104, AC-119 b, CL-104
+def validar_entero_positivo(campo: str, valor: object) -> int:
+    numero = _entero(valor)
+    if numero is None or numero <= 0:
+        raise DatoInvalido(campo, REGLA_ENTERO_MAYOR_QUE_CERO, _MENSAJES_ENTERO[campo])
+    return numero
+
+
+# BR-104, RF-106, AC-119 c: la combinación se ofrece solo si tiene duración y tarifa definidas
+# y el servicio y el tipo de vehículo están Activos.
+def combinacion_ofrecida(servicio_estado: str, tipo_estado: str, tiene_tarifa: bool) -> bool:
+    return tiene_tarifa and servicio_estado == "Activo" and tipo_estado == "Activo"

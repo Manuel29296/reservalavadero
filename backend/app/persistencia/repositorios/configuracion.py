@@ -12,10 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.dominio.configuracion import Tramo
 from app.dominio.disponibilidad import IntervaloReserva
-from app.persistencia.modelos import HorarioDia, Puesto
+from app.persistencia.modelos import HorarioDia, Puesto, Servicio, Tarifa, TipoVehiculo
 
 # Puesto, tipo de vehículo y servicio: mismas columnas nombre, nombre_norm y estado (ARQ-001 12A).
-Elemento = type[Puesto]
+Elemento = type[Puesto] | type[TipoVehiculo] | type[Servicio]
 
 
 # ---------------------------------------------------------------- horario (HU-100)
@@ -72,6 +72,36 @@ def buscar_elemento(sesion: Session, modelo: Elemento, lavadero_id: int, element
         .where(modelo.id == elemento_id, modelo.lavadero_id == lavadero_id)
         .execution_options(populate_existing=True)
     ).one_or_none()
+
+
+# ---------------------------------------------------------------- tarifas (HU-102)
+
+
+def tarifas_del_lavadero(sesion: Session, lavadero_id: int) -> list[Tarifa]:
+    return list(
+        sesion.scalars(
+            select(Tarifa).where(Tarifa.lavadero_id == lavadero_id).order_by(Tarifa.servicio_id, Tarifa.tipo_vehiculo_id)
+        ).all()
+    )
+
+
+# RF-105, BR-112: define o cambia la duración y la tarifa de la combinación (una por servicio y tipo).
+def guardar_tarifa(
+    sesion: Session, *, lavadero_id: int, servicio_id: int, tipo_vehiculo_id: int, duracion_min: int, precio: int
+) -> None:
+    sentencia = insert(Tarifa).values(
+        lavadero_id=lavadero_id,
+        servicio_id=servicio_id,
+        tipo_vehiculo_id=tipo_vehiculo_id,
+        duracion_min=duracion_min,
+        precio=precio,
+    )
+    sesion.execute(
+        sentencia.on_conflict_do_update(
+            constraint="uq_tarifa_combinacion",
+            set_={"duracion_min": sentencia.excluded.duracion_min, "precio": sentencia.excluded.precio},
+        )
+    )
 
 
 # ---------------------------------------------------------------- reservas futuras (RF-111)

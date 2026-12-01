@@ -48,6 +48,13 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("POST", "/v1/lavaderos/{lavadero_id}/puestos"): ADMINISTRADOR,
     ("POST", "/v1/lavaderos/{lavadero_id}/puestos/{puesto_id}/desactivacion"): ADMINISTRADOR,
     ("POST", "/v1/lavaderos/{lavadero_id}/puestos/{puesto_id}/reactivacion"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/tipos-vehiculo"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/tipos-vehiculo/{tipo_id}/desactivacion"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/tipos-vehiculo/{tipo_id}/reactivacion"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/servicios"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/servicios/{servicio_id}/desactivacion"): ADMINISTRADOR,
+    ("POST", "/v1/lavaderos/{lavadero_id}/servicios/{servicio_id}/reactivacion"): ADMINISTRADOR,
+    ("PUT", "/v1/lavaderos/{lavadero_id}/tarifas/{servicio_id}/{tipo_id}"): ADMINISTRADOR,
 }
 
 
