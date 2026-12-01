@@ -2,9 +2,13 @@
 
 - consultar_disponibilidad (HU-200): horas de inicio disponibles de una fecha, sin retener cupo
   (RF-200, RF-201, BR-210).
+- resumir_reserva y crear_reserva (HU-201): resumen sin efectos y creación al confirmar, con
+  asignación de puesto y reacomodo (RF-202 a RF-204, RF-207, RF-210).
 
 Cada caso de uso verifica en el backend el usuario, su lavadero y el rol cliente elegidos (RF-210,
 BR-200) antes de leer nada. Todas las fechas y horas se evalúan en America/Bogota (BR-214).
+Crear toma el bloqueo del lavadero, vuelve a verificar permisos y valida después (ARQ-001 12C,
+pasos 1 a 5); ningún mensaje a Telegram sale dentro de la transacción (DEC-212: no hay avisos).
 """
 
 from datetime import date, datetime, timedelta
@@ -16,11 +20,12 @@ from app.api.errores import ErrorDominio
 from app.dominio import disponibilidad as reglas
 from app.dominio.configuracion import combinacion_ofrecida
 from app.dominio.reacomodo import ubicar_nueva
-from app.persistencia.modelos import Lavadero, Usuario
+from app.persistencia import bloqueos
+from app.persistencia.modelos import Lavadero, Reserva, Usuario
 from app.persistencia.repositorios import configuracion as repositorio_configuracion
 from app.persistencia.repositorios import reservas as repositorio
-from app.reloj import Reloj, a_bogota
-from app.servicios import permisos
+from app.reloj import ZONA_BOGOTA, Reloj, a_bogota
+from app.servicios import auditoria, ganchos_pruebas, permisos, recordatorios
 
 ROL_CLIENTE = "cliente"
 ESTADO_ACTIVO = "Activo"
@@ -93,4 +98,143 @@ def consultar_disponibilidad(
         "duracion_min": tarifa.duracion_min,
         "precio": tarifa.precio,
         "horas": [_iso(h) for h in horas],
+    }
+
+
+# ---------------------------------------------------------------- HU-201: resumen y creación
+
+
+def _hhmm(valor) -> str:
+    return valor.strftime("%H:%M")
+
+
+def _hora_invalida(motivo: str, inicio: datetime, lavadero: Lavadero, horario) -> ErrorDominio:
+    """BR-202, BR-207, AC-205, AC-230: rechazo con el motivo y los datos para explicarlo."""
+    tramo = horario.get(a_bogota(inicio).weekday())
+    if motivo == reglas.FRANJA_INVALIDA:
+        apertura = _hhmm(tramo.apertura)
+        mensaje = (
+            f"No es una hora de inicio válida; las franjas son cada {lavadero.intervalo_min} minutos "
+            f"desde las {apertura.removeprefix('0')}."
+        )
+        datos = {"intervalo_min": lavadero.intervalo_min, "apertura": apertura}
+    elif motivo == reglas.FUERA_DE_HORARIO:
+        cierre = _hhmm(tramo.cierre)
+        mensaje, datos = f"El servicio terminaría después del cierre ({cierre}).", {"cierre": cierre}
+    elif motivo == reglas.DIA_CERRADO:
+        mensaje, datos = "El lavadero no atiende ese día.", {}
+    elif motivo == reglas.ANTICIPACION:
+        horas = lavadero.anticipacion_h
+        mensaje = f"No cumple la anticipación mínima de {horas} {'hora' if horas == 1 else 'horas'}."
+        datos = {"anticipacion_h": horas}
+    else:
+        mensaje = f"Supera el horizonte de {lavadero.horizonte_d} días."
+        datos = {"horizonte_d": lavadero.horizonte_d}
+    return ErrorDominio(409, motivo, mensaje, datos)
+
+
+def _como_bogota(inicio: datetime) -> datetime:
+    """BR-214, ADR-007: una hora sin zona se entiende como hora de Bogotá (DEC-567)."""
+    return inicio.replace(tzinfo=ZONA_BOGOTA) if inicio.tzinfo is None else inicio
+
+
+# BR-209 paso 2: oferta (BR-201), franja y horario (BR-202), anticipación y horizonte (BR-207).
+def _validar_solicitud(
+    sesion: Session, lavadero: Lavadero, servicio_id: int, tipo_vehiculo_id: int, inicio: datetime, ahora: datetime
+):
+    servicio, tipo, tarifa = _oferta(sesion, lavadero.id, servicio_id, tipo_vehiculo_id)
+    horario = repositorio_configuracion.horario_del_lavadero(sesion, lavadero.id)
+    motivo = reglas.motivo_hora_invalida(inicio, tarifa.duracion_min, horario, lavadero.intervalo_min)
+    if motivo is None:
+        motivo = reglas.motivo_fuera_de_ventana(inicio, ahora, lavadero.anticipacion_h, lavadero.horizonte_d)
+    if motivo is not None:
+        raise _hora_invalida(motivo, inicio, lavadero, horario)
+    return servicio, tipo, tarifa
+
+
+def _resumen(lavadero: Lavadero, servicio, tipo, inicio: datetime, duracion_min: int, precio: int) -> dict[str, Any]:
+    """RF-202, DEC-208: lavadero, servicio, tipo de vehículo, fecha, hora de inicio y fin, duración y
+    precio. Nunca incluye el puesto (BR-204)."""
+    return {
+        "lavadero_id": lavadero.id,
+        "lavadero": lavadero.nombre,
+        "servicio_id": servicio.id,
+        "servicio": servicio.nombre,
+        "tipo_vehiculo_id": tipo.id,
+        "tipo_vehiculo": tipo.nombre,
+        "fecha": a_bogota(inicio).date().isoformat(),
+        "inicio": _iso(inicio),
+        "fin": _iso(inicio + timedelta(minutes=duracion_min)),
+        "duracion_min": duracion_min,
+        "precio": precio,
+    }
+
+
+# RF-202, DEC-208, AC-211: resumen con la duración y el precio vigentes, sin efectos.
+def resumir_reserva(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, servicio_id: int,
+    tipo_vehiculo_id: int, inicio: datetime,
+) -> dict[str, Any]:
+    permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)  # BR-200
+    lavadero = _lavadero_activo(sesion, lavadero_id)
+    inicio = _como_bogota(inicio)
+    servicio, tipo, tarifa = _validar_solicitud(sesion, lavadero, servicio_id, tipo_vehiculo_id, inicio, reloj.ahora())
+    sesion.commit()  # DEC-514
+    return _resumen(lavadero, servicio, tipo, inicio, tarifa.duracion_min, tarifa.precio)
+
+
+def _cupo_agotado(sesion: Session, lavadero: Lavadero, inicio: datetime, duracion_min: int, ahora: datetime) -> ErrorDominio:
+    # BR-203, BR-210, RF-205: no cabe ni reacomodando.
+    return ErrorDominio(409, "cupo_agotado", "Ya no hay cupo para esa hora.")
+
+
+# RF-203, RF-204, RF-207, RF-210, BR-203 a BR-205, BR-209, BR-210 a BR-212, AC-207 a AC-213, AC-230.
+def crear_reserva(
+    sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, servicio_id: int,
+    tipo_vehiculo_id: int, inicio: datetime,
+) -> dict[str, Any]:
+    inicio = _como_bogota(inicio)
+    # BR-209 paso 1 (permisos) y ARQ-001 12C pasos 1 y 2: guardia, bloqueo del lavadero y guardia otra vez.
+    permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)
+    if ganchos_pruebas.bloqueo_activo:
+        bloqueos.bloquear_lavadero(sesion, lavadero_id)
+    permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)
+    ahora = reloj.ahora()
+    lavadero = _lavadero_activo(sesion, lavadero_id)
+    # BR-209 paso 2, BR-211: con la duración y la tarifa vigentes al confirmar (CL-203).
+    servicio, tipo, tarifa = _validar_solicitud(sesion, lavadero, servicio_id, tipo_vehiculo_id, inicio, ahora)
+    duracion_min, precio = tarifa.duracion_min, tarifa.precio
+    fin = inicio + timedelta(minutes=duracion_min)
+
+    # BR-209 paso 5: capacidad (BR-203), asignación directa (BR-204) o reacomodo (BR-205).
+    puestos = repositorio.puestos_activos(sesion, lavadero_id)
+    ocupacion = repositorio.ocupacion_del_dia(sesion, lavadero_id, a_bogota(inicio).date(), ahora)
+    ganchos_pruebas.pausar("crear_reserva")
+    ubicacion = ubicar_nueva(inicio, fin, puestos, ocupacion)
+    if ubicacion is None:
+        raise _cupo_agotado(sesion, lavadero, inicio, duracion_min, ahora)
+    puesto_id, movimientos = ubicacion
+
+    # BR-205, ADR-011: el reacomodo cambia puestos sin subir la versión ni avisar (BR-204).
+    repositorio.mover(sesion, movimientos, ahora)
+    reserva = repositorio.insertar_reserva(
+        sesion, lavadero_id=lavadero_id, cliente_id=usuario.id, servicio_id=servicio.id,
+        tipo_vehiculo_id=tipo.id, puesto_id=puesto_id, inicio=inicio, fin=fin,
+        duracion_min=duracion_min, precio=precio, ahora=ahora,
+    )
+    # RF-210: fecha, hora y responsable de la reserva creada (además de cambio_estado_reserva).
+    auditoria.registrar(
+        sesion, accion="reserva_creada", ahora=ahora, responsable_id=usuario.id, lavadero_id=lavadero_id,
+        entidad="reserva", entidad_id=reserva.id,
+        datos={"servicio_id": servicio.id, "tipo_vehiculo_id": tipo.id, "inicio": _iso(inicio),
+               "duracion_min": duracion_min, "precio": precio, "reacomodadas": len(movimientos)},
+    )
+    recordatorios.programar_recordatorio(sesion, reserva, ahora)  # COMP-007: vacío hasta el Inc 5 (12E)
+    sesion.commit()  # aquí se verifica la restricción de exclusión diferida (ADR-005)
+    # BR-212, RF-207: la respuesta es el mensaje de confirmación con el resumen (sin avisar a nadie más).
+    return {
+        "id": reserva.id,
+        "estado": reserva.estado,
+        "version": reserva.version,
+        **_resumen(lavadero, servicio, tipo, reserva.inicio, reserva.duracion_min, reserva.precio),
     }

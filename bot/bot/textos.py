@@ -746,3 +746,53 @@ def horas_disponibles(disponibilidad: dict) -> str:
         f"🕒 Horas disponibles el {fecha_larga(disponibilidad['fecha'])}:\n"
         f"{disponibilidad['servicio']} · {disponibilidad['tipo_vehiculo']} · {disponibilidad['duracion_min']} min"
     )
+
+
+# HU-201: resumen antes de confirmar (guía, sección 6) y confirmación (RF-207, DEC-546).
+
+
+def _lineas_reserva(d: dict) -> list[str]:
+    """DEC-208, RF-202: un dato por línea; el puesto nunca se muestra (BR-204)."""
+    return [
+        f"Lavadero: {d['lavadero']}",
+        f"Servicio: {d['servicio']}",
+        f"Vehículo: {d['tipo_vehiculo']}",
+        f"Fecha: {fecha_larga(d['inicio'])}",
+        f"Hora: {hora_de(d['inicio'])} a {hora_de(d['fin'])}",
+        f"Duración: {d['duracion_min']} min",
+        f"Precio: {precio(d['precio'])}",
+    ]
+
+
+def resumen_reserva(d: dict) -> str:
+    return "\n".join(["📅 Revise su reserva:", *_lineas_reserva(d)])
+
+
+def reserva_confirmada(d: dict) -> str:
+    """BR-212, RF-207: mensaje de confirmación con el resumen; se envía como mensaje nuevo (DEC-546)."""
+    return "\n".join(["✅ Reserva confirmada:", *_lineas_reserva(d), f"Estado: {d['estado']}"])
+
+
+def error_reserva(codigo: str | None, datos: dict) -> str:
+    """BR-201, BR-202, BR-207, AC-230: motivo del rechazo y qué hacer (guía, sección 7)."""
+    if codigo == "franja_invalida":
+        return (
+            f"❌ No es una hora de inicio válida; las franjas son cada {datos.get('intervalo_min')} minutos "
+            f"desde las {hora(datos.get('apertura', '00:00'))}\n👉 Elija una de las horas disponibles."
+        )
+    if codigo == "fuera_de_horario":
+        return (
+            f"❌ El servicio terminaría después del cierre ({hora(datos.get('cierre', '00:00'))}).\n"
+            "👉 Elija una hora más temprano."
+        )
+    if codigo == "dia_cerrado":
+        return "❌ El lavadero no atiende ese día.\n👉 Elija otra fecha."
+    if codigo == "anticipacion":
+        horas = datos.get("anticipacion_h")
+        return (
+            f"❌ No cumple la anticipación mínima de {horas} {'hora' if horas == 1 else 'horas'}.\n"
+            "👉 Elija una hora más tarde."
+        )
+    if codigo == "horizonte":
+        return f"❌ Supera el horizonte de {datos.get('horizonte_d')} días.\n👉 Elija una fecha más cercana."
+    return error_api(codigo)

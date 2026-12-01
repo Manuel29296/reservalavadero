@@ -82,6 +82,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "parametros_reserva",  # HU-103
         "activar_lavadero",  # HU-104
         "ver_servicios_horario",  # HU-105
+        "reservar",  # HU-200 y HU-201 (DEC-565)
     }
 )
 
@@ -388,3 +389,24 @@ def teclado_horas_reserva(lavadero_id: int, tipo_id: int, servicio_id: int, hora
     filas = en_filas(botones, por_fila=3)
     filas.append(_volver_cancelar(f"res:s:{base}"))
     return InlineKeyboardMarkup(filas)
+
+
+# HU-201, guía sección 6: Confirmar, Corregir (vuelve a las horas de esa fecha) y Cancelar.
+def teclado_confirmar_reserva(lavadero_id: int, tipo_id: int, servicio_id: int, compacta: str) -> InlineKeyboardMarkup:
+    base = f"{lavadero_id}:{tipo_id}:{servicio_id}"
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_CONFIRMAR, f"res:si:{base}:{compacta}"),
+                boton(textos.BOTON_CORREGIR, f"res:f:{base}:{compacta[:8]}"),
+            ],
+            [boton(textos.BOTON_CANCELAR, "res:no")],
+        ]
+    )
+
+
+# AC-230: tras un rechazo por la hora, elegir otra fecha o volver al menú.
+def teclado_otra_fecha(lavadero_id: int, tipo_id: int, servicio_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [[boton(textos.BOTON_OTRA_FECHA, f"res:s:{lavadero_id}:{tipo_id}:{servicio_id}"), boton(textos.BOTON_MENU, "menu")]]
+    )

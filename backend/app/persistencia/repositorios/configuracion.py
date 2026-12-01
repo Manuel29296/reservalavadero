@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.dominio.configuracion import Tramo
 from app.dominio.disponibilidad import IntervaloReserva
-from app.persistencia.modelos import HorarioDia, Puesto, Servicio, Tarifa, TipoVehiculo
+from app.persistencia.modelos import ESTADO_CONFIRMADA, HorarioDia, Puesto, Reserva, Servicio, Tarifa, TipoVehiculo
 
 # Puesto, tipo de vehículo y servicio: mismas columnas nombre, nombre_norm y estado (ARQ-001 12A).
 Elemento = type[Puesto] | type[TipoVehiculo] | type[Servicio]
@@ -107,10 +107,18 @@ def guardar_tarifa(
 # ---------------------------------------------------------------- reservas futuras (RF-111)
 
 
-# RF-111, BR-107. DEC-552: la tabla reserva llega en el Inc 3 (SPEC-003). Hasta entonces no hay
-# reservas futuras activas y la lista es vacía; en el Inc 3 esta función consulta la tabla
-# reserva (estado activo e inicio posterior a ahora) sin cambiar a quienes la llaman.
+# RF-111, BR-107. DEC-552: desde el Inc 3 lee la tabla reserva: reservas futuras activas del
+# lavadero (Confirmadas que todavía no han empezado, DEC-206), en orden de inicio.
 def reservas_futuras_activas(
     sesion: Session, lavadero_id: int, ahora: datetime
 ) -> list[IntervaloReserva]:
-    return []
+    filas = sesion.execute(
+        select(Reserva.id, Reserva.inicio, Reserva.fin)
+        .where(
+            Reserva.lavadero_id == lavadero_id,
+            Reserva.estado == ESTADO_CONFIRMADA,
+            Reserva.inicio > ahora,
+        )
+        .order_by(Reserva.inicio, Reserva.id)
+    ).all()
+    return [IntervaloReserva(rid, inicio, fin) for rid, inicio, fin in filas]

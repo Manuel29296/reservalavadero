@@ -1,7 +1,8 @@
 """COMP-009. Bloqueos de la base (ADR-005).
 
 Inc 1: bloqueo de la fila del lavadero (lo usa la desvinculación, H-11).
-El bloqueo consultivo por reserva y la conexión dedicada de la tarea llegan en Inc 3 a Inc 5.
+Inc 3: lo usan también crear reserva y desactivar puesto (ARQ-001 12C, pasos 1 y 9).
+El bloqueo consultivo por reserva y la conexión dedicada de la tarea llegan en Inc 4 e Inc 5.
 """
 
 from sqlalchemy import text

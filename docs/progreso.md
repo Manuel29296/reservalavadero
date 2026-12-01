@@ -30,7 +30,7 @@ Pendiente del Inc 3 (DEC-553): AC-109, AC-117, AC-119 d y AC-128 con reservas re
 ## Inc 3. Disponibilidad y reservas (SPEC-003)
 | HU | Estado | Commit |
 |---|---|---|
-| HU-200 | pendiente | |
+| HU-200 | hecha | 6e24c6d |
 | HU-201 | pendiente | |
 | HU-202 | pendiente | |
 | HU-203 (incluye prueba de concurrencia contra PostgreSQL real) | pendiente | |

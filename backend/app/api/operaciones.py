@@ -62,6 +62,8 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("POST", "/v1/lavaderos/{lavadero_id}/activacion"): ADMINISTRADOR,
     # SPEC-003, BR-200: disponibilidad y reservas, solo el cliente con ese lavadero elegido.
     ("GET", "/v1/lavaderos/{lavadero_id}/disponibilidad"): CLIENTE,
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/resumen"): CLIENTE,
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas"): CLIENTE,
 }
 
 
