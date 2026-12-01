@@ -795,6 +795,8 @@ def error_reserva(codigo: str | None, datos: dict) -> str:
         )
     if codigo == "horizonte":
         return f"❌ Supera el horizonte de {datos.get('horizonte_d')} días.\n👉 Elija una fecha más cercana."
+    if codigo == "maximo_alcanzado":
+        return maximo_alcanzado(datos.get("maximo"))
     return error_api(codigo)
 
 
@@ -802,3 +804,20 @@ def error_reserva(codigo: str | None, datos: dict) -> str:
 # fecha y servicio (sin repetir tipo ni servicio) o la invitación a otra fecha.
 CUPO_AGOTADO_HORAS = "❌ Ya no hay cupo a esa hora: otra persona la reservó primero.\n👉 Elija otra hora de ese día:"
 CUPO_AGOTADO_OTRA_FECHA = "❌ Ya no hay cupo a esa hora y no quedan horas ese día.\n👉 Elija otra fecha."
+
+
+# HU-204, RF-206, BR-208, BR-209. "ya tienes esa reserva" es texto literal de la SPEC (RF-206,
+# DEC-210): se muestra tal cual (guía, sección 9; DEC-570).
+YA_TIENES_ESA_RESERVA = "❌ Ya tienes esa reserva.\n👉 No se creó otra reserva igual."
+
+
+def maximo_alcanzado(maximo: int | None) -> str:
+    """BR-208, AC-214: se indica el máximo del lavadero."""
+    palabra = "reserva activa" if maximo == 1 else "reservas activas"
+    return (
+        f"❌ Ya tiene el máximo de {maximo} {palabra} en este lavadero.\n"
+        "👉 Podrá reservar de nuevo cuando alguna de ellas empiece."
+    )
+
+
+ERRORES_API["ya_tienes_esa_reserva"] = YA_TIENES_ESA_RESERVA

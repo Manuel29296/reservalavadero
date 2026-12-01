@@ -145,6 +145,12 @@ async def ver_horas(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None
     datos = await _disponibilidad(update, contexto, lavadero_id, tipo_id, servicio_id, fecha)
     if datos is None:
         return
+    if datos.get("maximo_alcanzado"):
+        # RF-201, BR-208, AC-214: en el máximo de reservas activas no hay horas para elegir.
+        await consulta.edit_message_text(
+            textos.maximo_alcanzado(datos.get("maximo")), reply_markup=teclados.teclado_menu_solo()
+        )
+        return
     texto = textos.horas_disponibles(datos) if datos["horas"] else textos.SIN_HORAS
     await consulta.edit_message_text(
         texto, reply_markup=teclados.teclado_horas_reserva(lavadero_id, tipo_id, servicio_id, datos["horas"])

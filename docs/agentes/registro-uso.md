@@ -1122,3 +1122,54 @@ Resultado devuelto:
 ```text
 {"isAsync": true, "status": "async_launched", "agentId": "ac1ab22aac1d5bc05", "description": "Trazabilidad única del Inc 1", "resolvedModel": "claude-haiku-5-5", "prompt": "Revisión única de cierre del Incremento 1 (DEC-545): HU-001, HU-002, HU-003, HU-004, HU-005, HU-006 y HU-007 (solo AC P1) y HU-008, de docs/specs/aprobadas/SPEC-001_v1.4.md. No leas SPEC ni ARQ completas: usa grep por ID. Verifica la cadena HU ↔ RF/BR ↔ código (comentarios # BR-xxx en backend/ y bot/) ↔ AC ↔ prueba (IDs en nombres/docstrings de backend/tests y bot/tests). Actualiza docs/matriz-trazabilidad.md con el estado de todo el Inc 1 (incluye omisiones aceptadas DEC-503, DEC-504, DEC-550 y P2/P3 pendientes). Revisa calidad: seguridad por rol y lavadero (toda operación de administrador pasa por autorizar(); existe backend/app/api/operaciones.py y test_guardia_operaciones_administrador.py), código muerto, funciones sin especificación.\nEscribe el informe en docs/revisiones/20261126-revision-Inc1.md (formato de las revisiones existentes en docs/revisiones/). Clasifica hallazgos en alta/media/baja. Los bajos solo se anotan también en docs/mejoras-futuras.md (no se corrigen). No modifiques código. Respuesta corta: cuántos hallazgos por nivel, y el detalle solo de los altos y medios con archivo:línea.", "outputFile": "C:\\Users\\manue\\AppData\\Local\\Temp\\claude\\468bd92850f0d240\\08d6ea4c-05e1-411e-bb63-4b1d93f30555\\tasks\\ac1ab22aac1d5bc05.output", "canReadOutputFile": true, "canContinueAgent": true}
 ```
+
+## USO-045 | 2026-11-30 23:27 | implementador
+
+- Tarea: Implementar Inc 2 (SPEC-002) P1
+- Sesión: 0b7d3055-4a4e-4b88-9653-d8f97e197102
+
+Prompt suministrado:
+
+```text
+Implementa los AC P1 del Incremento 2 (SPEC-002 v1.1, `docs/specs/aprobadas/SPEC-002_v1.1.md`) del proyecto ReservaLavadero, HU por HU, en este orden: HU-100, HU-101, HU-102, HU-103, HU-104, HU-105, HU-106, HU-107. El Inc 1 ya está hecho (commits f506055..604ba5b); sigue su estilo de código, pruebas y bot.
+
+Referencias (lee con grep/sed por secciones, NO archivos completos):
+- ARQ-001 v1.2 `docs/arquitectura/aprobadas/ARQ-001_v1.2.md`: 12A modelo de datos (tablas horario_dia, puesto, tipo_vehiculo, servicio, tarifa y columnas de parámetros), 12B contrato API, 12D carpetas, 12E (Inc 2: COMP-004; RF-111/BR-107 se implementan con funciones puras de COMP-005 y se prueban con reservas en Inc 3), 12F prioridades.
+- P1 de SPEC-002: AC-100, AC-101, AC-106, AC-109, AC-110, AC-113, AC-114, AC-116, AC-117, AC-118, AC-119, AC-121, AC-128. Mapeo HU→AC en `docs/matriz-trazabilidad.md` (filas HU-100 a HU-107). Los AC P2/P3 no se implementan ahora, salvo validación mínima necesaria para que un AC P1 sea correcto (regístralo como DEC).
+- `docs/guia-estilo-bot.md` (obligatoria para mensajes del bot) y `docs/decisiones-implementacion.md` (DEC-500 a DEC-551; DEC-506: el menú solo muestra opciones implementadas; DEC-546/551: resultados a guardar como mensaje nuevo).
+
+Reglas:
+- DEC-510: dudas menores que no contradicen SPEC ni ARQ las decides tú, las registras como nueva fila DEC-552, DEC-553… en `docs/decisiones-implementacion.md` (autor "Claude Code, por DEC-510") y sigues. Solo si algo contradi
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "adaecc9db54c703f1", "description": "Implementar Inc 2 (SPEC-002) P1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa los AC P1 del Incremento 2 (SPEC-002 v1.1, `docs/specs/aprobadas/SPEC-002_v1.1.md`) del proyecto ReservaLavadero, HU por HU, en este orden: HU-100, HU-101, HU-102, HU-103, HU-104, HU-105, HU-106, HU-107. El Inc 1 ya está hecho (commits f506055..604ba5b); sigue su estilo de código, pruebas y bot.\n\nReferencias (lee con grep/sed por secciones, NO archivos completos):\n- ARQ-001 v1.2 `docs/arquitectura/aprobadas/ARQ-001_v1.2.md`: 12A modelo de datos (tablas horario_dia, puesto, tipo_vehiculo, servicio, tarifa y columnas de parámetros), 12B contrato API, 12D carpetas, 12E (Inc 2: COMP-004; RF-111/BR-107 se implementan con funciones puras de COMP-005 y se prueban con reservas en Inc 3), 12F prioridades.\n- P1 de SPEC-002: AC-100, AC-101, AC-106, AC-109, AC-110, AC-113, AC-114, AC-116, AC-117, AC-118, AC-119, AC-121, AC-128. Mapeo HU→AC en `docs/matriz-trazabilidad.md` (filas HU-100 a HU-107). Los AC P2/P3 no se implementan ahora, salvo validación mínima necesaria para que un AC P1 sea correcto (regístralo como DEC).\n- `docs/guia-estilo-bot.md` (obligatoria para mensajes del bot) y `docs/decisiones-implementacion.md` (DEC-500 a DEC-551; DEC-506: el menú solo muestra opciones implementadas; DEC-546/551: resultados a guardar como mensaje nuevo).\n\nReglas:\n- DEC-510: dudas menores que no contradi
+[... recortado ...]
+```
+
+## USO-046 | 2026-12-01 00:06 | implementador
+
+- Tarea: Implementar Inc 3 (SPEC-003) P1
+- Sesión: 0b7d3055-4a4e-4b88-9653-d8f97e197102
+
+Prompt suministrado:
+
+```text
+Implementa los AC P1 del Incremento 3 (SPEC-003 v1.2, `docs/specs/aprobadas/SPEC-003_v1.2.md`) de ReservaLavadero, HU por HU, en este orden: HU-200, HU-201, HU-202, HU-203, HU-204, HU-205, HU-206. Inc 1 e Inc 2 ya están hechos (último commit f73d043); sigue su estilo de código, pruebas y bot.
+
+Referencias (lee con grep/sed por secciones, NO archivos completos):
+- ARQ-001 v1.2 `docs/arquitectura/aprobadas/ARQ-001_v1.2.md`: 12A (tabla reserva con version, restricción de exclusión, FK compuestas e índices; cambio_estado_reserva con la fila de creación), 12B contrato API, 12C estrategia de la regla crítica (bloqueo por lavadero + exclusión), 12D, 12E (Inc 3: COMP-005, pruebas de concurrencia, desactivación de puesto con reasignación, semilla mínima COMP-013 primera parte: lavaderos A, B y E con configuración, usuarios y reservas futuras en días de atención), 12G datos de demostración, ADR-005, ADR-007, ADR-010, ADR-011. Nota de dependencia de 12E: dejar la llamada a COMP-007 (programar recordatorio) como función vacía.
+- P1 de SPEC-003: AC-200 a AC-211, AC-213, AC-214, AC-216, AC-218, AC-220 a AC-225, AC-227 a AC-231, AC-233, AC-234. Mapeo HU→AC en `docs/matriz-trazabilidad.md` (filas HU-200 a HU-206).
+- Pendientes del Inc 2 que ahora se activan (DEC-552, DEC-553): la fuente de reservas futuras de RF-111/BR-107 debe leer la tabla reserva real, y las pruebas omitidas con motivo "Inc 3" (AC-109, AC-117 b y c, AC-119 d, AC-128 con reservas reales, AC-110 completo) se activan y deben
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "ae306c0cfcb44964f", "description": "Implementar Inc 3 (SPEC-003) P1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa los AC P1 del Incremento 3 (SPEC-003 v1.2, `docs/specs/aprobadas/SPEC-003_v1.2.md`) de ReservaLavadero, HU por HU, en este orden: HU-200, HU-201, HU-202, HU-203, HU-204, HU-205, HU-206. Inc 1 e Inc 2 ya están hechos (último commit f73d043); sigue su estilo de código, pruebas y bot.\n\nReferencias (lee con grep/sed por secciones, NO archivos completos):\n- ARQ-001 v1.2 `docs/arquitectura/aprobadas/ARQ-001_v1.2.md`: 12A (tabla reserva con version, restricción de exclusión, FK compuestas e índices; cambio_estado_reserva con la fila de creación), 12B contrato API, 12C estrategia de la regla crítica (bloqueo por lavadero + exclusión), 12D, 12E (Inc 3: COMP-005, pruebas de concurrencia, desactivación de puesto con reasignación, semilla mínima COMP-013 primera parte: lavaderos A, B y E con configuración, usuarios y reservas futuras en días de atención), 12G datos de demostración, ADR-005, ADR-007, ADR-010, ADR-011. Nota de dependencia de 12E: dejar la llamada a COMP-007 (programar recordatorio) como función vacía.\n- P1 de SPEC-003: AC-200 a AC-211, AC-213, AC-214, AC-216, AC-218, AC-220 a AC-225, AC-227 a AC-231, AC-233, AC-234. Mapeo HU→AC en `docs/matriz-trazabilidad.md` (filas HU-200 a HU-206).\n- Pendientes del Inc 2 que ahora se activan (DEC-552, DEC-553): la fuente de reservas futuras de RF-
+[... recortado ...]
+```

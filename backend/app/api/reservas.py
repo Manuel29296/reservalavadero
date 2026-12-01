@@ -28,7 +28,8 @@ class SolicitudReserva(BaseModel):
 
 
 # RF-200, RF-201. Rol: cliente. Salida: horas de inicio disponibles en hora de Bogotá.
-# Errores: 403; 409 "lavadero_no_disponible"; 409 "no_ofrecido".
+# Errores: 403; 409 "lavadero_no_disponible"; 409 "no_ofrecido". Con el máximo de reservas activas
+# alcanzado (BR-208) no hay horas y lo indica "maximo_alcanzado" (DEC-570).
 @router.get("/lavaderos/{lavadero_id}/disponibilidad")
 def consultar_disponibilidad(
     lavadero_id: int,

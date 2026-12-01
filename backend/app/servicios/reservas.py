@@ -4,6 +4,7 @@
   (RF-200, RF-201, BR-210).
 - resumir_reserva y crear_reserva (HU-201): resumen sin efectos y creación al confirmar, con
   asignación de puesto y reacomodo (RF-202 a RF-204, RF-207, RF-210).
+- Solicitud repetida y máximo de reservas activas (HU-204): pasos 3 y 4 de BR-209 (RF-206, BR-208).
 
 Cada caso de uso verifica en el backend el usuario, su lavadero y el rol cliente elegidos (RF-210,
 BR-200) antes de leer nada. Todas las fechas y horas se evalúan en America/Bogota (BR-214).
@@ -14,6 +15,7 @@ pasos 1 a 5); ningún mensaje a Telegram sale dentro de la transacción (DEC-212
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errores import ErrorDominio
@@ -72,7 +74,26 @@ def _horas_disponibles(
     return [h for h in candidatas if ubicar_nueva(h, h + duracion, puestos, ocupacion) is not None]
 
 
-# RF-200, RF-201, RF-210, BR-200, BR-201, BR-210, AC-200 a AC-206, AC-229. Sin retener cupo.
+# BR-208, DEC-206: el cliente ya tiene el máximo de reservas activas en ese lavadero.
+def _en_el_maximo(sesion: Session, usuario: Usuario, lavadero: Lavadero, ahora: datetime) -> bool:
+    return repositorio.contar_activas(sesion, usuario.id, lavadero.id, ahora) >= lavadero.max_reservas_activas
+
+
+def _maximo_alcanzado(lavadero: Lavadero) -> ErrorDominio:
+    maximo = lavadero.max_reservas_activas
+    return ErrorDominio(
+        409, "maximo_alcanzado",
+        f"Ya tiene el máximo de {maximo} {'reserva activa' if maximo == 1 else 'reservas activas'} en este lavadero.",
+        {"maximo": maximo},
+    )
+
+
+def _ya_tienes_esa_reserva() -> ErrorDominio:
+    # RF-206, DEC-210: texto literal de la SPEC (DEC-570).
+    return ErrorDominio(409, "ya_tienes_esa_reserva", "ya tienes esa reserva")
+
+
+# RF-200, RF-201, RF-210, BR-200, BR-201, BR-208, BR-210, AC-200 a AC-206, AC-214, AC-229. Sin retener cupo.
 def consultar_disponibilidad(
     sesion: Session,
     reloj: Reloj,
@@ -86,7 +107,10 @@ def consultar_disponibilidad(
     permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)  # BR-200
     lavadero = _lavadero_activo(sesion, lavadero_id)
     servicio, tipo, tarifa = _oferta(sesion, lavadero_id, servicio_id, tipo_vehiculo_id)
-    horas = _horas_disponibles(sesion, lavadero, fecha, tarifa.duracion_min, reloj.ahora())
+    ahora = reloj.ahora()
+    # RF-201, BR-208: para el cliente que ya está en el máximo no hay horas disponibles (DEC-570).
+    maximo_alcanzado = _en_el_maximo(sesion, usuario, lavadero, ahora)
+    horas = [] if maximo_alcanzado else _horas_disponibles(sesion, lavadero, fecha, tarifa.duracion_min, ahora)
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
     return {
         "lavadero_id": lavadero.id,
@@ -98,6 +122,8 @@ def consultar_disponibilidad(
         "duracion_min": tarifa.duracion_min,
         "precio": tarifa.precio,
         "horas": [_iso(h) for h in horas],
+        "maximo_alcanzado": maximo_alcanzado,
+        "maximo": lavadero.max_reservas_activas,
     }
 
 
@@ -207,7 +233,7 @@ def _cupo_agotado(
     )
 
 
-# RF-203, RF-204, RF-207, RF-210, BR-203 a BR-205, BR-209, BR-210 a BR-212, AC-207 a AC-213, AC-230.
+# RF-203 a RF-207, RF-210, BR-203 a BR-205, BR-208 a BR-212, AC-207 a AC-216, AC-230.
 def crear_reserva(
     sesion: Session, reloj: Reloj, usuario: Usuario, *, lavadero_id: int, servicio_id: int,
     tipo_vehiculo_id: int, inicio: datetime,
@@ -224,6 +250,15 @@ def crear_reserva(
     servicio, tipo, tarifa = _validar_solicitud(sesion, lavadero, servicio_id, tipo_vehiculo_id, inicio, ahora)
     duracion_min, precio = tarifa.duracion_min, tarifa.precio
     fin = inicio + timedelta(minutes=duracion_min)
+    # BR-209 paso 3, RF-206, DEC-210: la solicitud idéntica a una reserva activa no crea otra.
+    if repositorio.existe_identica(
+        sesion, cliente_id=usuario.id, lavadero_id=lavadero_id, servicio_id=servicio.id,
+        tipo_vehiculo_id=tipo.id, inicio=inicio, ahora=ahora,
+    ):
+        raise _ya_tienes_esa_reserva()
+    # BR-209 paso 4, BR-208: máximo de reservas activas por cliente y por lavadero.
+    if _en_el_maximo(sesion, usuario, lavadero, ahora):
+        raise _maximo_alcanzado(lavadero)
 
     # BR-209 paso 5: capacidad (BR-203), asignación directa (BR-204) o reacomodo (BR-205).
     puestos = repositorio.puestos_activos(sesion, lavadero_id)
@@ -236,11 +271,18 @@ def crear_reserva(
 
     # BR-205, ADR-011: el reacomodo cambia puestos sin subir la versión ni avisar (BR-204).
     repositorio.mover(sesion, movimientos, ahora)
-    reserva = repositorio.insertar_reserva(
-        sesion, lavadero_id=lavadero_id, cliente_id=usuario.id, servicio_id=servicio.id,
-        tipo_vehiculo_id=tipo.id, puesto_id=puesto_id, inicio=inicio, fin=fin,
-        duracion_min=duracion_min, precio=precio, ahora=ahora,
-    )
+    try:
+        reserva = repositorio.insertar_reserva(
+            sesion, lavadero_id=lavadero_id, cliente_id=usuario.id, servicio_id=servicio.id,
+            tipo_vehiculo_id=tipo.id, puesto_id=puesto_id, inicio=inicio, fin=fin,
+            duracion_min=duracion_min, precio=precio, ahora=ahora,
+        )
+    except IntegrityError as error:
+        # ADR-010: red de seguridad de BR-209 (índice único parcial uq_reserva_identica).
+        sesion.rollback()
+        if "uq_reserva_identica" in str(error.orig):
+            raise _ya_tienes_esa_reserva() from None
+        raise
     # RF-210: fecha, hora y responsable de la reserva creada (además de cambio_estado_reserva).
     auditoria.registrar(
         sesion, accion="reserva_creada", ahora=ahora, responsable_id=usuario.id, lavadero_id=lavadero_id,
