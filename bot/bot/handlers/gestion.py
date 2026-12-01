@@ -265,7 +265,35 @@ async def confirmar_modificar(update: Update, contexto: ContextTypes.DEFAULT_TYP
     await responder(textos.error_gestion(codigo, datos), reply_markup=teclados.teclado_menu_solo())
 
 
+# ---------------------------------------------------------------- HU-306: historial del cliente
+
+
+# RF-307, BR-312: páginas de 10, agrupadas por lavadero (lo arma la API).
+async def ver_historial(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    pagina = 1 if consulta.data == "op:historial" else int(consulta.data.split(":")[2])
+    usuario = update.effective_user
+    api = _api(contexto)
+    try:
+        respuesta = await api.solicitar("GET", "/v1/yo/historial", usuario.id, params={"pagina": pagina})
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, consulta.edit_message_text)
+            return
+    except ApiNoDisponible:
+        await consulta.edit_message_text(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code != 200:
+        await consulta.edit_message_text(textos.error_api(_codigo_error(respuesta)), reply_markup=teclados.teclado_menu_solo())
+        return
+    datos = respuesta.json()
+    texto = textos.historial(datos) if datos["lavaderos"] else textos.SIN_HISTORIAL
+    await consulta.edit_message_text(texto, reply_markup=teclados.teclado_paginas("hi:p", pagina, datos["hay_mas"]))
+
+
 def registrar(aplicacion: Application) -> None:
+    # HU-306
+    aplicacion.add_handler(CallbackQueryHandler(ver_historial, pattern=r"^(op:historial|hi:p:\d+)$"))
     # HU-301
     aplicacion.add_handler(CallbackQueryHandler(elegir_fecha, pattern=r"^ge:(m:\d+|mp:\d+:\d+)$"))
     aplicacion.add_handler(CallbackQueryHandler(ver_horas, pattern=r"^ge:mf:\d+:\d{8}$"))

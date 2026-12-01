@@ -87,6 +87,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "modificar_cancelar",  # HU-300 y HU-301
         "agenda",  # HU-303 a HU-305
         "cancelar_reserva",  # HU-302
+        "historial",  # HU-306
     }
 )
 
@@ -493,4 +494,16 @@ def teclado_acciones_agenda(lavadero_id: int, r: dict, fecha: str) -> InlineKeyb
     filas = en_filas(botones)
     filas.append([boton(textos.BOTON_VOLVER, f"ag:d:{int(lavadero_id)}:{fecha.replace('-', '')}"),
                   boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+# HU-306 y HU-406: páginas de 10 (BR-312).
+def teclado_paginas(prefijo: str, pagina: int, hay_mas: bool) -> InlineKeyboardMarkup:
+    fila = []
+    if pagina > 1:
+        fila.append(boton(textos.BOTON_PAGINA_ANTERIOR, f"{prefijo}:{pagina - 1}"))
+    if hay_mas:
+        fila.append(boton(textos.BOTON_PAGINA_SIGUIENTE, f"{prefijo}:{pagina + 1}"))
+    filas = [fila] if fila else []
+    filas.append([boton(textos.BOTON_MENU, "menu")])
     return InlineKeyboardMarkup(filas)

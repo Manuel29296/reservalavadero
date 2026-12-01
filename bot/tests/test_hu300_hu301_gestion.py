@@ -131,3 +131,24 @@ def test_ac_308_sin_cupo_ofrece_las_horas_libres():
     texto, teclado = mensaje.enviados[0]
     assert texto == textos.CUPO_AGOTADO_HORAS
     assert _callbacks(teclado)[0] == "ge:mh:21:202612101300"
+
+
+# ---------------------------------------------------------------- HU-306
+
+
+def test_ac_323_historial_agrupado_con_quien_cancelo_y_paginas():
+    cuerpo = {"pagina": 1, "total": 12, "hay_mas": True, "lavaderos": [
+        {"lavadero_id": 10, "lavadero": "Lavadero El Sol", "reservas": [
+            {**R, "estado": "Cancelada", "estado_visible": "Cancelada", "cancelado_por": "lavadero"}]}]}
+    api = ApiFalsa({("GET", "/v1/yo/historial"): httpx.Response(200, json=cuerpo)})
+
+    consulta, _ = pulsar(gestion.ver_historial, contexto_de(api), "op:historial")
+
+    texto, teclado = consulta.editados[-1]
+    assert texto.splitlines() == [
+        "🧾 Su historial (página 1):", "", "🏪 Lavadero El Sol",
+        "• mié 9 dic 2026, 10:00 a. m. a 11:00 a. m.", "  Lavado básico · Automóvil · $ 30.000",
+        "  Cancelada, canceló el lavadero",
+    ]
+    assert _callbacks(teclado) == ["hi:p:2", "menu"]
+    assert "historial" in teclados.OPCIONES_IMPLEMENTADAS

@@ -1018,3 +1018,28 @@ RESUMEN_CANCELAR_LAVADERO = "⚠️ Confirme que quiere cancelar esta reserva. S
 def cancelada_por_lavadero(d: dict) -> str:
     aviso = "Se avisó al cliente." if d.get("aviso_entregado") else "No se pudo avisar al cliente."
     return f"✅ Reserva cancelada: {d['servicio']} · {fecha_larga(d['inicio'])}, {hora_de(d['inicio'])}\n{aviso}"
+
+
+# ---------------------------------------------------------------- HU-306 y HU-406: historiales
+BOTONES_OPCION["historial"] = "🧾 Historial"  # HU-306, RF-307
+BOTON_PAGINA_ANTERIOR = "◀️ Anteriores"
+BOTON_PAGINA_SIGUIENTE = "Más ▶️"
+SIN_HISTORIAL = "🧾 Todavía no tiene reservas pasadas ni canceladas."
+_CANCELO = {"cliente": "canceló el cliente", "lavadero": "canceló el lavadero"}
+
+
+def historial(d: dict, titulo: str = "🧾 Su historial") -> str:
+    """BR-312: por lavadero, de la más reciente a la más antigua; quién canceló si aplica."""
+    lineas = [f"{titulo} (página {d['pagina']}):"]
+    for grupo in d["lavaderos"]:
+        lineas += ["", f"🏪 {grupo['lavadero']}"]
+        for r in grupo["reservas"]:
+            estado = r["estado_visible"]
+            if r.get("cancelado_por"):
+                estado += f", {_CANCELO.get(r['cancelado_por'], r['cancelado_por'])}"
+            lineas += [
+                f"• {fecha_larga(r['inicio'])}, {hora_de(r['inicio'])} a {hora_de(r['fin'])}",
+                f"  {r['servicio']} · {r['tipo_vehiculo']} · {precio(r['precio'])}",
+                f"  {estado}",
+            ]
+    return "\n".join(lineas)
