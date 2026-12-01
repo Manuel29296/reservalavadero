@@ -952,3 +952,69 @@ def reserva_cambiada(d: dict) -> str:
 
 def horas_para_cambiar(fecha_iso: str) -> str:
     return f"🕒 Horas disponibles el {fecha_larga(fecha_iso)} para su reserva:"
+
+
+# ---------------------------------------------------------------- SPEC-004 (Inc 4): agenda y atención
+BOTONES_OPCION["agenda"] = "📋 Agenda"  # HU-303, HU-304, HU-305, RF-309
+BOTONES_OPCION["cancelar_reserva"] = "❌ Cancelar reserva"  # HU-302, RF-309
+BOTON_DIA_ANTERIOR = "◀️ Día anterior"
+BOTON_DIA_SIGUIENTE = "Día siguiente ▶️"
+BOTONES_ESTADO = {"En atención": "🚿 En atención", "Finalizada": "✅ Finalizada", "No asistió": "🚫 No asistió",
+                  "Cancelada": "❌ Cancelar reserva"}
+AGENDA_SIN_CAMBIOS = "❌ Operación cancelada. La reserva no cambió."
+RESERVA_NO_EN_AGENDA = "⚠️ Esa reserva ya no está en la agenda.\n👉 Vuelva a abrir la agenda."
+
+
+def _lineas_agenda(r: dict) -> list[str]:
+    """BR-309: cliente, vehículo, servicio, hora, puesto y estado; BR-310: teléfono y cambios solo si
+    la API los entrega (administrador)."""
+    lineas = [
+        f"• {hora_de(r['inicio'])} a {hora_de(r['fin'])} · {r['puesto']} · {r['cliente']}",
+        f"  {r['tipo_vehiculo']} · {r['servicio']} · {r['estado_visible']}",
+    ]
+    if r.get("telefono"):
+        lineas.append(f"  Tel. {r['telefono']}")
+    for c in r.get("cambios", []):
+        lineas.append(f"  {c['estado']}, {fecha_numerica(c['fecha_hora'])} {hora_de(c['fecha_hora'])}, {c['responsable']}")
+    return lineas
+
+
+def fecha_numerica(instante_iso: str) -> str:
+    """"2026-12-09T09:00:00-05:00" -> "9/12/2026"."""
+    fecha = datetime.fromisoformat(instante_iso)
+    return f"{fecha.day}/{fecha.month}/{fecha.year}"
+
+
+def agenda(d: dict) -> str:
+    """RF-304, RF-305: agenda de la fecha, por hora de inicio y luego por puesto (lo ordena la API)."""
+    if not d["reservas"]:
+        return f"📋 Agenda del {fecha_larga(d['fecha'])}:\nNo hay reservas ese día."
+    lineas = [f"📋 Agenda del {fecha_larga(d['fecha'])}:"]
+    for r in d["reservas"]:
+        lineas += _lineas_agenda(r)
+    return "\n".join(lineas)
+
+
+def boton_agenda(r: dict) -> str:
+    return f"{hora_de(r['inicio'])} · {r['cliente']}"[:60]
+
+
+def detalle_agenda(r: dict) -> str:
+    return "\n".join(["📋 Reserva:", *_lineas_agenda(r)])
+
+
+def confirmar_estado(estado: str) -> str:
+    """BR-313: pasar a Finalizada o a No asistió pide confirmación."""
+    return f"⚠️ Confirme que quiere pasar esta reserva a {estado}."
+
+
+def estado_registrado(d: dict) -> str:
+    return f"✅ Estado registrado: {d['estado']}.\n{d['servicio']} · {fecha_larga(d['inicio'])}, {hora_de(d['inicio'])}"
+
+
+RESUMEN_CANCELAR_LAVADERO = "⚠️ Confirme que quiere cancelar esta reserva. Se avisará al cliente."
+
+
+def cancelada_por_lavadero(d: dict) -> str:
+    aviso = "Se avisó al cliente." if d.get("aviso_entregado") else "No se pudo avisar al cliente."
+    return f"✅ Reserva cancelada: {d['servicio']} · {fecha_larga(d['inicio'])}, {hora_de(d['inicio'])}\n{aviso}"

@@ -11,7 +11,7 @@ import sys
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from bot.api_cliente import ClienteApi
-from bot.handlers import configuracion, gestion, inicio, lavadero, reservas
+from bot.handlers import agenda, configuracion, gestion, inicio, lavadero, reservas
 
 ESPERA_LARGA_S = 5
 TIEMPO_TELEGRAM_S = 10
@@ -38,6 +38,7 @@ def registrar_handlers(aplicacion: Application) -> None:
     configuracion.registrar(aplicacion)  # SPEC-002: HU-100 a HU-107
     reservas.registrar(aplicacion)  # SPEC-003: HU-200 a HU-205
     gestion.registrar(aplicacion)  # SPEC-004: HU-300 y HU-301
+    agenda.registrar(aplicacion)  # SPEC-004: HU-302 a HU-305
 
 
 async def _al_iniciar(aplicacion: Application) -> None:

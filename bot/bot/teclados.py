@@ -85,6 +85,8 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "reservar",  # HU-200 y HU-201 (DEC-565)
         "mis_reservas_activas",  # HU-205
         "modificar_cancelar",  # HU-300 y HU-301
+        "agenda",  # HU-303 a HU-305
+        "cancelar_reserva",  # HU-302
     }
 )
 
@@ -461,4 +463,34 @@ def teclado_horas_modificar(reserva_id: int, horas: Sequence[str]) -> InlineKeyb
     botones = [boton(textos.hora_de(h), f"ge:mh:{int(reserva_id)}:{_hora_compacta(h)}") for h in horas]
     filas = en_filas(botones, por_fila=3)
     filas.append([boton(textos.BOTON_OTRA_FECHA, f"ge:m:{int(reserva_id)}"), boton(textos.BOTON_CANCELAR, "ge:no")])
+    return InlineKeyboardMarkup(filas)
+
+
+# HU-303 a HU-305: agenda de una fecha; un botón por reserva y navegación entre días.
+def teclado_agenda(lavadero_id: int, fecha: str, reservas: Sequence[dict], anterior: str, siguiente: str) -> InlineKeyboardMarkup:
+    compacta = fecha.replace("-", "")
+    filas = [[boton(textos.boton_agenda(r), f"ag:r:{int(lavadero_id)}:{int(r['id'])}:{compacta}")] for r in reservas]
+    filas.append([boton(textos.BOTON_DIA_ANTERIOR, f"ag:d:{int(lavadero_id)}:{anterior.replace('-', '')}"),
+                  boton(textos.BOTON_DIA_SIGUIENTE, f"ag:d:{int(lavadero_id)}:{siguiente.replace('-', '')}")])
+    filas.append([boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+_CODIGO_ESTADO = {"En atención": "A", "Finalizada": "F", "No asistió": "N"}
+
+
+# HU-304, HU-302: solo las acciones que la API dice que se permiten ahora (BR-307, BR-305).
+def teclado_acciones_agenda(lavadero_id: int, r: dict, fecha: str) -> InlineKeyboardMarkup:
+    base = f"{int(lavadero_id)}:{int(r['id'])}:{int(r['version'])}"
+    botones = []
+    for accion in r["acciones"]:
+        if accion == "En atención":
+            botones.append(boton(textos.BOTONES_ESTADO[accion], f"ag:e:{base}:A"))  # sin confirmación
+        elif accion == "Cancelada":
+            botones.append(boton(textos.BOTONES_ESTADO[accion], f"ag:c:{base}"))
+        else:
+            botones.append(boton(textos.BOTONES_ESTADO[accion], f"ag:q:{base}:{_CODIGO_ESTADO[accion]}"))
+    filas = en_filas(botones)
+    filas.append([boton(textos.BOTON_VOLVER, f"ag:d:{int(lavadero_id)}:{fecha.replace('-', '')}"),
+                  boton(textos.BOTON_MENU, "menu")])
     return InlineKeyboardMarkup(filas)
