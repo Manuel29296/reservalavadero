@@ -27,14 +27,22 @@ ACTIVAR_LAVADERO = "activar_lavadero"  # HU-104, RF-108: solo con el lavadero En
 # SPEC-003, RF-211: reservar, solo con el lavadero y el rol cliente elegidos.
 RESERVAR = "reservar"  # HU-200, HU-201
 MIS_RESERVAS_ACTIVAS = "mis_reservas_activas"  # HU-205, RF-208
+# SPEC-004, RF-309: modificar y cancelar (cliente), historial (cliente), agenda (operario y
+# administrador) y cancelar reservas (administrador). Ningún rol tiene "mover reservas".
+MODIFICAR_CANCELAR = "modificar_cancelar"  # HU-300, HU-301
+HISTORIAL = "historial"  # HU-306
+AGENDA = "agenda"  # HU-303, HU-304, HU-305
+CANCELAR_RESERVA = "cancelar_reserva"  # HU-302
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
 
 _POR_ROL: dict[str, tuple[str, ...]] = {
-    "cliente": (RESERVAR, MIS_RESERVAS_ACTIVAS, VER_SERVICIOS_HORARIO, *_COMUNES),
-    "operario": (VER_SERVICIOS_HORARIO, *_COMUNES),
+    "cliente": (RESERVAR, MIS_RESERVAS_ACTIVAS, MODIFICAR_CANCELAR, HISTORIAL, VER_SERVICIOS_HORARIO, *_COMUNES),
+    "operario": (AGENDA, VER_SERVICIOS_HORARIO, *_COMUNES),
     "administrador": (
+        AGENDA,
+        CANCELAR_RESERVA,
         GENERAR_CODIGO,
         CONSULTAR_CODIGOS,
         ANULAR_CODIGO,

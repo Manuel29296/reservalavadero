@@ -56,7 +56,8 @@ def _iso(instante: datetime) -> str:
 
 
 def _horas_disponibles(
-    sesion: Session, lavadero: Lavadero, fecha: date, duracion_min: int, ahora: datetime
+    sesion: Session, lavadero: Lavadero, fecha: date, duracion_min: int, ahora: datetime,
+    excluir_reserva_id: int | None = None,
 ) -> list[datetime]:
     """RF-201: horas de la fecha que cumplen BR-202 (franjas), BR-207 (anticipación y horizonte)
     y BR-203 (capacidad, con asignación directa o reacomodo, BR-204 y BR-205)."""
@@ -69,7 +70,10 @@ def _horas_disponibles(
     if not candidatas:
         return []
     puestos = repositorio.puestos_activos(sesion, lavadero.id)
-    ocupacion = repositorio.ocupacion_del_dia(sesion, lavadero.id, fecha, ahora)
+    # SPEC-004 BR-303 paso 5, CL-302: al modificar, la propia reserva no cuenta.
+    ocupacion = [
+        o for o in repositorio.ocupacion_del_dia(sesion, lavadero.id, fecha, ahora) if o.reserva_id != excluir_reserva_id
+    ]
     duracion = timedelta(minutes=duracion_min)
     return [h for h in candidatas if ubicar_nueva(h, h + duracion, puestos, ocupacion) is not None]
 
@@ -103,14 +107,26 @@ def consultar_disponibilidad(
     servicio_id: int,
     tipo_vehiculo_id: int,
     fecha: date,
+    excluir_reserva_id: int | None = None,
 ) -> dict[str, Any]:
     permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)  # BR-200
     lavadero = _lavadero_activo(sesion, lavadero_id)
     servicio, tipo, tarifa = _oferta(sesion, lavadero_id, servicio_id, tipo_vehiculo_id)
     ahora = reloj.ahora()
+    duracion_min = tarifa.duracion_min
+    if excluir_reserva_id is not None:
+        # SPEC-004 RF-301, 12B: solo una reserva propia de ese lavadero; se usa su duración guardada
+        # (BR-302) y el máximo no se recuenta (BR-303 paso 4).
+        propia = sesion.get(Reserva, excluir_reserva_id)
+        if propia is None or propia.cliente_id != usuario.id or propia.lavadero_id != lavadero_id:
+            raise permisos.sin_permiso()
+        duracion_min = propia.duracion_min
     # RF-201, BR-208: para el cliente que ya está en el máximo no hay horas disponibles (DEC-570).
-    maximo_alcanzado = _en_el_maximo(sesion, usuario, lavadero, ahora)
-    horas = [] if maximo_alcanzado else _horas_disponibles(sesion, lavadero, fecha, tarifa.duracion_min, ahora)
+    maximo_alcanzado = excluir_reserva_id is None and _en_el_maximo(sesion, usuario, lavadero, ahora)
+    horas = (
+        [] if maximo_alcanzado
+        else _horas_disponibles(sesion, lavadero, fecha, duracion_min, ahora, excluir_reserva_id)
+    )
     sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
     return {
         "lavadero_id": lavadero.id,
@@ -119,7 +135,7 @@ def consultar_disponibilidad(
         "servicio": servicio.nombre,
         "tipo_vehiculo_id": tipo.id,
         "tipo_vehiculo": tipo.nombre,
-        "duracion_min": tarifa.duracion_min,
+        "duracion_min": duracion_min,
         "precio": tarifa.precio,
         "horas": [_iso(h) for h in horas],
         "maximo_alcanzado": maximo_alcanzado,
@@ -319,7 +335,9 @@ def mis_reservas_activas(sesion: Session, reloj: Reloj, usuario: Usuario) -> dic
         grupo["reservas"].append(
             {
                 "id": reserva.id,
+                "servicio_id": reserva.servicio_id,  # SPEC-004 RF-301: para consultar horas al modificar
                 "servicio": servicio,
+                "tipo_vehiculo_id": reserva.tipo_vehiculo_id,
                 "tipo_vehiculo": tipo,
                 "fecha": a_bogota(reserva.inicio).date().isoformat(),
                 "inicio": _iso(reserva.inicio),

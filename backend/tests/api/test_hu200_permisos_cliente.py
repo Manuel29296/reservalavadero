@@ -17,11 +17,12 @@ import pytest
 from app.api import operaciones
 from app.servicios import permisos
 from tests.api.test_guardia_operaciones_administrador import _foto_de_la_base, _ruta_con_valores
-from tests.api.test_hu200_disponibilidad import LUNES_7_00
+from tests.api.test_hu200_disponibilidad import LUNES_7_00, bogota
 from tests.fabricas import (
     crear_asociacion,
     crear_cliente,
     crear_lavadero_con_oferta,
+    crear_reserva,
     crear_usuario,
     crear_vinculacion,
 )
@@ -40,6 +41,11 @@ EJEMPLOS: dict[tuple[str, str], dict] = {
     },
     ("POST", "/v1/lavaderos/{lavadero_id}/reservas"): {
         "json": {"servicio_id": "{servicio_id}", "tipo_vehiculo_id": "{tipo_id}", "inicio": "2026-12-07T09:00:00-05:00"}
+    },
+    # SPEC-004 AC-300 a, b y c: cancelar y modificar (la reserva {reserva_id} es de Carla en A).
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/cancelacion"): {"json": {"version_esperada": 1}},
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/modificacion"): {
+        "json": {"version_esperada": 1, "nuevo_inicio": "2026-12-10T14:00:00-05:00"}
     },
 }
 
@@ -77,10 +83,15 @@ def escenario(sesion, reloj):
     crear_vinculacion(sesion, ahora, carla.id, la, "operario")
     crear_asociacion(sesion, ahora, carla.id, la)
     _elegir(sesion, carla, la, "cliente")
+    reserva = crear_reserva(  # SPEC-004: reserva futura de Carla en A, dentro del plazo
+        sesion, ahora, lavadero_id=la, cliente_id=carla.id, servicio_id=a["servicio"].id,
+        tipo_vehiculo_id=a["tipo"].id, puesto_id=a["puestos"][0].id, inicio=bogota(12, 9, 10),
+    )
     return {
         "a": a["lavadero"], "b": b["lavadero"], "pia": pia, "beto": beto, "bruno": bruno, "ana": ana,
         "carlos": carlos, "carla": carla,
-        "parametros": {"lavadero_id": la, "servicio_id": a["servicio"].id, "tipo_id": a["tipo"].id},
+        "parametros": {"lavadero_id": la, "servicio_id": a["servicio"].id, "tipo_id": a["tipo"].id,
+                       "reserva_id": reserva.id},
     }
 
 

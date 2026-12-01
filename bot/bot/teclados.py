@@ -84,6 +84,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "ver_servicios_horario",  # HU-105
         "reservar",  # HU-200 y HU-201 (DEC-565)
         "mis_reservas_activas",  # HU-205
+        "modificar_cancelar",  # HU-300 y HU-301
     }
 )
 
@@ -420,3 +421,26 @@ def teclado_horas_libres(lavadero_id: int, tipo_id: int, servicio_id: int, horas
     filas = en_filas(botones, por_fila=3)
     filas.append([boton(textos.BOTON_OTRA_FECHA, f"res:s:{base}"), boton(textos.BOTON_MENU, "menu")])
     return InlineKeyboardMarkup(filas)
+
+
+# ---------------------------------------------------------------- SPEC-004 (Inc 4)
+
+
+def teclado_si_no(si: str, no: str) -> InlineKeyboardMarkup:
+    """BR-313: Confirmar o Cancelar (sin Corregir)."""
+    return InlineKeyboardMarkup([[boton(textos.BOTON_CONFIRMAR, si), boton(textos.BOTON_CANCELAR, no)]])
+
+
+def teclado_reservas_gestion(reservas: Sequence[dict]) -> InlineKeyboardMarkup:
+    """HU-300, HU-301: una reserva por fila (llevan fecha, hora y servicio)."""
+    filas = [[boton(textos.boton_reserva(r), f"ge:r:{int(r['id'])}")] for r in reservas]
+    filas.append([boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+def teclado_acciones_reserva(reserva_id: int) -> InlineKeyboardMarkup:
+    """RF-309: cambiar la hora o cancelar; no existe la opción de mover a otro lavadero, servicio o tipo."""
+    return teclado(
+        [boton(textos.BOTON_CAMBIAR_HORA, f"ge:m:{int(reserva_id)}"),
+         boton(textos.BOTON_CANCELAR_RESERVA, f"ge:c:{int(reserva_id)}")]
+    )

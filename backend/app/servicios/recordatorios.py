@@ -15,3 +15,9 @@ from app.persistencia.modelos import Reserva
 # RF-400 (SPEC-005): programar el recordatorio de la reserva en la misma transacción. Vacía en el Inc 3.
 def programar_recordatorio(sesion: Session, reserva: Reserva, ahora: datetime) -> None:
     return None
+
+
+# RF-402 (SPEC-005): anular el recordatorio Programado de una reserva cancelada o modificada.
+# Vacía en el Inc 4 (ARQ-001 12E, nota de dependencia).
+def anular_recordatorio(sesion: Session, reserva: Reserva, ahora: datetime) -> None:
+    return None

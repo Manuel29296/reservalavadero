@@ -856,3 +856,64 @@ def mis_reservas_activas(lavaderos: list[dict]) -> str:
                 f"  Estado: {r['estado']}",
             ]
     return "\n".join(lineas)
+
+
+# ---------------------------------------------------------------- SPEC-004 (Inc 4): gestión del cliente
+BOTONES_OPCION["modificar_cancelar"] = "✏️ Cambiar o cancelar"  # HU-300, HU-301, RF-309
+BOTON_CAMBIAR_HORA = "✏️ Cambiar hora"
+BOTON_CANCELAR_RESERVA = "❌ Cancelar reserva"
+ELIJA_RESERVA = "📅 Elija la reserva que quiere cambiar o cancelar:"
+SIN_RESERVAS_EN_LAVADERO = "📅 No tiene reservas activas en este lavadero.\n👉 Use 📅 Reservar para pedir una cita."
+RESERVA_YA_NO_ACTIVA = "⚠️ Esa reserva ya no está activa.\n👉 Vuelva al menú y ábrala de nuevo."
+GESTION_SIN_CAMBIOS = "❌ Operación cancelada. La reserva no cambió."
+
+
+def boton_reserva(r: dict) -> str:
+    """Botón de una reserva: "mié 9 dic, 10:00 a. m. · Lavado básico" (máximo 64 caracteres)."""
+    return f"{fecha_corta(r['inicio'])}, {hora_de(r['inicio'])} · {r['servicio']}"[:60]
+
+
+def lineas_reserva_gestion(r: dict, lavadero: str) -> list[str]:
+    """DEC-211: un dato por línea; el puesto nunca se muestra al cliente (SPEC-003 BR-204)."""
+    return [
+        f"Lavadero: {lavadero}",
+        f"Servicio: {r['servicio']}",
+        f"Vehículo: {r['tipo_vehiculo']}",
+        f"Fecha: {fecha_larga(r['inicio'])}",
+        f"Hora: {hora_de(r['inicio'])} a {hora_de(r['fin'])}",
+        f"Precio: {precio(r['precio'])}",
+    ]
+
+
+def detalle_reserva(r: dict, lavadero: str) -> str:
+    return "\n".join(["📅 Su reserva:", *lineas_reserva_gestion(r, lavadero), f"Estado: {r['estado']}"])
+
+
+def resumen_cancelar(r: dict, lavadero: str) -> str:
+    """BR-313: resumen antes de confirmar la cancelación."""
+    return "\n".join(["⚠️ Confirme que quiere cancelar esta reserva:", *lineas_reserva_gestion(r, lavadero)])
+
+
+def reserva_cancelada(d: dict) -> str:
+    """RF-310: el resultado con el resumen en la misma respuesta."""
+    return "\n".join(["✅ Reserva cancelada:", *lineas_reserva_gestion(d, d["lavadero"]), f"Estado: {d['estado']}"])
+
+
+def error_gestion(codigo: str | None, datos: dict) -> str:
+    """SPEC-004 BR-301, BR-302, RF-302: motivo del rechazo y qué hacer (guía, sección 7)."""
+    if codigo == "fuera_de_plazo":
+        plazo = datos.get("plazo_h")
+        return (
+            f"❌ Ya pasó el plazo de {plazo} {'hora' if plazo == 1 else 'horas'} para cambiar o cancelar: "
+            f"la hora límite era {fecha_hora(datos['hora_limite'])}\n"
+            f"👉 Comuníquese con el lavadero al {datos.get('telefono')}."
+        )
+    if codigo == "reserva_iniciada":
+        if datos.get("telefono"):
+            return f"❌ La reserva ya empezó.\n👉 Comuníquese con el lavadero al {datos['telefono']}."
+        return "❌ La reserva ya empezó; ya no se puede cancelar.\n👉 Vuelva al menú."
+    if codigo in ("estado_no_permite", "reserva_cambio", "transicion_no_permitida"):
+        return f"❌ No se puede: la reserva está {datos.get('estado')}.\n👉 Vuelva a abrirla desde el menú."
+    if codigo == "solo_cancelar":
+        return "❌ El servicio ya no está disponible; solo puede cancelar la reserva.\n👉 Use ❌ Cancelar reserva."
+    return error_reserva(codigo, datos)

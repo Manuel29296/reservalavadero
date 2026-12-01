@@ -56,7 +56,8 @@ def test_ac_225_solo_las_no_iniciadas_agrupadas_y_ordenadas(cliente, sesion, esc
     assert [r["inicio"] for r in grupos[0]["reservas"]] == ["2026-12-08T11:00:00-05:00", "2026-12-10T10:00:00-05:00"]
     (unica_a,) = grupos[1]["reservas"]
     assert unica_a == {
-        "id": unica_a["id"], "servicio": "Lavado básico", "tipo_vehiculo": "Automóvil", "fecha": "2026-12-09",
+        "id": unica_a["id"], "servicio_id": e["a"]["servicio"].id, "servicio": "Lavado básico",
+        "tipo_vehiculo_id": e["a"]["tipo"].id, "tipo_vehiculo": "Automóvil", "fecha": "2026-12-09",
         "inicio": "2026-12-09T16:00:00-05:00", "fin": "2026-12-09T17:00:00-05:00", "duracion_min": 60,
         "precio": 45000, "estado": "Confirmada", "version": 1,
     }

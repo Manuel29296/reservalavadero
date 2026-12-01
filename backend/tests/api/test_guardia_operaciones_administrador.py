@@ -13,6 +13,7 @@ Datos ficticios; ids de Telegram de la serie 7000006xx.
 """
 
 import re
+from datetime import datetime
 
 import pytest
 from sqlalchemy import select
@@ -20,12 +21,14 @@ from sqlalchemy import select
 from app.api import operaciones
 from app.main import crear_app
 from app.persistencia.modelos import Base
+from app.reloj import ZONA_BOGOTA
 from app.servicios import permisos
 from tests.fabricas import (
     crear_asociacion,
     crear_codigo_pendiente,
     crear_lavadero,
     crear_puesto,
+    crear_reserva,
     crear_servicio,
     crear_tarifa,
     crear_tipo_vehiculo,
@@ -49,6 +52,8 @@ CUERPOS_DE_EJEMPLO: dict[tuple[str, str], dict | list] = {
     ("POST", "/v1/lavaderos/{lavadero_id}/servicios"): {"nombre": "Polichado"},
     ("PUT", "/v1/lavaderos/{lavadero_id}/tarifas/{servicio_id}/{tipo_id}"): {"duracion_min": 30, "precio": 20000},
     ("PATCH", "/v1/lavaderos/{lavadero_id}/parametros"): {"intervalo_min": 15},
+    # SPEC-004 RF-303 (ADR-011: versión esperada).
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/cancelacion-lavadero"): {"version_esperada": 1},
 }
 
 
@@ -129,6 +134,11 @@ def escenario(sesion, reloj):
     crear_tarifa(sesion, a.id, basico.id, automovil.id, 45, 30000)
     # Otra combinación ofrecida: así desactivar "Lavado básico" o "Automóvil" no choca con BR-105.
     crear_tarifa(sesion, a.id, completo.id, moto.id, 60, 25000)
+    # SPEC-004 y SPEC-005 RF-410: una reserva futura de Carlos en A (cancelación del lavadero e historial).
+    reserva = crear_reserva(
+        sesion, ahora, lavadero_id=a.id, cliente_id=carlos.id, servicio_id=basico.id, tipo_vehiculo_id=automovil.id,
+        puesto_id=puesto_1.id, inicio=datetime(2026, 12, 7, 9, tzinfo=ZONA_BOGOTA), duracion_min=45,
+    )
     return {
         "a": a,
         "b": b,
@@ -147,6 +157,8 @@ def escenario(sesion, reloj):
             "puesto_id": puesto_1.id,
             "tipo_id": automovil.id,
             "servicio_id": basico.id,
+            "reserva_id": reserva.id,
+            "usuario_id": carlos.id,
         },
     }
 

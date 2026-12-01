@@ -153,5 +153,5 @@ def test_ac_123_el_operario_ve_servicios_duraciones_horario_y_puestos_activos(cl
 @pytest.mark.p2
 def test_ac_123_el_menu_del_operario_ofrece_consultar_y_nada_de_configurar(cliente, escenario):
     opciones = cliente.get("/v1/yo", headers=_tg(escenario["beto"].telegram_id)).json()["opciones"]
-    assert opciones[0] == "ver_servicios_horario"
+    assert opciones[:2] == ["agenda", "ver_servicios_horario"]  # SPEC-004 RF-309: la agenda primero
     assert not {"horario_atencion", "puestos", "servicios_tarifas", "parametros_reserva"} & set(opciones)

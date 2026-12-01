@@ -19,3 +19,9 @@ def bloquear_lavadero(sesion: Session, lavadero_id: int) -> bool:
         {"id": lavadero_id},
     ).first()
     return fila is not None
+
+
+def bloquear_reserva(sesion: Session, reserva_id: int) -> None:
+    """ARQ-001 12C, paso 7 (TQ-010): bloqueo consultivo de la reserva dentro de la transacción.
+    Lo toman cancelar, modificar y la cancelación del lavadero ANTES del bloqueo del lavadero."""
+    sesion.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": reserva_id})

@@ -6,6 +6,8 @@ from app.dominio.opciones_menu import opciones_menu
 
 COMUNES = ["asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
 ADMINISTRADOR = [
+    "agenda",
+    "cancelar_reserva",
     "generar_codigo",
     "consultar_codigos",
     "anular_codigo",
@@ -28,11 +30,11 @@ ADMINISTRADOR = [
     ("rol", "cantidad", "esperadas"),
     [
         pytest.param(None, 0, COMUNES, id="sin-rol"),
-        pytest.param("cliente", 1, ["reservar", "mis_reservas_activas", "ver_servicios_horario", *COMUNES], id="cliente"),  # RF-211
-        pytest.param("operario", 1, ["ver_servicios_horario", *COMUNES], id="operario"),
+        pytest.param("cliente", 1, ["reservar", "mis_reservas_activas", "modificar_cancelar", "historial", "ver_servicios_horario", *COMUNES], id="cliente"),  # RF-211
+        pytest.param("operario", 1, ["agenda", "ver_servicios_horario", *COMUNES], id="operario"),
         pytest.param("administrador", 1, ADMINISTRADOR, id="administrador"),
         pytest.param(
-            "cliente", 2, ["reservar", "mis_reservas_activas", "ver_servicios_horario", *COMUNES, "cambiar_contexto"], id="cliente-varias-opciones"
+            "cliente", 2, ["reservar", "mis_reservas_activas", "modificar_cancelar", "historial", "ver_servicios_horario", *COMUNES, "cambiar_contexto"], id="cliente-varias-opciones"
         ),
         pytest.param(
             "administrador", 3, [*ADMINISTRADOR, "cambiar_contexto"], id="admin-varias-opciones"

@@ -39,10 +39,12 @@ def consultar_disponibilidad(
     usuario: UsuarioRegistrado,
     sesion: SesionBD,
     reloj: RelojActual,
+    excluir_reserva_id: int | None = None,  # SPEC-004 RF-301: la propia reserva al modificar
 ) -> dict[str, Any]:
     return reservas.consultar_disponibilidad(
         sesion, reloj, usuario,
         lavadero_id=lavadero_id, servicio_id=servicio_id, tipo_vehiculo_id=tipo_vehiculo_id, fecha=fecha,
+        excluir_reserva_id=excluir_reserva_id,
     )
 
 

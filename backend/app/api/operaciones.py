@@ -68,6 +68,18 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("POST", "/v1/lavaderos/{lavadero_id}/reservas"): CLIENTE,
     # SPEC-003, RF-208, RF-211: Mis reservas activas, con el rol cliente elegido en cualquier lavadero.
     ("GET", "/v1/yo/reservas-activas"): CLIENTE_ELEGIDO,
+    # SPEC-004, BR-300: cancelar y modificar, solo el cliente dueño con ese lavadero elegido.
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/cancelacion"): CLIENTE,
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/modificacion"): CLIENTE,
+    # SPEC-004, BR-305: cancelar como lavadero, solo el administrador.
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/cancelacion-lavadero"): ADMINISTRADOR,
+    # SPEC-004, BR-300: agenda y registro de la atención, operario o administrador.
+    ("GET", "/v1/lavaderos/{lavadero_id}/agenda"): CONSULTA_POR_ROL,
+    ("POST", "/v1/lavaderos/{lavadero_id}/reservas/{reserva_id}/estado"): CONSULTA_POR_ROL,
+    # SPEC-004 RF-307: historial propio, con el rol cliente elegido.
+    ("GET", "/v1/yo/historial"): CLIENTE_ELEGIDO,
+    # SPEC-005 RF-410, BR-406: historial de un cliente, solo el administrador del lavadero.
+    ("GET", "/v1/lavaderos/{lavadero_id}/clientes/{usuario_id}/historial"): ADMINISTRADOR,
 }
 
 

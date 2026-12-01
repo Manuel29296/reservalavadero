@@ -6,7 +6,7 @@ Ocupan un puesto las reservas que no están Canceladas (restricción de exclusi�
 
 from datetime import date, datetime
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.dominio.reacomodo import Ocupacion
@@ -20,6 +20,8 @@ from app.persistencia.modelos import (
     Servicio,
     Tarifa,
     TipoVehiculo,
+    Usuario,
+    Vinculacion,
 )
 from app.reloj import a_bogota
 
@@ -215,3 +217,116 @@ def activas_del_cliente(sesion: Session, cliente_id: int, ahora: datetime) -> li
             .order_by(Reserva.inicio, Reserva.id)
         ).all()
     )
+
+
+# ---------------------------------------------------------------- Inc 4 (SPEC-004)
+
+ESTADOS_FINALES_HISTORIAL = ("Finalizada", "No asistió", "Cancelada")
+TAMANO_PAGINA = 10  # BR-312
+
+
+def reserva_para_operar(sesion: Session, lavadero_id: int, reserva_id: int) -> Reserva | None:
+    """ARQ-001 12C, paso 4: fila de la reserva con FOR UPDATE, solo del lavadero de la ruta (BR-300)."""
+    return sesion.scalars(
+        select(Reserva)
+        .where(Reserva.id == reserva_id, Reserva.lavadero_id == lavadero_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).first()
+
+
+def nombres_de(sesion: Session, reserva: Reserva) -> tuple[str, str, str]:
+    """(lavadero, servicio, tipo de vehículo) de una reserva."""
+    return (
+        sesion.get(Lavadero, reserva.lavadero_id).nombre,
+        sesion.get(Servicio, reserva.servicio_id).nombre,
+        sesion.get(TipoVehiculo, reserva.tipo_vehiculo_id).nombre,
+    )
+
+
+def agenda(sesion: Session, lavadero_id: int, fecha_local: date) -> list[tuple]:
+    """BR-309, DEC-306: reservas no Canceladas del lavadero ese día, por hora de inicio y luego por
+    puesto (orden de creación del puesto). Solo del lavadero de la ruta (BR-003)."""
+    return list(
+        sesion.execute(
+            select(Reserva, Usuario.nombre, Usuario.telefono, TipoVehiculo.nombre, Servicio.nombre, Puesto.nombre)
+            .join(Usuario, Usuario.id == Reserva.cliente_id)
+            .join(TipoVehiculo, TipoVehiculo.id == Reserva.tipo_vehiculo_id)
+            .join(Servicio, Servicio.id == Reserva.servicio_id)
+            .join(Puesto, Puesto.id == Reserva.puesto_id)
+            .where(
+                Reserva.lavadero_id == lavadero_id,
+                Reserva.fecha_local == fecha_local,
+                Reserva.estado != ESTADO_CANCELADA,
+            )
+            .order_by(Reserva.inicio, Puesto.id, Reserva.id)
+        ).all()
+    )
+
+
+def cambios_de_estado(sesion: Session, lavadero_id: int, reserva_ids: list[int]) -> list[tuple]:
+    """BR-310, BR-311: cambios de estado (sin la fila de creación) con el nombre vigente del
+    responsable y si sigue vinculado al lavadero (vinculación Activa)."""
+    if not reserva_ids:
+        return []
+    vinculado = (
+        select(func.count())
+        .select_from(Vinculacion)
+        .where(
+            Vinculacion.usuario_id == CambioEstadoReserva.responsable_id,
+            Vinculacion.lavadero_id == lavadero_id,
+            Vinculacion.estado == "Activa",
+        )
+        .scalar_subquery()
+    )
+    return list(
+        sesion.execute(
+            select(CambioEstadoReserva.reserva_id, CambioEstadoReserva.estado_nuevo, CambioEstadoReserva.creado_en,
+                   Usuario.nombre, vinculado)
+            .join(Usuario, Usuario.id == CambioEstadoReserva.responsable_id)
+            .where(
+                CambioEstadoReserva.lavadero_id == lavadero_id,
+                CambioEstadoReserva.reserva_id.in_(reserva_ids),
+                CambioEstadoReserva.estado_anterior.is_not(None),
+            )
+            .order_by(CambioEstadoReserva.creado_en, CambioEstadoReserva.id)
+        ).all()
+    )
+
+
+def _condicion_historial(ahora: datetime):
+    """BR-312, DEC-308, DEC-312: Finalizadas, No asistió, Canceladas, y Confirmadas o En atención
+    cuya hora de fin ya pasó."""
+    return or_(
+        Reserva.estado.in_(ESTADOS_FINALES_HISTORIAL),
+        and_(Reserva.estado.in_((ESTADO_CONFIRMADA, "En atención")), Reserva.fin <= ahora),
+    )
+
+
+def historial(
+    sesion: Session, cliente_id: int, ahora: datetime, pagina: int, lavadero_id: int | None = None
+) -> tuple[list[tuple], int]:
+    """BR-312 (y SPEC-005 BR-414 con lavadero_id): página de 10, de la más reciente a la más antigua.
+    Devuelve (filas, total)."""
+    condiciones = [Reserva.cliente_id == cliente_id, _condicion_historial(ahora)]
+    if lavadero_id is not None:
+        condiciones.append(Reserva.lavadero_id == lavadero_id)
+    total = sesion.scalar(select(func.count()).select_from(Reserva).where(*condiciones))
+    filas = sesion.execute(
+        select(Reserva, Lavadero.nombre, Servicio.nombre, TipoVehiculo.nombre)
+        .join(Lavadero, Lavadero.id == Reserva.lavadero_id)
+        .join(Servicio, Servicio.id == Reserva.servicio_id)
+        .join(TipoVehiculo, TipoVehiculo.id == Reserva.tipo_vehiculo_id)
+        .where(*condiciones)
+        .order_by(Reserva.inicio.desc(), Reserva.id.desc())
+        .offset((pagina - 1) * TAMANO_PAGINA)
+        .limit(TAMANO_PAGINA)
+    ).all()
+    return list(filas), total
+
+
+def tiene_reservas_en_lavadero(sesion: Session, usuario_id: int, lavadero_id: int) -> bool:
+    """SPEC-005 BR-406, DEC-428: alguna reserva del usuario en el lavadero, en cualquier estado."""
+    return sesion.scalar(
+        select(func.count()).select_from(Reserva).where(Reserva.cliente_id == usuario_id, Reserva.lavadero_id == lavadero_id)
+    ) > 0

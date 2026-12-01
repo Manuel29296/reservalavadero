@@ -35,7 +35,7 @@ TEXTO_DEC_020 = (
     "este tratamiento conforme a la Ley 1581 de 2012."
 )
 # SPEC-002 (HU-107, RF-109): el operario también consulta servicios y horario.
-OPCIONES_OPERARIO = ["ver_servicios_horario", "asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
+OPCIONES_OPERARIO = ["agenda", "ver_servicios_horario", "asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
 OPCIONES_SOLO_ADMINISTRADOR = {
     "generar_codigo",
     "consultar_codigos",
