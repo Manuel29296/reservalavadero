@@ -16,3 +16,14 @@ pausa: Callable[[str], None] | None = None
 def pausar(punto: str) -> None:
     if pausa is not None:
         pausa(punto)
+
+
+# ARQ-001 12C, AC-410 [conexion-dedicada]: las pruebas guardan el pid de la conexión de la tarea.
+pids_tarea: list[int] | None = None
+
+
+def registrar_pid(sesion) -> None:
+    if pids_tarea is not None:
+        from sqlalchemy import text
+
+        pids_tarea.append(sesion.execute(text("SELECT pg_backend_pid()")).scalar_one())

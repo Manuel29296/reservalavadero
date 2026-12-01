@@ -26,6 +26,7 @@ from app.persistencia.modelos import (
     HorarioDia,
     Lavadero,
     Puesto,
+    Recordatorio,
     RegistroAuditoria,
     Reserva,
     Servicio,
@@ -91,6 +92,7 @@ def escenario_reservas(motor):
 
     with Session(motor) as sesion:
         usuarios = select(Usuario.id).where(Usuario.telegram_id.in_(telegram_ids))
+        sesion.execute(delete(Recordatorio).where(Recordatorio.lavadero_id.in_(lavaderos)))  # Inc 5
         sesion.execute(delete(CambioEstadoReserva).where(CambioEstadoReserva.lavadero_id.in_(lavaderos)))
         sesion.execute(delete(Reserva).where(Reserva.lavadero_id.in_(lavaderos)))
         sesion.execute(delete(RegistroAuditoria).where(RegistroAuditoria.lavadero_id.in_(lavaderos)))

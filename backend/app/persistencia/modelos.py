@@ -417,3 +417,32 @@ class CambioEstadoReserva(Base):
             name="fk_cambio_estado_reserva_reserva_lavadero",
         ),
     )
+
+
+# ---------------------------------------------------------------- Inc 5 (SPEC-005)
+
+ESTADOS_RECORDATORIO = ("Programado", "Enviado", "No entregado", "Anulado", "Descartado")
+
+
+class Recordatorio(Base):
+    """RF-400 a RF-402, BR-400 a BR-404, BR-413 (SPEC-005); ARQ-001 12A y 12H. Hereda el lavadero de la
+    reserva. A lo sumo uno Programado por reserva (índice único parcial de la migración 0007)."""
+
+    __tablename__ = "recordatorio"
+
+    id: Mapped[int] = _id()
+    reserva_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    momento_m: Mapped[datetime] = _instante()
+    estado: Mapped[str] = mapped_column(Text, nullable=False)
+    creado_en: Mapped[datetime] = _instante()
+    procesado_en: Mapped[datetime | None] = _instante(nulo=True)
+    detalle: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["reserva_id", "lavadero_id"], ["reserva.id", "reserva.lavadero_id"],
+            name="fk_recordatorio_reserva_lavadero",
+        ),
+        CheckConstraint(f"estado IN ({_en(ESTADOS_RECORDATORIO)})", name="estado_valido"),
+    )

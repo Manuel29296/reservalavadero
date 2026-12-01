@@ -12,6 +12,7 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "httpx>=0.27,<1",
     "tzdata",
+    "apscheduler>=3.10,<4",
 ]
 
 [project.optional-dependencies]
