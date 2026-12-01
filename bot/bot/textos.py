@@ -1043,3 +1043,33 @@ def historial(d: dict, titulo: str = "🧾 Su historial") -> str:
                 f"  {estado}",
             ]
     return "\n".join(lineas)
+
+
+# ---------------------------------------------------------------- SPEC-005 (Inc 5): reportes
+BOTONES_OPCION["reportes"] = "📊 Reportes"  # HU-402 a HU-406, RF-408
+TIPOS_REPORTE = {"estados": "📊 Estados", "ingresos": "💲 Ingresos", "servicios": "🧽 Servicios",
+                 "ocupacion": "📈 Ocupación", "clientes": "👥 Clientes"}
+MENU_REPORTES = (
+    "📊 Reportes de su lavadero (mes actual con los botones).\n"
+    "Para otro rango escriba el comando con dos fechas, máximo 31 días:\n"
+    "/estados · /ingresos · /servicios · /ocupacion · /clientes\n"
+    "👉 Ejemplo: /estados 01/12/2026 15/12/2026"
+)
+
+
+def sin_historial_cliente(nombre: str) -> str:
+    """SPEC-005 BR-414, AC-428 c."""
+    return f"🧾 {nombre} no tiene reservas pasadas ni canceladas en el lavadero."
+
+
+ERRORES_API.update(
+    {
+        "lavadero_no_activo": "❌ Los reportes están disponibles cuando el lavadero esté Activo.\n👉 Active el lavadero primero.",
+        "tipo_reporte_invalido": "❌ Ese reporte no existe.\n👉 Use 📊 Reportes en el menú.",
+    }
+)
+
+
+def rango_invalido(motivo: str) -> str:
+    """BR-407, AC-414: el motivo del rechazo."""
+    return f"❌ Rango no válido: {motivo}.\n👉 Ejemplo: /estados 01/12/2026 15/12/2026"

@@ -88,6 +88,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "agenda",  # HU-303 a HU-305
         "cancelar_reserva",  # HU-302
         "historial",  # HU-306
+        "reportes",  # HU-402 a HU-406
     }
 )
 
@@ -505,5 +506,17 @@ def teclado_paginas(prefijo: str, pagina: int, hay_mas: bool) -> InlineKeyboardM
     if hay_mas:
         fila.append(boton(textos.BOTON_PAGINA_SIGUIENTE, f"{prefijo}:{pagina + 1}"))
     filas = [fila] if fila else []
+    filas.append([boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
+
+
+# HU-402 a HU-405: un botón por reporte (mes actual).
+def teclado_reportes() -> InlineKeyboardMarkup:
+    return teclado([boton(nombre, f"rp:{tipo}") for tipo, nombre in textos.TIPOS_REPORTE.items()])
+
+
+# HU-405 y HU-406: un cliente por fila para abrir su historial en el lavadero.
+def teclado_clientes(lavadero_id: int, clientes: Sequence[dict]) -> InlineKeyboardMarkup:
+    filas = [[boton(c["nombre"][:60], f"hc:{int(lavadero_id)}:{int(c['id'])}:1")] for c in clientes]
     filas.append([boton(textos.BOTON_MENU, "menu")])
     return InlineKeyboardMarkup(filas)
