@@ -52,16 +52,18 @@ Lo pendiente del Inc 3 (DEC-553: AC-109, AC-117, AC-119 d y AC-128 con reservas 
 
 Concurrencia de SPEC-004 (AC-325 a AC-331, 10 repeticiones contra PostgreSQL real): afaa1d1. El bot llega al historial de un cliente desde el reporte de clientes (HU-405, Inc 5); en el Inc 4 queda el endpoint. AC P2 con prueba mínima: AC-307, AC-310, AC-311, AC-315, AC-322, AC-323, AC-324. Sin prueba propia (P2): AC-304 (el plazo ya se evalúa al confirmar, DEC-311). Pendiente P2: AC-305 c (descarte del formulario a los 30 minutos).
 
-## Inc 5. Recordatorio y reportes (SPEC-005)
+## Inc 5. Recordatorio y reportes (SPEC-005) — terminado (pasada P1)
 | HU | Estado | Commit |
 |---|---|---|
-| HU-400 | pendiente | |
-| HU-401 | pendiente | |
-| HU-402 | pendiente | |
-| HU-403 | pendiente | |
-| HU-404 | pendiente | |
-| HU-405 | pendiente | |
-| HU-406 (AC-425, AC-429 completos) | pendiente | |
+| HU-400 | hecha | 56482d8 |
+| HU-401 | hecha | 56482d8 |
+| HU-402 | hecha | 9b7bb26 |
+| HU-403 | hecha | 9b7bb26 |
+| HU-404 | hecha | 9b7bb26 |
+| HU-405 | hecha | 9b7bb26, 4a19a33 |
+| HU-406 (AC-425, AC-429 completos) | hecha | 9b7bb26, 4a19a33 |
+
+HU-400 y HU-401 comparten el servicio de recordatorios (un commit); HU-402 a HU-405 comparten el endpoint único de reportes (decisión H-14). AC-410 y AC-411 b con los casos [cancelacion-durante-envio], [cancelacion-antes], [conexion-dedicada] y [error-inesperado], 10 repeticiones. AC P2 con prueba mínima: AC-403, AC-404, AC-408, AC-413, AC-414, AC-418, AC-424, AC-427.
 
 ## Después de la pasada P1
 | Tarea | Estado |
