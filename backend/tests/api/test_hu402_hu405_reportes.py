@@ -184,6 +184,15 @@ def test_ac_400_ac_429_otros_no_reciben_reportes(cliente, datos, quien, tipo):
     assert "Carlos" not in respuesta.text
 
 
+@pytest.mark.parametrize("tipo", ["estados", "clientes"])
+def test_ac_400_e_ac_429_e_persona_sin_rol_no_recibe_reportes(cliente, sesion, datos, reloj, tipo):
+    """AC-400 e y AC-429 e: una persona sin rol se rechaza con 403 y sin datos (datos ficticios)."""
+    datos["sin_rol"] = crear_usuario(sesion, reloj.ahora(), 700040199, nombre="Persona Sin Rol")
+    respuesta = _reporte(cliente, datos, tipo, quien="sin_rol")
+    assert (respuesta.status_code, respuesta.json()["datos"]) == (403, {})
+    assert "Carlos" not in respuesta.text
+
+
 def test_ac_400_c_ana_con_rol_cliente(cliente, sesion, datos, reloj):
     from tests.fabricas import crear_asociacion
 

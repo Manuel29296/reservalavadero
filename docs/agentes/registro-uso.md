@@ -1173,3 +1173,29 @@ Resultado devuelto:
 {"isAsync": true, "status": "async_launched", "agentId": "ae306c0cfcb44964f", "description": "Implementar Inc 3 (SPEC-003) P1", "resolvedModel": "claude-sonnet-5-5", "prompt": "Implementa los AC P1 del Incremento 3 (SPEC-003 v1.2, `docs/specs/aprobadas/SPEC-003_v1.2.md`) de ReservaLavadero, HU por HU, en este orden: HU-200, HU-201, HU-202, HU-203, HU-204, HU-205, HU-206. Inc 1 e Inc 2 ya están hechos (último commit f73d043); sigue su estilo de código, pruebas y bot.\n\nReferencias (lee con grep/sed por secciones, NO archivos completos):\n- ARQ-001 v1.2 `docs/arquitectura/aprobadas/ARQ-001_v1.2.md`: 12A (tabla reserva con version, restricción de exclusión, FK compuestas e índices; cambio_estado_reserva con la fila de creación), 12B contrato API, 12C estrategia de la regla crítica (bloqueo por lavadero + exclusión), 12D, 12E (Inc 3: COMP-005, pruebas de concurrencia, desactivación de puesto con reasignación, semilla mínima COMP-013 primera parte: lavaderos A, B y E con configuración, usuarios y reservas futuras en días de atención), 12G datos de demostración, ADR-005, ADR-007, ADR-010, ADR-011. Nota de dependencia de 12E: dejar la llamada a COMP-007 (programar recordatorio) como función vacía.\n- P1 de SPEC-003: AC-200 a AC-211, AC-213, AC-214, AC-216, AC-218, AC-220 a AC-225, AC-227 a AC-231, AC-233, AC-234. Mapeo HU→AC en `docs/matriz-trazabilidad.md` (filas HU-200 a HU-206).\n- Pendientes del Inc 2 que ahora se activan (DEC-552, DEC-553): la fuente de reservas futuras de RF-
 [... recortado ...]
 ```
+
+## USO-047 | 2026-12-01 12:17 | qa-tester
+
+- Tarea: QA de Inc 3 a Inc 5
+- Sesión: 749060a2-0810-4aa2-b3b4-6a862215b4ee
+
+Prompt suministrado:
+
+```text
+Revisión de QA única (DEC-545) de todo lo implementado en esta sesión de la pasada P1: Inc 3 (HU-204, HU-205, HU-206 y lo pendiente de DEC-553), Inc 4 (SPEC-004 v1.3: HU-300 a HU-306 y HU-406/AC-428 de SPEC-005) e Inc 5 (SPEC-005 v1.4: HU-400 a HU-406). Las SPEC aprobadas están en docs/specs/aprobadas/ y la priorización de AC en docs/arquitectura/aprobadas/ARQ-001_v1.2.md sección 12F. El avance y los commits están en docs/progreso.md.
+
+Qué hacer:
+1. Para cada AC P1 de SPEC-003 (AC-214, AC-216, AC-222, AC-223, AC-225, AC-227, AC-228, AC-231, AC-233, AC-234), SPEC-004 (12F, P1) y SPEC-005 (12F, P1), verifica con Grep que exista al menos una prueba test_ac_NNN en backend/tests o bot/tests y que lo que afirma corresponda al AC. Lee solo los archivos de prueba necesarios (los nuevos: backend/tests/api/test_hu204*, test_hu205*, test_hu206*, test_hu30*, test_hu402_hu405_reportes.py, test_hu406*, backend/tests/concurrencia/test_ac_222_223_cliente.py, test_ac_234*, test_ac_325_331_spec004.py, test_hu400_hu401_recordatorios.py, y bot/tests/test_hu20[4-6]*, test_hu30*, test_hu402_hu406_reportes.py).
+2. Ejecuta las suites completas con PowerShell (Docker ya está levantado):
+   docker compose run --rm --no-deps -v "${PWD}/backend:/app" api pytest -q -rs
+   docker compose run --rm --no-deps -v "${PWD}/bot:/app" bot pytest -q
+3. Si falta una prueba P1 sencilla, puedes agregarla en el archivo de pruebas correspondiente siguiendo el estilo existente (nombre test_ac_NNN_..., marca p1, datos fi
+[... recortado ...]
+```
+
+Resultado devuelto:
+
+```text
+{"isAsync": true, "status": "async_launched", "agentId": "a007aebc80d972234", "description": "QA de Inc 3 a Inc 5", "resolvedModel": "claude-sonnet-5-5", "prompt": "Revisión de QA única (DEC-545) de todo lo implementado en esta sesión de la pasada P1: Inc 3 (HU-204, HU-205, HU-206 y lo pendiente de DEC-553), Inc 4 (SPEC-004 v1.3: HU-300 a HU-306 y HU-406/AC-428 de SPEC-005) e Inc 5 (SPEC-005 v1.4: HU-400 a HU-406). Las SPEC aprobadas están en docs/specs/aprobadas/ y la priorización de AC en docs/arquitectura/aprobadas/ARQ-001_v1.2.md sección 12F. El avance y los commits están en docs/progreso.md.\n\nQué hacer:\n1. Para cada AC P1 de SPEC-003 (AC-214, AC-216, AC-222, AC-223, AC-225, AC-227, AC-228, AC-231, AC-233, AC-234), SPEC-004 (12F, P1) y SPEC-005 (12F, P1), verifica con Grep que exista al menos una prueba test_ac_NNN en backend/tests o bot/tests y que lo que afirma corresponda al AC. Lee solo los archivos de prueba necesarios (los nuevos: backend/tests/api/test_hu204*, test_hu205*, test_hu206*, test_hu30*, test_hu402_hu405_reportes.py, test_hu406*, backend/tests/concurrencia/test_ac_222_223_cliente.py, test_ac_234*, test_ac_325_331_spec004.py, test_hu400_hu401_recordatorios.py, y bot/tests/test_hu20[4-6]*, test_hu30*, test_hu402_hu406_reportes.py).\n2. Ejecuta las suites completas con PowerShell (Docker ya está levantado):\n   docker compose run --rm --no-deps -v \"${PWD}/backend:/app\" api pytest -q -rs\n   docker compose run --rm --no-deps -v \"${PWD}/bot:/app\" bot py
+[... recortado ...]
+```

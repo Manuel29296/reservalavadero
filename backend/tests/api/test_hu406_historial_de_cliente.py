@@ -88,6 +88,21 @@ def test_ac_429_a_b_d_otros_no_consultan_el_historial_en_a(cliente, ac428, quien
     assert "Carlos" not in respuesta.text
 
 
+def test_ac_429_e_persona_sin_rol_no_consulta_el_historial(cliente, sesion, ac428, reloj):
+    """AC-429 e: una persona sin rol pide el historial de Carlos en A: 403 sin datos."""
+    ac428["sin_rol"] = crear_usuario(sesion, reloj.ahora(), 700030099, nombre="Persona Sin Rol")
+    respuesta = _historial(cliente, ac428, "carlos", quien="sin_rol")
+    assert (respuesta.status_code, respuesta.json()["datos"]) == (403, {})
+    assert "Carlos" not in respuesta.text
+
+
+def test_ac_429_f_ana_no_consulta_el_historial_de_carlos_en_b(cliente, ac428):
+    """AC-429 f: Ana, con A y administrador elegidos, pide el historial de Carlos en B: 403 sin datos de B."""
+    respuesta = _historial(cliente, ac428, "carlos", quien="ana", lavadero="lb")
+    assert (respuesta.status_code, respuesta.json()["datos"]) == (403, {})
+    assert "Lavadero La Peña" not in respuesta.text and "20000" not in respuesta.text
+
+
 def test_ac_429_c_ana_con_rol_cliente_requiere_administrador(cliente, sesion, ac428, reloj):
     e = ac428
     crear_asociacion(sesion, reloj.ahora(), e["ana"].id, e["la"])
