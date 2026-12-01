@@ -796,3 +796,9 @@ def error_reserva(codigo: str | None, datos: dict) -> str:
     if codigo == "horizonte":
         return f"❌ Supera el horizonte de {datos.get('horizonte_d')} días.\n👉 Elija una fecha más cercana."
     return error_api(codigo)
+
+
+# HU-202, RF-205, DEC-218, AC-218: cupo agotado al confirmar, con las horas libres actualizadas de esa
+# fecha y servicio (sin repetir tipo ni servicio) o la invitación a otra fecha.
+CUPO_AGOTADO_HORAS = "❌ Ya no hay cupo a esa hora: otra persona la reservó primero.\n👉 Elija otra hora de ese día:"
+CUPO_AGOTADO_OTRA_FECHA = "❌ Ya no hay cupo a esa hora y no quedan horas ese día.\n👉 Elija otra fecha."

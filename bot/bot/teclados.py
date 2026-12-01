@@ -410,3 +410,12 @@ def teclado_otra_fecha(lavadero_id: int, tipo_id: int, servicio_id: int) -> Inli
     return InlineKeyboardMarkup(
         [[boton(textos.BOTON_OTRA_FECHA, f"res:s:{lavadero_id}:{tipo_id}:{servicio_id}"), boton(textos.BOTON_MENU, "menu")]]
     )
+
+
+# HU-202, AC-218 a: horas libres actualizadas (mismo tipo y servicio), otra fecha o menú.
+def teclado_horas_libres(lavadero_id: int, tipo_id: int, servicio_id: int, horas: Sequence[str]) -> InlineKeyboardMarkup:
+    base = f"{lavadero_id}:{tipo_id}:{servicio_id}"
+    botones = [boton(textos.hora_de(h), f"res:h:{base}:{_hora_compacta(h)}") for h in horas]
+    filas = en_filas(botones, por_fila=3)
+    filas.append([boton(textos.BOTON_OTRA_FECHA, f"res:s:{base}"), boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)

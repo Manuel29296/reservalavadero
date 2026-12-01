@@ -1,4 +1,5 @@
-"""COMP-001. Reservar en el bot (SPEC-003): horas disponibles (HU-200), resumen y confirmación (HU-201).
+"""COMP-001. Reservar en el bot (SPEC-003): horas disponibles (HU-200), resumen y confirmación (HU-201)
+y aviso de cupo agotado con las horas libres (HU-202).
 
 El bot no decide nada: muestra lo que entrega la API (ofertas del lavadero elegido y horas
 disponibles) y la API vuelve a verificar usuario, rol y lavadero en cada paso (RF-210, BR-200).
@@ -214,6 +215,15 @@ async def confirmar_reserva(update: Update, contexto: ContextTypes.DEFAULT_TYPE)
     if respuesta.status_code == 201:
         await responder(textos.reserva_confirmada(respuesta.json()))
         await enviar_menu_aparte(api, usuario.id, responder)
+        return
+    codigo = _codigo_error(respuesta)
+    if codigo == "cupo_agotado":
+        # RF-205, AC-218: horas libres actualizadas de esa fecha y servicio, o invitación a otra fecha.
+        libres = _datos_error(respuesta).get("horas_libres", [])
+        await responder(
+            textos.CUPO_AGOTADO_HORAS if libres else textos.CUPO_AGOTADO_OTRA_FECHA,
+            reply_markup=teclados.teclado_horas_libres(lavadero_id, tipo_id, servicio_id, libres),
+        )
         return
     await responder(
         textos.error_reserva(_codigo_error(respuesta), _datos_error(respuesta)),

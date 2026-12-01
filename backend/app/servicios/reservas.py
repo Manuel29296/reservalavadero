@@ -183,9 +183,28 @@ def resumir_reserva(
     return _resumen(lavadero, servicio, tipo, inicio, tarifa.duracion_min, tarifa.precio)
 
 
-def _cupo_agotado(sesion: Session, lavadero: Lavadero, inicio: datetime, duracion_min: int, ahora: datetime) -> ErrorDominio:
-    # BR-203, BR-210, RF-205: no cabe ni reacomodando.
-    return ErrorDominio(409, "cupo_agotado", "Ya no hay cupo para esa hora.")
+# RF-205, BR-210, DEC-209, DEC-218, AC-218: no cabe ni reacomodando. Se informa el motivo y las horas
+# libres actualizadas de esa fecha y servicio o, si no queda ninguna, la invitación a otra fecha.
+def _cupo_agotado(
+    sesion: Session, lavadero: Lavadero, servicio, tipo, inicio: datetime, duracion_min: int, ahora: datetime
+) -> ErrorDominio:
+    fecha = a_bogota(inicio).date()
+    libres = [_iso(h) for h in _horas_disponibles(sesion, lavadero, fecha, duracion_min, ahora)]
+    mensaje = "Ya no hay cupo para esa hora." + (
+        " Puede elegir otra hora de ese día." if libres else " No quedan horas ese día; elija otra fecha."
+    )
+    return ErrorDominio(
+        409,
+        "cupo_agotado",
+        mensaje,
+        {
+            "fecha": fecha.isoformat(),
+            "servicio_id": servicio.id,
+            "tipo_vehiculo_id": tipo.id,
+            "horas_libres": libres,
+            "otra_fecha": not libres,
+        },
+    )
 
 
 # RF-203, RF-204, RF-207, RF-210, BR-203 a BR-205, BR-209, BR-210 a BR-212, AC-207 a AC-213, AC-230.
@@ -212,7 +231,7 @@ def crear_reserva(
     ganchos_pruebas.pausar("crear_reserva")
     ubicacion = ubicar_nueva(inicio, fin, puestos, ocupacion)
     if ubicacion is None:
-        raise _cupo_agotado(sesion, lavadero, inicio, duracion_min, ahora)
+        raise _cupo_agotado(sesion, lavadero, servicio, tipo, inicio, duracion_min, ahora)
     puesto_id, movimientos = ubicacion
 
     # BR-205, ADR-011: el reacomodo cambia puestos sin subir la versión ni avisar (BR-204).
