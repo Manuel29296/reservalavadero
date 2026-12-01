@@ -64,3 +64,10 @@ def crear_reserva(
     lavadero_id: int, solicitud: SolicitudReserva, usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual
 ) -> dict[str, Any]:
     return reservas.crear_reserva(sesion, reloj, usuario, lavadero_id=lavadero_id, **solicitud.model_dump())
+
+
+# RF-208, RF-211. Rol: cliente elegido en cualquiera de sus lavaderos. Salida: reservas activas
+# propias agrupadas por lavadero, de la más próxima a la más lejana, con su versión (BR-213).
+@router.get("/yo/reservas-activas")
+def mis_reservas_activas(usuario: UsuarioRegistrado, sesion: SesionBD, reloj: RelojActual) -> dict[str, Any]:
+    return reservas.mis_reservas_activas(sesion, reloj, usuario)

@@ -8,7 +8,8 @@ Cada ruta de /v1 debe aparecer aquí con el permiso que exige:
 - "consulta_por_rol": guardia autorizar_consulta() con el lavadero de la ruta y uno de varios roles
   (cada rol ve solo su parte, RF-109 de SPEC-002).
 - "cliente": guardia autorizar() con el lavadero de la ruta y el rol cliente (BR-200 de SPEC-003);
-  en /v1/yo/reservas-activas, el rol cliente elegido en cualquiera de sus lavaderos (RF-211).
+- "cliente_elegido": sin lavadero en la ruta; el rol cliente elegido en cualquiera de sus lavaderos
+  (/v1/yo/reservas-activas, RF-211).
 
 La prueba tests/api/test_guardia_operaciones_administrador.py compara esta lista con las rutas
 registradas en la app: si alguien agrega una ruta sin clasificarla, o una ruta sobre un lavadero
@@ -21,6 +22,7 @@ REGISTRADO = "registrado"
 ADMINISTRADOR = "administrador"
 CONSULTA_POR_ROL = "consulta_por_rol"
 CLIENTE = "cliente"
+CLIENTE_ELEGIDO = "cliente_elegido"
 
 PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     # HU-001
@@ -64,6 +66,8 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("GET", "/v1/lavaderos/{lavadero_id}/disponibilidad"): CLIENTE,
     ("POST", "/v1/lavaderos/{lavadero_id}/reservas/resumen"): CLIENTE,
     ("POST", "/v1/lavaderos/{lavadero_id}/reservas"): CLIENTE,
+    # SPEC-003, RF-208, RF-211: Mis reservas activas, con el rol cliente elegido en cualquier lavadero.
+    ("GET", "/v1/yo/reservas-activas"): CLIENTE_ELEGIDO,
 }
 
 

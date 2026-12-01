@@ -299,3 +299,35 @@ def crear_reserva(
         "version": reserva.version,
         **_resumen(lavadero, servicio, tipo, reserva.inicio, reserva.duracion_min, reserva.precio),
     }
+
+
+# ---------------------------------------------------------------- HU-205: Mis reservas activas
+
+
+# RF-208, RF-211, BR-200, BR-213, DEC-211, AC-225, AC-226: solo las propias, Confirmadas y no
+# iniciadas, de todos sus lavaderos, agrupadas por lavadero y de la más próxima a la más lejana.
+def mis_reservas_activas(sesion: Session, reloj: Reloj, usuario: Usuario) -> dict[str, Any]:
+    # RF-211, 12B: la guardia exige el rol cliente elegido, en cualquiera de sus lavaderos.
+    eleccion = permisos.eleccion_vigente(sesion, usuario)
+    if eleccion is None or eleccion.rol != ROL_CLIENTE:
+        raise permisos.sin_permiso()
+    filas = repositorio.activas_del_cliente(sesion, usuario.id, reloj.ahora())
+    sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
+    grupos: dict[int, dict[str, Any]] = {}
+    for reserva, lavadero, servicio, tipo in filas:  # ya vienen de la más próxima a la más lejana
+        grupo = grupos.setdefault(reserva.lavadero_id, {"lavadero_id": reserva.lavadero_id, "lavadero": lavadero, "reservas": []})
+        grupo["reservas"].append(
+            {
+                "id": reserva.id,
+                "servicio": servicio,
+                "tipo_vehiculo": tipo,
+                "fecha": a_bogota(reserva.inicio).date().isoformat(),
+                "inicio": _iso(reserva.inicio),
+                "fin": _iso(reserva.fin),
+                "duracion_min": reserva.duracion_min,
+                "precio": reserva.precio,  # BR-211: el precio guardado al crearla (AC-212)
+                "estado": reserva.estado,
+                "version": reserva.version,
+            }
+        )
+    return {"lavaderos": list(grupos.values())}

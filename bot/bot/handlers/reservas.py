@@ -244,7 +244,34 @@ async def cancelar_reserva(update: Update, contexto: ContextTypes.DEFAULT_TYPE) 
     await consulta.edit_message_text(textos.RESERVA_CANCELADA, reply_markup=teclados.teclado_menu_solo())
 
 
+# ---------------------------------------------------------------- HU-205: Mis reservas activas
+
+
+# RF-208, BR-213, AC-225: reservas activas propias agrupadas por lavadero (la API decide cuáles).
+async def ver_mis_reservas(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    api = _api(contexto)
+    editar = consulta.edit_message_text
+    try:
+        respuesta = await api.solicitar("GET", "/v1/yo/reservas-activas", usuario.id)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, editar)  # BR-001
+            return
+    except ApiNoDisponible:
+        await editar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code != 200:
+        # RF-211, BR-002: sin el rol cliente elegido se rechaza sin datos ajenos.
+        await editar(textos.error_api(_codigo_error(respuesta)), reply_markup=teclados.teclado_menu_solo())
+        return
+    await editar(textos.mis_reservas_activas(respuesta.json()["lavaderos"]), reply_markup=teclados.teclado_menu_solo())
+
+
 def registrar(aplicacion: Application) -> None:
+    # HU-205
+    aplicacion.add_handler(CallbackQueryHandler(ver_mis_reservas, pattern=r"^op:mis_reservas_activas$"))
     # HU-200
     aplicacion.add_handler(CallbackQueryHandler(abrir_reservar, pattern=r"^op:reservar$"))
     aplicacion.add_handler(CallbackQueryHandler(elegir_tipo, pattern=r"^res:t:\d+:\d+$"))

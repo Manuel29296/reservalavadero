@@ -26,12 +26,13 @@ VER_SERVICIOS_HORARIO = "ver_servicios_horario"  # HU-105 (cliente) y HU-107 (op
 ACTIVAR_LAVADERO = "activar_lavadero"  # HU-104, RF-108: solo con el lavadero En configuración
 # SPEC-003, RF-211: reservar, solo con el lavadero y el rol cliente elegidos.
 RESERVAR = "reservar"  # HU-200, HU-201
+MIS_RESERVAS_ACTIVAS = "mis_reservas_activas"  # HU-205, RF-208
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
 
 _POR_ROL: dict[str, tuple[str, ...]] = {
-    "cliente": (RESERVAR, VER_SERVICIOS_HORARIO, *_COMUNES),
+    "cliente": (RESERVAR, MIS_RESERVAS_ACTIVAS, VER_SERVICIOS_HORARIO, *_COMUNES),
     "operario": (VER_SERVICIOS_HORARIO, *_COMUNES),
     "administrador": (
         GENERAR_CODIGO,

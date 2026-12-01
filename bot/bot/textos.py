@@ -821,3 +821,25 @@ def maximo_alcanzado(maximo: int | None) -> str:
 
 
 ERRORES_API["ya_tienes_esa_reserva"] = YA_TIENES_ESA_RESERVA
+
+
+# ---------------------------------------------------------------- HU-205: Mis reservas activas
+BOTONES_OPCION["mis_reservas_activas"] = "🗓️ Mis reservas"  # HU-205, RF-208, RF-211
+SIN_RESERVAS_ACTIVAS = "📅 No tiene reservas activas.\n👉 Use 📅 Reservar para pedir una cita."
+
+
+def mis_reservas_activas(lavaderos: list[dict]) -> str:
+    """BR-213, DEC-211: por lavadero, de la más próxima a la más lejana; un dato por línea.
+    El puesto nunca se muestra (BR-204)."""
+    if not lavaderos:
+        return SIN_RESERVAS_ACTIVAS
+    lineas = ["🗓️ Mis reservas activas:"]
+    for grupo in lavaderos:
+        lineas += ["", f"🏪 {grupo['lavadero']}"]
+        for r in grupo["reservas"]:
+            lineas += [
+                f"• {fecha_larga(r['inicio'])}, {hora_de(r['inicio'])} a {hora_de(r['fin'])}",
+                f"  {r['servicio']} · {r['tipo_vehiculo']} · {precio(r['precio'])}",
+                f"  Estado: {r['estado']}",
+            ]
+    return "\n".join(lineas)
