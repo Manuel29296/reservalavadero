@@ -108,7 +108,8 @@ def test_ac_101_el_administrador_de_a_solo_ve_la_configuracion_de_a(cliente, esc
 
 def test_rf_109_el_menu_del_cliente_ofrece_servicios_y_horario(cliente, escenario):
     opciones = cliente.get("/v1/yo", headers=_tg(escenario["carlos"].telegram_id)).json()["opciones"]
-    assert opciones[0] == "ver_servicios_horario"
+    # RF-211 (SPEC-003): desde el Inc 3 la primera opción del cliente es reservar.
+    assert opciones[:2] == ["reservar", "ver_servicios_horario"]
 
 
 @pytest.mark.p2

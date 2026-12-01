@@ -14,16 +14,19 @@ from app.dominio.normalizacion import normalizar
 from app.persistencia.modelos import (
     ALFABETO_CODIGOS,
     AsociacionCliente,
+    CambioEstadoReserva,
     CodigoInvitacion,
     HorarioDia,
     Lavadero,
     Puesto,
+    Reserva,
     Servicio,
     Tarifa,
     TipoVehiculo,
     Usuario,
     Vinculacion,
 )
+from app.reloj import a_bogota
 
 
 def _codigo(longitud: int) -> str:
@@ -193,3 +196,92 @@ def crear_tarifa(
     sesion.add(tarifa)
     sesion.flush()
     return tarifa
+
+
+# ---------------------------------------------------------------- Inc 3 (SPEC-003)
+
+
+def crear_lavadero_con_oferta(
+    sesion: Session,
+    ahora: datetime,
+    *,
+    nombre: str = "Lavadero El Sol",
+    direccion: str = "Calle 10 # 5-20",
+    puestos: int = 2,
+    puestos_inactivos: int = 0,
+    dias: tuple[int, ...] = (0, 1, 2, 3, 4),
+    apertura: time = time(8, 0),
+    cierre: time = time(17, 0),
+    duracion_min: int = 60,
+    precio: int = 30000,
+) -> dict:
+    """Lavadero Activo con el escenario de SPEC-003 sección 11 (lunes a viernes de 8:00 a 17:00,
+    parámetros iniciales: intervalo 30, anticipación 1 h, horizonte 30 días, máximo 3), puestos
+    P1, P2... (los inactivos al final), tipo "Automóvil" y servicio "Lavado básico"."""
+    lavadero = crear_lavadero(sesion, ahora, nombre=nombre, direccion=direccion)
+    for dia in dias:
+        crear_horario(sesion, lavadero.id, dia, apertura, cierre)
+    lista = [crear_puesto(sesion, ahora, lavadero.id, f"P{i + 1}") for i in range(puestos)]
+    lista += [
+        crear_puesto(sesion, ahora, lavadero.id, f"P{puestos + i + 1}", estado="Inactivo")
+        for i in range(puestos_inactivos)
+    ]
+    tipo = crear_tipo_vehiculo(sesion, lavadero.id, "Automóvil")
+    servicio = crear_servicio(sesion, lavadero.id, "Lavado básico")
+    crear_tarifa(sesion, lavadero.id, servicio.id, tipo.id, duracion_min, precio)
+    return {"lavadero": lavadero, "puestos": lista, "tipo": tipo, "servicio": servicio}
+
+
+def crear_cliente(
+    sesion: Session, ahora: datetime, telegram_id: int, lavadero_id: int, nombre: str = "Cliente de prueba"
+) -> Usuario:
+    """Cliente asociado al lavadero, con ese lavadero y el rol cliente elegidos (BR-200)."""
+    usuario = crear_usuario(sesion, ahora, telegram_id, nombre=nombre)
+    crear_asociacion(sesion, ahora, usuario.id, lavadero_id)
+    usuario.lavadero_elegido_id, usuario.rol_elegido = lavadero_id, "cliente"
+    sesion.flush()
+    return usuario
+
+
+def crear_reserva(
+    sesion: Session,
+    ahora: datetime,
+    *,
+    lavadero_id: int,
+    cliente_id: int,
+    servicio_id: int,
+    tipo_vehiculo_id: int,
+    puesto_id: int,
+    inicio: datetime,
+    duracion_min: int = 60,
+    precio: int = 30000,
+    estado: str = "Confirmada",
+) -> Reserva:
+    """Reserva insertada directo en la base (el "Dado" de los AC), sin pasar por las reglas."""
+    reserva = Reserva(
+        lavadero_id=lavadero_id,
+        cliente_id=cliente_id,
+        servicio_id=servicio_id,
+        tipo_vehiculo_id=tipo_vehiculo_id,
+        puesto_id=puesto_id,
+        inicio=inicio,
+        fin=inicio + timedelta(minutes=duracion_min),
+        fecha_local=a_bogota(inicio).date(),
+        duracion_min=duracion_min,
+        precio=precio,
+        estado=estado,
+        cancelado_por="cliente" if estado == "Cancelada" else None,
+        version=1,
+        creado_en=ahora,
+        actualizado_en=ahora,
+    )
+    sesion.add(reserva)
+    sesion.flush()
+    sesion.add(
+        CambioEstadoReserva(
+            reserva_id=reserva.id, lavadero_id=lavadero_id, estado_anterior=None,
+            estado_nuevo="Confirmada", responsable_id=cliente_id, creado_en=ahora,
+        )
+    )
+    sesion.flush()
+    return reserva

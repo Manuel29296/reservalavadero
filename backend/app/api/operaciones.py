@@ -7,6 +7,8 @@ Cada ruta de /v1 debe aparecer aquí con el permiso que exige:
 - "administrador": guardia autorizar() con el lavadero de la ruta y el rol administrador.
 - "consulta_por_rol": guardia autorizar_consulta() con el lavadero de la ruta y uno de varios roles
   (cada rol ve solo su parte, RF-109 de SPEC-002).
+- "cliente": guardia autorizar() con el lavadero de la ruta y el rol cliente (BR-200 de SPEC-003);
+  en /v1/yo/reservas-activas, el rol cliente elegido en cualquiera de sus lavaderos (RF-211).
 
 La prueba tests/api/test_guardia_operaciones_administrador.py compara esta lista con las rutas
 registradas en la app: si alguien agrega una ruta sin clasificarla, o una ruta sobre un lavadero
@@ -18,6 +20,7 @@ SIN_REGISTRAR = "sin_registrar"
 REGISTRADO = "registrado"
 ADMINISTRADOR = "administrador"
 CONSULTA_POR_ROL = "consulta_por_rol"
+CLIENTE = "cliente"
 
 PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     # HU-001
@@ -57,8 +60,14 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("PUT", "/v1/lavaderos/{lavadero_id}/tarifas/{servicio_id}/{tipo_id}"): ADMINISTRADOR,
     ("PATCH", "/v1/lavaderos/{lavadero_id}/parametros"): ADMINISTRADOR,
     ("POST", "/v1/lavaderos/{lavadero_id}/activacion"): ADMINISTRADOR,
+    # SPEC-003, BR-200: disponibilidad y reservas, solo el cliente con ese lavadero elegido.
+    ("GET", "/v1/lavaderos/{lavadero_id}/disponibilidad"): CLIENTE,
 }
 
 
 def operaciones_de_administrador() -> list[tuple[str, str]]:
     return sorted(op for op, permiso in PERMISO_POR_OPERACION.items() if permiso == ADMINISTRADOR)
+
+
+def operaciones_de_cliente() -> list[tuple[str, str]]:
+    return sorted(op for op, permiso in PERMISO_POR_OPERACION.items() if permiso == CLIENTE)

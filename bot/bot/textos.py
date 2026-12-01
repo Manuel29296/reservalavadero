@@ -696,3 +696,53 @@ def servicios_y_horario(config: dict) -> str:
         nombres = ", ".join(p["nombre"] for p in config["puestos"]) or "ninguno"
         lineas.append(f"Puestos activos: {nombres}")
     return "\n".join(lineas)
+
+
+# ---------------------------------------------------------------- SPEC-003 (Inc 3): reservar
+BOTONES_OPCION["reservar"] = "📅 Reservar"  # HU-200, RF-211
+BOTON_MAS_FECHAS = "📅 Más fechas"
+BOTON_OTRA_FECHA = "📅 Otra fecha"
+ELIJA_TIPO_VEHICULO = "🚗 ¿Qué vehículo va a lavar?"
+SIN_OFERTAS = "⚠️ Este lavadero todavía no tiene servicios para reservar.\n👉 Vuelva más tarde."
+ELIJA_FECHA = "📅 Elija la fecha:"
+RESERVA_CANCELADA = "❌ Operación cancelada. No se creó ninguna reserva."
+SIN_HORAS = "⚠️ No quedan horas disponibles ese día.\n👉 Elija otra fecha."
+
+ERRORES_API.update(
+    {
+        # BR-201, AC-201 b y c: servicio, tipo o combinación que ya no se ofrece.
+        "no_ofrecido": "❌ El servicio ya no está disponible.\n👉 Vuelva al menú y elija otro servicio.",
+    }
+)
+
+
+def fecha_corta(fecha_iso: str) -> str:
+    """Botón de una fecha: "2026-12-07" -> "lun 7 dic" (guía, sección 4)."""
+    fecha = datetime.fromisoformat(fecha_iso)
+    return f"{_DIAS[fecha.weekday()]} {fecha.day} {_MESES[fecha.month - 1]}"
+
+
+def fecha_larga(fecha_iso: str) -> str:
+    """"2026-12-07" o "2026-12-07T09:00:00-05:00" -> "lun 7 dic 2026" (guía, sección 4)."""
+    fecha = datetime.fromisoformat(fecha_iso)
+    return f"{fecha_corta(fecha_iso)} {fecha.year}"
+
+
+def hora_de(instante_iso: str) -> str:
+    """DEC-535: la API entrega la hora ya en Bogotá; "2026-12-07T16:00:00-05:00" -> "4:00 p. m."."""
+    return hora(datetime.fromisoformat(instante_iso).strftime("%H:%M"))
+
+
+def elija_servicio(tipo: str, ofertas: list[dict]) -> str:
+    """BR-201: servicios ofrecidos para ese tipo de vehículo, con duración y precio vigentes."""
+    lineas = [f"💲 Servicios para {tipo}:"]
+    lineas += [f"{o['servicio']}: {o['duracion_min']} min, {precio(o['precio'])}" for o in ofertas]
+    return "\n".join(lineas)
+
+
+def horas_disponibles(disponibilidad: dict) -> str:
+    """RF-200, BR-210: horas de inicio de esa fecha (sin retener cupo)."""
+    return (
+        f"🕒 Horas disponibles el {fecha_larga(disponibilidad['fecha'])}:\n"
+        f"{disponibilidad['servicio']} · {disponibilidad['tipo_vehiculo']} · {disponibilidad['duracion_min']} min"
+    )

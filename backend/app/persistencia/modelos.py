@@ -6,12 +6,13 @@ Las fechas y horas se guardan como timestamptz en UTC (ADR-007).
 Las restricciones de unicidad viven en la base (ADR-010).
 """
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -342,5 +343,77 @@ class Tarifa(Base):
         ForeignKeyConstraint(
             ["tipo_vehiculo_id", "lavadero_id"], ["tipo_vehiculo.id", "tipo_vehiculo.lavadero_id"],
             name="fk_tarifa_tipo_vehiculo_lavadero",
+        ),
+    )
+
+
+# ---------------------------------------------------------------- Inc 3 (SPEC-003)
+
+ESTADOS_RESERVA = ("Confirmada", "En atención", "Finalizada", "No asistió", "Cancelada")
+ESTADO_CONFIRMADA = "Confirmada"
+ESTADO_CANCELADA = "Cancelada"
+
+
+class Reserva(Base):
+    """RF-203, RF-204 (SPEC-003); ARQ-001 12A. Guarda la duración y el precio vigentes al crearla
+    (BR-112 de SPEC-002, BR-211). La restricción de exclusión por puesto e intervalo (ADR-005) y el
+    índice único parcial de solicitudes idénticas (ADR-010) viven en la migración 0006."""
+
+    __tablename__ = "reserva"
+
+    id: Mapped[int] = _id()
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("lavadero.id"), nullable=False)
+    cliente_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("usuario.id"), nullable=False)
+    servicio_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    tipo_vehiculo_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    puesto_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    inicio: Mapped[datetime] = _instante()
+    fin: Mapped[datetime] = _instante()
+    fecha_local: Mapped[date] = mapped_column(Date, nullable=False)
+    duracion_min: Mapped[int] = mapped_column(Integer, nullable=False)
+    precio: Mapped[int] = mapped_column(Integer, nullable=False)
+    estado: Mapped[str] = mapped_column(Text, nullable=False)
+    cancelado_por: Mapped[str | None] = mapped_column(Text)
+    # ADR-011: sube en cancelación, modificación o transición (SPEC-004); no por reacomodo.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    creado_en: Mapped[datetime] = _instante()
+    actualizado_en: Mapped[datetime] = _instante()
+
+    __table_args__ = (
+        UniqueConstraint("id", "lavadero_id", name="uq_reserva_id_lavadero"),
+        ForeignKeyConstraint(
+            ["servicio_id", "lavadero_id"], ["servicio.id", "servicio.lavadero_id"],
+            name="fk_reserva_servicio_lavadero",
+        ),
+        ForeignKeyConstraint(
+            ["tipo_vehiculo_id", "lavadero_id"], ["tipo_vehiculo.id", "tipo_vehiculo.lavadero_id"],
+            name="fk_reserva_tipo_vehiculo_lavadero",
+        ),
+        ForeignKeyConstraint(
+            ["puesto_id", "lavadero_id"], ["puesto.id", "puesto.lavadero_id"],
+            name="fk_reserva_puesto_lavadero",
+        ),
+        CheckConstraint(f"estado IN ({_en(ESTADOS_RESERVA)})", name="estado_valido"),
+    )
+
+
+class CambioEstadoReserva(Base):
+    """Historial de estados de la reserva (ARQ-001 12A). En el Inc 3 solo la fila de creación
+    (estado_anterior nulo, Confirmada, responsable = el cliente, RF-210)."""
+
+    __tablename__ = "cambio_estado_reserva"
+
+    id: Mapped[int] = _id()
+    reserva_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    lavadero_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    estado_anterior: Mapped[str | None] = mapped_column(Text)
+    estado_nuevo: Mapped[str] = mapped_column(Text, nullable=False)
+    responsable_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("usuario.id"), nullable=False)
+    creado_en: Mapped[datetime] = _instante()
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["reserva_id", "lavadero_id"], ["reserva.id", "reserva.lavadero_id"],
+            name="fk_cambio_estado_reserva_reserva_lavadero",
         ),
     )

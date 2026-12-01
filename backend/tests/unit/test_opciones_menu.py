@@ -28,11 +28,11 @@ ADMINISTRADOR = [
     ("rol", "cantidad", "esperadas"),
     [
         pytest.param(None, 0, COMUNES, id="sin-rol"),
-        pytest.param("cliente", 1, ["ver_servicios_horario", *COMUNES], id="cliente"),
+        pytest.param("cliente", 1, ["reservar", "ver_servicios_horario", *COMUNES], id="cliente"),  # RF-211
         pytest.param("operario", 1, ["ver_servicios_horario", *COMUNES], id="operario"),
         pytest.param("administrador", 1, ADMINISTRADOR, id="administrador"),
         pytest.param(
-            "cliente", 2, ["ver_servicios_horario", *COMUNES, "cambiar_contexto"], id="cliente-varias-opciones"
+            "cliente", 2, ["reservar", "ver_servicios_horario", *COMUNES, "cambiar_contexto"], id="cliente-varias-opciones"
         ),
         pytest.param(
             "administrador", 3, [*ADMINISTRADOR, "cambiar_contexto"], id="admin-varias-opciones"

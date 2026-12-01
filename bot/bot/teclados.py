@@ -338,3 +338,53 @@ def teclado_confirmar_activacion(lavadero_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [[boton(textos.BOTON_CONFIRMAR, f"act:si:{lavadero_id}"), boton(textos.BOTON_CANCELAR, "act:no")]]
     )
+
+
+# ---------------------------------------------------------------- SPEC-003 (Inc 3): reservar
+# Cada botón lleva lo elegido hasta ese paso (lavadero, tipo, servicio, fecha u hora), así el
+# formulario no guarda estado en el bot (como DEC-540) y la API valida todo al confirmar.
+
+
+def _volver_cancelar(volver: str) -> list:
+    return [boton(textos.BOTON_VOLVER, volver), boton(textos.BOTON_CANCELAR, "res:no")]
+
+
+# HU-200, BR-201: tipos de vehículo con alguna combinación ofrecida.
+def teclado_tipos_reserva(lavadero_id: int, tipos: Sequence[dict]) -> InlineKeyboardMarkup:
+    botones = [boton(textos.recortar(t["nombre"]), f"res:t:{lavadero_id}:{t['id']}") for t in tipos]
+    return InlineKeyboardMarkup([*en_filas(botones), [boton(textos.BOTON_CANCELAR, "res:no")]])
+
+
+# HU-200, BR-201: servicios ofrecidos para el tipo elegido.
+def teclado_servicios_reserva(lavadero_id: int, tipo_id: int, ofertas: Sequence[dict]) -> InlineKeyboardMarkup:
+    botones = [
+        boton(textos.recortar(o["servicio"]), f"res:s:{lavadero_id}:{tipo_id}:{o['servicio_id']}") for o in ofertas
+    ]
+    return InlineKeyboardMarkup([*en_filas(botones), _volver_cancelar("op:reservar")])
+
+
+# HU-200: fechas de atención (6 por página) y "Más fechas".
+def teclado_fechas_reserva(
+    lavadero_id: int, tipo_id: int, servicio_id: int, fechas: Sequence[str], pagina: int, hay_mas: bool
+) -> InlineKeyboardMarkup:
+    base = f"{lavadero_id}:{tipo_id}:{servicio_id}"
+    botones = [boton(textos.fecha_corta(f), f"res:f:{base}:{f.replace('-', '')}") for f in fechas]
+    filas = en_filas(botones)
+    if hay_mas:
+        filas.append([boton(textos.BOTON_MAS_FECHAS, f"res:p:{base}:{pagina + 1}")])
+    filas.append(_volver_cancelar(f"res:t:{lavadero_id}:{tipo_id}"))
+    return InlineKeyboardMarkup(filas)
+
+
+def _hora_compacta(instante_iso: str) -> str:
+    """"2026-12-07T09:00:00-05:00" -> "202612070900" (hora de Bogotá que entregó la API)."""
+    return instante_iso[:16].replace("-", "").replace("T", "").replace(":", "")
+
+
+# HU-200, RF-200: horas disponibles, 3 por fila (guía, sección 2).
+def teclado_horas_reserva(lavadero_id: int, tipo_id: int, servicio_id: int, horas: Sequence[str]) -> InlineKeyboardMarkup:
+    base = f"{lavadero_id}:{tipo_id}:{servicio_id}"
+    botones = [boton(textos.hora_de(h), f"res:h:{base}:{_hora_compacta(h)}") for h in horas]
+    filas = en_filas(botones, por_fila=3)
+    filas.append(_volver_cancelar(f"res:s:{base}"))
+    return InlineKeyboardMarkup(filas)
