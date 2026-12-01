@@ -21,13 +21,15 @@ PUESTOS = "puestos"  # HU-101, RF-102
 TIPOS_VEHICULO = "tipos_vehiculo"  # HU-102, RF-103
 SERVICIOS_TARIFAS = "servicios_tarifas"  # HU-102, RF-104 a RF-106
 PARAMETROS_RESERVA = "parametros_reserva"  # HU-103, RF-107
+# SPEC-002, RF-109: consulta de servicios y horario del lavadero elegido.
+VER_SERVICIOS_HORARIO = "ver_servicios_horario"  # HU-105 (cliente)
 ACTIVAR_LAVADERO = "activar_lavadero"  # HU-104, RF-108: solo con el lavadero En configuración
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
 
 _POR_ROL: dict[str, tuple[str, ...]] = {
-    "cliente": _COMUNES,
+    "cliente": (VER_SERVICIOS_HORARIO, *_COMUNES),
     "operario": _COMUNES,
     "administrador": (
         GENERAR_CODIGO,

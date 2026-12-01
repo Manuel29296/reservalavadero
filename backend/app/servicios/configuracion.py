@@ -1,6 +1,7 @@
 """COMP-004. Configuración del lavadero (SPEC-002): datos y horario (HU-100), puestos (HU-101),
 tipos de vehículo, servicios y tarifas (HU-102),
-parámetros de reserva (HU-103), activación (HU-104).
+parámetros de reserva (HU-103), activación (HU-104),
+consulta del cliente (HU-105).
 
 Cada caso de uso abre y confirma su propia transacción y verifica en el backend el usuario,
 su lavadero y rol elegidos (RF-110, BR-100) antes de leer o escribir nada. Las escrituras que
@@ -110,15 +111,29 @@ def _cambio_rechazado(motivo: str, cantidad: int, reservas: list[IntervaloReserv
 # ---------------------------------------------------------------- consulta (RF-109)
 
 
-# RF-109, RF-110, BR-100, BR-101, AC-101
+ROL_CLIENTE = "cliente"
+# RF-109, BR-100: roles que pueden consultar la configuración (cada uno ve solo su parte).
+ROLES_CONSULTA = (permisos.ROL_ADMINISTRADOR, ROL_CLIENTE)
+
+
+# RF-109, RF-110, BR-100, BR-101, BR-016, DEC-109, AC-101, AC-106
 def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: int) -> dict[str, Any]:
-    eleccion = permisos.autorizar_consulta(
-        sesion, usuario, lavadero_id, (permisos.ROL_ADMINISTRADOR,)
-    )
+    eleccion = permisos.autorizar_consulta(sesion, usuario, lavadero_id, ROLES_CONSULTA)
     lavadero = _lavadero(sesion, lavadero_id)
-    # BR-101: todo se lee filtrando por el lavadero autorizado.
-    resultado: dict[str, Any] = {
-        "rol": eleccion.rol,
+    if eleccion.rol == ROL_CLIENTE:
+        resultado = _consulta_cliente(sesion, lavadero)
+    else:
+        resultado = _consulta_administrador(sesion, lavadero)
+    sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
+    return {"rol": eleccion.rol, **resultado}
+
+
+def _consulta_administrador(sesion: Session, lavadero: Lavadero) -> dict[str, Any]:
+    """RF-109: el administrador consulta toda la configuración de su lavadero.
+    BR-101: todo se lee filtrando por el lavadero autorizado."""
+    lavadero_id = lavadero.id
+    puestos = repositorio.elementos_del_lavadero(sesion, Puesto, lavadero_id)
+    return {
         "lavadero": {
             "id": lavadero.id,
             "nombre": lavadero.nombre,
@@ -128,17 +143,27 @@ def consultar_configuracion(sesion: Session, usuario: Usuario, *, lavadero_id: i
             "estado": lavadero.estado,
         },
         "horario": horario_como_lista(repositorio.horario_del_lavadero(sesion, lavadero_id)),
+        # RF-102, BR-102: puestos con su estado y la capacidad real (puestos Activos).
+        "puestos": [_elemento(p) for p in puestos],
+        "capacidad": reglas.capacidad([p.estado for p in puestos]),
+        # RF-103 a RF-106, BR-104: catálogo completo con la marca de qué combinaciones se ofrecen.
+        **_catalogo(sesion, lavadero_id),
+        "parametros": _parametros(lavadero),  # RF-107
+        "faltantes_activacion": _faltantes(sesion, lavadero_id),  # RF-108, BR-105
     }
-    puestos = repositorio.elementos_del_lavadero(sesion, Puesto, lavadero_id)
-    # RF-102, BR-102: puestos con su estado y la capacidad real (puestos Activos).
-    resultado["puestos"] = [_elemento(p) for p in puestos]
-    resultado["capacidad"] = reglas.capacidad([p.estado for p in puestos])
-    # RF-103 a RF-106, BR-104: catálogo completo con la marca de qué combinaciones se ofrecen.
-    resultado.update(_catalogo(sesion, lavadero_id))
-    resultado["parametros"] = _parametros(lavadero)  # RF-107
-    resultado["faltantes_activacion"] = _faltantes(sesion, lavadero_id)  # RF-108, BR-105
-    sesion.commit()  # DEC-514: la guardia pudo fijar la elección automática (DEC-505).
-    return resultado
+
+
+def _consulta_cliente(sesion: Session, lavadero: Lavadero) -> dict[str, Any]:
+    """RF-109, DEC-109, AC-106: el cliente ve servicios, tipos, tarifas y duraciones (solo de las
+    combinaciones ofrecidas, BR-104) y los días y el horario de atención, solo de lavaderos Activos."""
+    if lavadero.estado != ESTADO_ACTIVO:
+        # BR-016 de SPEC-001, AC-107: un lavadero En configuración no está disponible para clientes.
+        raise ErrorDominio(409, "lavadero_no_disponible", "Ese lavadero no está disponible por ahora.")
+    return {
+        "lavadero": {"id": lavadero.id, "nombre": lavadero.nombre, "estado": lavadero.estado},
+        "horario": horario_como_lista(repositorio.horario_del_lavadero(sesion, lavadero.id)),
+        "ofertas": _catalogo(sesion, lavadero.id)["ofertas"],
+    }
 
 
 # ---------------------------------------------------------------- datos del lavadero (RF-100)

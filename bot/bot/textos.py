@@ -65,6 +65,7 @@ BOTONES_OPCION = {
     "servicios_tarifas": "💲 Servicios y tarifas",
     "parametros_reserva": "📅 Parámetros de reserva",
     "activar_lavadero": "✅ Activar lavadero",
+    "ver_servicios_horario": "💲 Servicios y horario",
     "cambiar_contexto": BOTON_CAMBIAR_CONTEXTO,
 }
 
@@ -667,3 +668,27 @@ def lavadero_activado(nombre: str) -> str:
 
 
 ACTIVACION_CANCELADA = "❌ Operación cancelada. El lavadero sigue en configuración."
+
+
+# ---------------------------------------------------------------- HU-105: servicios y horario (consulta)
+
+
+def servicios_y_horario(config: dict) -> str:
+    """RF-109, AC-106: servicios ofrecidos con su duración y tarifa por tipo de vehículo (solo las
+    combinaciones que entrega la API, BR-104) y los días y el horario de atención. Si la API no
+    entrega el precio (consulta del operario, DEC-109), solo se muestra la duración."""
+    lineas = [f"💲 Servicios de {config['lavadero']['nombre']}:"]
+    servicio_actual = None
+    for oferta in config["ofertas"]:
+        if oferta["servicio"] != servicio_actual:
+            servicio_actual = oferta["servicio"]
+            lineas.append(f"{servicio_actual}:")
+        detalle = f"{oferta['duracion_min']} min"
+        if "precio" in oferta:
+            detalle += f", {precio(oferta['precio'])}"
+        lineas.append(f"  {oferta['tipo_vehiculo']}: {detalle}")
+    if not config["ofertas"]:
+        lineas.append("Todavía no hay servicios ofrecidos.")
+    dias = {d["dia_semana"]: [d["apertura"], d["cierre"]] for d in config["horario"] if d["atiende"]}
+    lineas += ["🕒 Horario de atención:", *lineas_horario(dias)]
+    return "\n".join(lineas)

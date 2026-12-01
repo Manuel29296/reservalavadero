@@ -1,6 +1,7 @@
 """COMP-001. Configuración del lavadero en el bot (SPEC-002): horario de atención (HU-100),
 puestos (HU-101) y tipos de vehículo, servicios y tarifas (HU-102),
-parámetros de reserva (HU-103) y activación del lavadero (HU-104).
+parámetros de reserva (HU-103), activación del lavadero (HU-104) y consulta de servicios y
+horario (HU-105).
 
 El bot no decide nada: muestra lo que entrega la API (GET /v1/lavaderos/{id}/configuracion),
 arma el borrador en su memoria (ADR-009) y, solo al confirmar, pide a la API el cambio. La API
@@ -587,6 +588,25 @@ async def cancelar_activar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) 
     await consulta.edit_message_text(textos.ACTIVACION_CANCELADA, reply_markup=teclados.teclado_menu_solo())
 
 
+# ---------------------------------------------------------------- HU-105: servicios y horario (consulta)
+
+
+# RF-109, AC-106: la API entrega solo la parte que corresponde al rol elegido; el bot la pinta.
+async def ver_servicios_horario(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    yo = await _yo_con_opcion(update, contexto, "ver_servicios_horario")
+    if yo is None:
+        return
+    config = await _configuracion(
+        _api(contexto), update.effective_user.id, int(yo["eleccion"]["lavadero_id"]),
+        consulta.edit_message_text, consulta.data,
+    )
+    if config is None:
+        return
+    await consulta.edit_message_text(textos.servicios_y_horario(config), reply_markup=teclados.teclado_menu_solo())
+
+
 # ---------------------------------------------------------------- formulario de texto (nombres y valores)
 # Un solo formulario para los datos que se escriben (nombre de un puesto, tipo o servicio, duración,
 # tarifa, parámetros). Va en su propio grupo, como los formularios del Inc 1: un botón de otra
@@ -857,6 +877,8 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(resumen_activar, pattern=r"^op:activar_lavadero$"))
     aplicacion.add_handler(CallbackQueryHandler(confirmar_activar, pattern=r"^act:si:\d+$"))
     aplicacion.add_handler(CallbackQueryHandler(cancelar_activar, pattern=r"^act:no$"))
+    # HU-105
+    aplicacion.add_handler(CallbackQueryHandler(ver_servicios_horario, pattern=r"^op:ver_servicios_horario$"))
     # Formulario de texto (HU-101 a HU-103) y su "Cancelar" viejo (DEC-532).
     aplicacion.add_handler(CallbackQueryHandler(cancelar_texto_terminado, pattern=r"^cfg:cancelar$"))
     aplicacion.add_handler(formulario_texto(), group=GRUPO_CONFIGURACION)

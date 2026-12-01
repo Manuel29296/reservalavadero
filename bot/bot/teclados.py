@@ -81,6 +81,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "servicios_tarifas",  # HU-102
         "parametros_reserva",  # HU-103
         "activar_lavadero",  # HU-104
+        "ver_servicios_horario",  # HU-105
     }
 )
 
