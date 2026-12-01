@@ -25,18 +25,18 @@ Pospuesto a la pasada P2: AC-016 b y e, y las partes de AC-017 que dependen de R
 | HU-106 | hecha | daede64 |
 | HU-107 | hecha | 75ac42a |
 
-Pendiente del Inc 3 (DEC-553): AC-109, AC-117, AC-119 d y AC-128 con reservas reales de la tabla reserva, y AC-110 (concurrencia).
+Lo pendiente del Inc 3 (DEC-553: AC-109, AC-117, AC-119 d y AC-128 con reservas reales, y AC-110 de concurrencia) quedó hecho con HU-206 (5211c4e).
 
-## Inc 3. Disponibilidad y reservas (SPEC-003)
+## Inc 3. Disponibilidad y reservas (SPEC-003) — terminado (pasada P1)
 | HU | Estado | Commit |
 |---|---|---|
 | HU-200 | hecha | 6e24c6d |
 | HU-201 | hecha | 8a31391 |
 | HU-202 | hecha | 0e34cfb |
 | HU-203 (incluye prueba de concurrencia contra PostgreSQL real) | hecha | 7248964 |
-| HU-204 | pendiente | |
-| HU-205 | pendiente | |
-| HU-206 | pendiente | |
+| HU-204 | hecha | 0ef932b |
+| HU-205 | hecha | c57433d |
+| HU-206 | hecha | 5211c4e |
 
 ## Inc 4. Gestión y atención (SPEC-004, más AC-428 de SPEC-005)
 | HU | Estado | Commit |
