@@ -257,8 +257,7 @@ def crear_reserva(
     inicio = _como_bogota(inicio)
     # BR-209 paso 1 (permisos) y ARQ-001 12C pasos 1 y 2: guardia, bloqueo del lavadero y guardia otra vez.
     permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)
-    if ganchos_pruebas.bloqueo_activo:
-        bloqueos.bloquear_lavadero(sesion, lavadero_id)
+    bloqueos.bloquear_lavadero(sesion, lavadero_id)  # siempre obligatorio (ADR-005)
     permisos.autorizar(sesion, usuario, lavadero_id, ROL_CLIENTE)
     ahora = reloj.ahora()
     lavadero = _lavadero_activo(sesion, lavadero_id)

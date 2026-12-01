@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.api.errores import ErrorDominio
-from app.servicios import ganchos_pruebas
+from app.persistencia import bloqueos
 from tests.api.test_hu200_disponibilidad import LUNES_7_00, bogota
 from tests.concurrencia.conftest import contar_reservas, en_paralelo, invariantes, reservar
 
@@ -41,7 +41,7 @@ def test_ac_220_ultimo_cupo(motor, escenario_reservas, pausa, repeticion):
 
 
 def test_ac_220_control_sin_bloqueo_la_prueba_detecta_el_problema(motor, escenario_reservas, pausa, monkeypatch):
-    monkeypatch.setattr(ganchos_pruebas, "bloqueo_activo", False)
+    monkeypatch.setattr(bloqueos, "bloquear_lavadero", lambda sesion, lavadero_id: True)
     e = escenario_reservas(LUNES_7_00, "Lavadero Cupo Control", [700220011, 700220012], puestos=1)
 
     resultados, errores = en_paralelo(

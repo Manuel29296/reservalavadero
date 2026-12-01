@@ -11,7 +11,7 @@ Datos ficticios; ids de Telegram 7002220xx y 7002230xx.
 
 import pytest
 
-from app.servicios import ganchos_pruebas
+from app.persistencia import bloqueos
 from tests.api.test_hu200_disponibilidad import LUNES_7_00, bogota
 from tests.concurrencia.conftest import codigos, contar_reservas, en_paralelo, invariantes, reservar
 
@@ -51,7 +51,7 @@ def test_ac_223_solicitud_identica(motor, escenario_reservas, pausa, repeticion)
 
 
 def test_ac_222_control_sin_bloqueo_se_pasa_el_maximo(motor, escenario_reservas, pausa, monkeypatch):
-    monkeypatch.setattr(ganchos_pruebas, "bloqueo_activo", False)
+    monkeypatch.setattr(bloqueos, "bloquear_lavadero", lambda sesion, lavadero_id: True)
     e = escenario_reservas(LUNES_7_00, "Lavadero Maximo Control", [700222011], dadas=DOS_ACTIVAS)
 
     en_paralelo(
