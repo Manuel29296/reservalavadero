@@ -7,12 +7,15 @@ versión de la reserva (ADR-011). Cada botón lleva solo identificadores; en cad
 pedir la reserva a la API, así el formulario no guarda datos en el bot.
 """
 
+from datetime import datetime, timedelta
+
 from telegram import Update
 from telegram.ext import Application, CallbackQueryHandler, ContextTypes
 
 from bot import teclados, textos
 from bot.api_cliente import ApiNoDisponible
-from bot.handlers.configuracion import _datos_error, _yo_con_opcion
+from bot.handlers import reservas
+from bot.handlers.configuracion import _configuracion, _datos_error, _yo_con_opcion
 from bot.handlers.inicio import _api, _codigo_error, _es_aviso_requerido, _mostrar_aviso, enviar_menu_aparte
 
 OPCION = "modificar_cancelar"
@@ -139,7 +142,135 @@ async def no_confirmar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> N
     await consulta.edit_message_text(textos.GESTION_SIN_CAMBIOS, reply_markup=teclados.teclado_menu_solo())
 
 
+# ---------------------------------------------------------------- HU-301: cambiar fecha y hora
+
+
+# RF-301, DEC-304: mismo lavadero, servicio y tipo; se elige otra fecha en que el lavadero atiende.
+async def elegir_fecha(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    partes = consulta.data.split(":")
+    reserva_id = int(partes[2])
+    pagina = int(partes[3]) if partes[1] == "mp" else 0
+    encontrada = await _buscar(update, contexto, reserva_id)
+    if encontrada is None:
+        return
+    grupo, _ = encontrada
+    config = await _configuracion(
+        _api(contexto), update.effective_user.id, grupo["lavadero_id"], consulta.edit_message_text, consulta.data
+    )
+    if config is None:
+        return
+    atiende = {d["dia_semana"] for d in config["horario"] if d["atiende"]}
+    dias = [reservas.hoy() + timedelta(days=n) for n in range(reservas.DIAS_A_MOSTRAR + 1)]
+    fechas = [d.isoformat() for d in dias if d.weekday() in atiende]
+    desde = pagina * reservas.FECHAS_POR_PAGINA
+    await consulta.edit_message_text(
+        textos.ELIJA_FECHA,
+        reply_markup=teclados.teclado_fechas_modificar(
+            reserva_id, fechas[desde : desde + reservas.FECHAS_POR_PAGINA], pagina,
+            len(fechas) > desde + reservas.FECHAS_POR_PAGINA,
+        ),
+    )
+
+
+async def _horas(update: Update, contexto: ContextTypes.DEFAULT_TYPE, grupo: dict, reserva: dict, fecha: str):
+    """GET disponibilidad sin contar la propia reserva (excluir_reserva_id). None si ya respondió."""
+    consulta = update.callback_query
+    try:
+        respuesta = await _api(contexto).solicitar(
+            "GET", f"/v1/lavaderos/{grupo['lavadero_id']}/disponibilidad", update.effective_user.id,
+            params={"servicio_id": reserva["servicio_id"], "tipo_vehiculo_id": reserva["tipo_vehiculo_id"],
+                    "fecha": fecha, "excluir_reserva_id": reserva["id"]},
+        )
+    except ApiNoDisponible:
+        await consulta.edit_message_text(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return None
+    if respuesta.status_code != 200:
+        await consulta.edit_message_text(
+            textos.error_gestion(_codigo_error(respuesta), _datos_error(respuesta)), reply_markup=teclados.teclado_menu_solo()
+        )
+        return None
+    return respuesta.json()["horas"]
+
+
+async def ver_horas(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    _, _, reserva_id, compacta = consulta.data.split(":")
+    encontrada = await _buscar(update, contexto, int(reserva_id))
+    if encontrada is None:
+        return
+    fecha = f"{compacta[:4]}-{compacta[4:6]}-{compacta[6:8]}"
+    horas = await _horas(update, contexto, *encontrada, fecha)
+    if horas is None:
+        return
+    texto = textos.horas_para_cambiar(fecha) if horas else textos.SIN_HORAS
+    await consulta.edit_message_text(texto, reply_markup=teclados.teclado_horas_modificar(int(reserva_id), horas))
+
+
+def _iso_local(compacta: str) -> str:
+    """"202612101400" -> "2026-12-10T14:00:00-05:00" (hora de Bogotá, DEC-565)."""
+    return f"{compacta[:4]}-{compacta[4:6]}-{compacta[6:8]}T{compacta[8:10]}:{compacta[10:12]}:00-05:00"
+
+
+# BR-313, AC-306: resumen con la hora anterior y la nueva, misma duración y precio.
+async def resumen_modificar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    _, _, reserva_id, compacta = consulta.data.split(":")
+    encontrada = await _buscar(update, contexto, int(reserva_id))
+    if encontrada is None:
+        return
+    grupo, reserva = encontrada
+    inicio = _iso_local(compacta)
+    fin = (datetime.fromisoformat(inicio) + timedelta(minutes=reserva["duracion_min"])).isoformat()
+    await consulta.edit_message_text(
+        textos.resumen_modificar(reserva, grupo["lavadero"], inicio, fin),
+        reply_markup=teclados.teclado_si_no(
+            f"ge:ms:{grupo['lavadero_id']}:{reserva['id']}:{reserva['version']}:{compacta}", "ge:no"
+        ),
+    )
+
+
+# RF-301, BR-303: la API valida todo al confirmar; si no hay cupo, ofrece las horas libres (AC-308).
+async def confirmar_modificar(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    _, _, lavadero_id, reserva_id, version, compacta = consulta.data.split(":")
+    usuario = update.effective_user
+    api = _api(contexto)
+    await consulta.edit_message_reply_markup(reply_markup=None)
+    responder = consulta.message.reply_text
+    try:
+        respuesta = await api.solicitar(
+            "POST", f"/v1/lavaderos/{int(lavadero_id)}/reservas/{int(reserva_id)}/modificacion", usuario.id,
+            json={"version_esperada": int(version), "nuevo_inicio": _iso_local(compacta)},
+        )
+    except ApiNoDisponible:
+        await responder(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code == 200:
+        await responder(textos.reserva_cambiada(respuesta.json()))
+        await enviar_menu_aparte(api, usuario.id, responder)
+        return
+    codigo, datos = _codigo_error(respuesta), _datos_error(respuesta)
+    if codigo == "cupo_agotado":
+        libres = datos.get("horas_libres", [])
+        await responder(
+            textos.CUPO_AGOTADO_HORAS if libres else textos.CUPO_AGOTADO_OTRA_FECHA,
+            reply_markup=teclados.teclado_horas_modificar(int(reserva_id), libres),
+        )
+        return
+    await responder(textos.error_gestion(codigo, datos), reply_markup=teclados.teclado_menu_solo())
+
+
 def registrar(aplicacion: Application) -> None:
+    # HU-301
+    aplicacion.add_handler(CallbackQueryHandler(elegir_fecha, pattern=r"^ge:(m:\d+|mp:\d+:\d+)$"))
+    aplicacion.add_handler(CallbackQueryHandler(ver_horas, pattern=r"^ge:mf:\d+:\d{8}$"))
+    aplicacion.add_handler(CallbackQueryHandler(resumen_modificar, pattern=r"^ge:mh:\d+:\d{12}$"))
+    aplicacion.add_handler(CallbackQueryHandler(confirmar_modificar, pattern=r"^ge:ms:\d+:\d+:\d+:\d{12}$"))
     aplicacion.add_handler(CallbackQueryHandler(abrir, pattern=rf"^op:{OPCION}$"))
     aplicacion.add_handler(CallbackQueryHandler(ver, pattern=r"^ge:r:\d+$"))
     aplicacion.add_handler(CallbackQueryHandler(no_confirmar, pattern=r"^ge:no$"))

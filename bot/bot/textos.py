@@ -917,3 +917,38 @@ def error_gestion(codigo: str | None, datos: dict) -> str:
     if codigo == "solo_cancelar":
         return "❌ El servicio ya no está disponible; solo puede cancelar la reserva.\n👉 Use ❌ Cancelar reserva."
     return error_reserva(codigo, datos)
+
+
+# HU-301: resumen con la hora anterior y la nueva (BR-313, AC-306) y resultado (RF-310).
+def _de_a(inicio_iso: str, fin_iso: str) -> str:
+    return f"{fecha_larga(inicio_iso)}, {hora_de(inicio_iso)} a {hora_de(fin_iso)}"
+
+
+def resumen_modificar(r: dict, lavadero: str, nuevo_inicio: str, nuevo_fin: str) -> str:
+    return "\n".join(
+        [
+            "⚠️ Confirme el cambio de su reserva:",
+            f"Lavadero: {lavadero}",
+            f"Servicio: {r['servicio']}",
+            f"Vehículo: {r['tipo_vehiculo']}",
+            f"Antes: {_de_a(r['inicio'], r['fin'])}",
+            f"Ahora: {_de_a(nuevo_inicio, nuevo_fin)}",
+            f"Duración: {r['duracion_min']} min",
+            f"Precio: {precio(r['precio'])}",
+        ]
+    )
+
+
+def reserva_cambiada(d: dict) -> str:
+    return "\n".join(
+        [
+            "✅ Reserva cambiada:",
+            f"Antes: {_de_a(d['anterior']['inicio'], d['anterior']['fin'])}",
+            *lineas_reserva_gestion(d, d["lavadero"]),
+            f"Estado: {d['estado']}",
+        ]
+    )
+
+
+def horas_para_cambiar(fecha_iso: str) -> str:
+    return f"🕒 Horas disponibles el {fecha_larga(fecha_iso)} para su reserva:"

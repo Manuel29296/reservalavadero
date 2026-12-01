@@ -82,3 +82,52 @@ def test_ac_305_a_no_confirmar_no_llama_a_la_api():
     consulta, _ = pulsar(gestion.no_confirmar, contexto_de(api), "ge:no")
     assert consulta.editados[-1][0] == textos.GESTION_SIN_CAMBIOS
     assert api.llamadas == []
+
+
+# ---------------------------------------------------------------- HU-301
+
+RUTA_DISP = ("GET", "/v1/lavaderos/10/disponibilidad")
+RUTA_MODIFICAR = ("POST", "/v1/lavaderos/10/reservas/21/modificacion")
+
+
+def test_hu_301_horas_sin_contar_la_propia_reserva():
+    cuerpo = {"horas": ["2026-12-10T14:00:00-05:00"], "maximo_alcanzado": False}
+    api = _api({RUTA_DISP: httpx.Response(200, json=cuerpo)})
+
+    consulta, _ = pulsar(gestion.ver_horas, contexto_de(api), "ge:mf:21:20261210")
+
+    assert _callbacks(consulta.editados[-1][1]) == ["ge:mh:21:202612101400", "ge:m:21", "ge:no"]
+
+
+def test_ac_306_resumen_con_hora_anterior_y_nueva_y_resultado():
+    consulta, _ = pulsar(gestion.resumen_modificar, contexto_de(_api()), "ge:mh:21:202612101400")
+    texto, teclado = consulta.editados[-1]
+    assert texto.splitlines()[4:8] == [
+        "Antes: mié 9 dic 2026, 10:00 a. m. a 11:00 a. m.",
+        "Ahora: jue 10 dic 2026, 2:00 p. m. a 3:00 p. m.",
+        "Duración: 60 min",
+        "Precio: $ 30.000",
+    ]
+    assert _callbacks(teclado) == ["ge:ms:10:21:1:202612101400", "ge:no"]
+
+    cambiada = {**R, "lavadero_id": 10, "lavadero": "Lavadero El Sol", "inicio": "2026-12-10T14:00:00-05:00",
+                "fin": "2026-12-10T15:00:00-05:00", "version": 2, "cancelado_por": None,
+                "anterior": {"inicio": R["inicio"], "fin": R["fin"]}}
+    api = _api({RUTA_MODIFICAR: httpx.Response(200, json=cambiada)})
+    _, mensaje = pulsar(gestion.confirmar_modificar, contexto_de(api), "ge:ms:10:21:1:202612101400")
+
+    assert api.llamadas[0][2] == {"version_esperada": 1, "nuevo_inicio": "2026-12-10T14:00:00-05:00"}
+    assert mensaje.enviados[0][0].splitlines()[:2] == [
+        "✅ Reserva cambiada:", "Antes: mié 9 dic 2026, 10:00 a. m. a 11:00 a. m."
+    ]
+
+
+def test_ac_308_sin_cupo_ofrece_las_horas_libres():
+    datos = {"horas_libres": ["2026-12-10T13:00:00-05:00"], "otra_fecha": False}
+    api = _api({RUTA_MODIFICAR: httpx.Response(409, json={"codigo": "cupo_agotado", "mensaje": "", "datos": datos})})
+
+    _, mensaje = pulsar(gestion.confirmar_modificar, contexto_de(api), "ge:ms:10:21:1:202612101400")
+
+    texto, teclado = mensaje.enviados[0]
+    assert texto == textos.CUPO_AGOTADO_HORAS
+    assert _callbacks(teclado)[0] == "ge:mh:21:202612101300"

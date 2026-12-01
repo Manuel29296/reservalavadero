@@ -444,3 +444,21 @@ def teclado_acciones_reserva(reserva_id: int) -> InlineKeyboardMarkup:
         [boton(textos.BOTON_CAMBIAR_HORA, f"ge:m:{int(reserva_id)}"),
          boton(textos.BOTON_CANCELAR_RESERVA, f"ge:c:{int(reserva_id)}")]
     )
+
+
+def teclado_fechas_modificar(reserva_id: int, fechas: Sequence[str], pagina: int, hay_mas: bool) -> InlineKeyboardMarkup:
+    """HU-301: fechas en que el lavadero atiende, 6 por página."""
+    botones = [boton(textos.fecha_corta(f), f"ge:mf:{int(reserva_id)}:{f.replace('-', '')}") for f in fechas]
+    filas = en_filas(botones)
+    if hay_mas:
+        filas.append([boton(textos.BOTON_MAS_FECHAS, f"ge:mp:{int(reserva_id)}:{pagina + 1}")])
+    filas.append([boton(textos.BOTON_VOLVER, f"ge:r:{int(reserva_id)}"), boton(textos.BOTON_CANCELAR, "ge:no")])
+    return InlineKeyboardMarkup(filas)
+
+
+def teclado_horas_modificar(reserva_id: int, horas: Sequence[str]) -> InlineKeyboardMarkup:
+    """HU-301: horas disponibles sin contar la propia reserva, 3 por fila."""
+    botones = [boton(textos.hora_de(h), f"ge:mh:{int(reserva_id)}:{_hora_compacta(h)}") for h in horas]
+    filas = en_filas(botones, por_fila=3)
+    filas.append([boton(textos.BOTON_OTRA_FECHA, f"ge:m:{int(reserva_id)}"), boton(textos.BOTON_CANCELAR, "ge:no")])
+    return InlineKeyboardMarkup(filas)
