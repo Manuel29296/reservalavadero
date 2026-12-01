@@ -8,6 +8,7 @@ COMUNES = ["asociarse_lavadero", "registrar_lavadero", "ingresar_codigo"]
 ADMINISTRADOR = [
     "agenda",
     "cancelar_reserva",
+    "reportes",
     "generar_codigo",
     "consultar_codigos",
     "anular_codigo",

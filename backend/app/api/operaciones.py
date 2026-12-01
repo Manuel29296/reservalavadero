@@ -80,6 +80,8 @@ PERMISO_POR_OPERACION: dict[tuple[str, str], str] = {
     ("GET", "/v1/yo/historial"): CLIENTE_ELEGIDO,
     # SPEC-005 RF-410, BR-406: historial de un cliente, solo el administrador del lavadero.
     ("GET", "/v1/lavaderos/{lavadero_id}/clientes/{usuario_id}/historial"): ADMINISTRADOR,
+    # SPEC-005 RF-403 a RF-409, BR-406: reportes, solo el administrador del lavadero.
+    ("GET", "/v1/lavaderos/{lavadero_id}/reportes/{tipo}"): ADMINISTRADOR,
 }
 
 

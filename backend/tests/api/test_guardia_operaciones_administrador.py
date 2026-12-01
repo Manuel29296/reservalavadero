@@ -159,6 +159,7 @@ def escenario(sesion, reloj):
             "servicio_id": basico.id,
             "reserva_id": reserva.id,
             "usuario_id": carlos.id,
+            "tipo": "estados",  # SPEC-005: reportes
         },
     }
 

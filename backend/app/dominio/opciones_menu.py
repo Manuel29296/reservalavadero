@@ -33,6 +33,8 @@ MODIFICAR_CANCELAR = "modificar_cancelar"  # HU-300, HU-301
 HISTORIAL = "historial"  # HU-306
 AGENDA = "agenda"  # HU-303, HU-304, HU-305
 CANCELAR_RESERVA = "cancelar_reserva"  # HU-302
+# SPEC-005 RF-408, DEC-413: "Reportes" solo para el administrador (lista los cinco comandos).
+REPORTES = "reportes"  # HU-402 a HU-406
 
 # BR-019: opciones comunes a persona sin rol, cliente y operario.
 _COMUNES = (ASOCIARSE_LAVADERO, REGISTRAR_LAVADERO, INGRESAR_CODIGO)
@@ -43,6 +45,7 @@ _POR_ROL: dict[str, tuple[str, ...]] = {
     "administrador": (
         AGENDA,
         CANCELAR_RESERVA,
+        REPORTES,
         GENERAR_CODIGO,
         CONSULTAR_CODIGOS,
         ANULAR_CODIGO,
