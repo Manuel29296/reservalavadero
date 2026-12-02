@@ -120,12 +120,15 @@ def test_ac_007_b_el_resumen_muestra_los_cuatro_datos_y_todavia_no_registra():
 
 
 def test_ac_007_a_al_confirmar_registra_quita_botones_y_muestra_que_es_administrador():
+    """DEC-574: tras registrar, pasa al contexto de administrador del lavadero nuevo, con los pasos para
+    configurarlo; el menú va en otro mensaje (DEC-546)."""
     yo = _yo([{**SOL, "rol": "administrador"}], {**SOL, "rol": "administrador"})
     api = ApiFalsa(
         {
             ("POST", "/v1/lavaderos"): httpx.Response(
                 201, json={"id": 10, **DATOS_EL_SOL, "estado": "En configuración"}
             ),
+            ("PUT", "/v1/yo/eleccion"): httpx.Response(200, json=yo),
             ("GET", "/v1/yo"): httpx.Response(200, json=yo),
         }
     )
@@ -136,16 +139,45 @@ def test_ac_007_a_al_confirmar_registra_quita_botones_y_muestra_que_es_administr
     assert estado == ConversationHandler.END
     assert consulta.botones_quitados  # guía: evita el doble clic
     assert api.llamadas[0] == ("POST", "/v1/lavaderos", DATOS_EL_SOL)
-    texto, _ = mensaje.enviados[0]
+    assert api.llamadas[1] == ("PUT", "/v1/yo/eleccion", {"lavadero_id": 10, "rol": "administrador"})
+    texto, teclado = mensaje.enviados[0]
     lineas = texto.splitlines()
-    assert lineas[0] == textos.lavadero_registrado("Lavadero El Sol")
-    assert "el lavadero queda en configuración" in lineas[0] and "usted lo administra" in lineas[0]
-    assert lineas[1] == "📍 Lavadero El Sol · 👤 Administrador"
+    assert lineas[0] == "✅ Lavadero «Lavadero El Sol» registrado. Ahora usted lo administra."
+    assert "puestos, tipos de vehículo, servicios y tarifas, y horario de atención" in lineas[1]
+    assert "Activar lavadero" in lineas[2]
+    assert teclado is None
+    texto_menu, _ = mensaje.enviados[1]
+    assert texto_menu.splitlines()[0] == "📍 Lavadero El Sol · 👤 Administrador"
     assert lavadero.CLAVE_FORMULARIO not in contexto.user_data
 
 
-def test_ac_007_c_administrador_de_a_registra_b_y_se_le_indica_como_trabajar_con_b():
-    """Su elección sigue en A (DEC-013, DEC-524); el bot le dice cómo pasar a B."""
+def test_ac_007_c_administrador_de_a_registra_b_y_pasa_a_administrar_b():
+    """DEC-574: aunque su elección estaba en A, queda como administrador de B (lo valida la API)."""
+    andes = {"lavadero_id": 5, "lavadero_nombre": "Lavadero Andes"}
+    bahia = {"lavadero_id": 11, "lavadero_nombre": "Lavadero Bahía"}
+    yo = _yo([{**andes, "rol": "administrador"}, {**bahia, "rol": "administrador"}], {**bahia, "rol": "administrador"})
+    yo["opciones"] = ["cambiar_contexto"]
+    api = ApiFalsa(
+        {
+            ("POST", "/v1/lavaderos"): httpx.Response(
+                201, json={"id": 11, **DATOS_EL_SOL, "nombre": "Lavadero Bahía", "estado": "En configuración"}
+            ),
+            ("PUT", "/v1/yo/eleccion"): httpx.Response(200, json=yo),
+        }
+    )
+
+    _, _, mensaje = _pulsar(lavadero.confirmar_registro, _formulario_completo(api), "lav:si")
+
+    assert api.llamadas[1] == ("PUT", "/v1/yo/eleccion", {"lavadero_id": 11, "rol": "administrador"})
+    assert mensaje.enviados[0][0] == textos.lavadero_registrado_con_pasos("Lavadero Bahía")
+    texto_menu, teclado = mensaje.enviados[1]
+    assert texto_menu.splitlines()[0] == "📍 Lavadero Bahía · 👤 Administrador"
+    assert "op:cambiar_contexto" in _callbacks(teclado)
+    assert textos.PISTA_CAMBIAR_CONTEXTO not in texto_menu
+
+
+def test_dec_574_si_no_se_pudo_pasar_a_administrador_se_indica_como_cambiar():
+    """Respaldo: si la elección no se guardó, queda el comportamiento anterior (DEC-013, DEC-524)."""
     andes = {"lavadero_id": 5, "lavadero_nombre": "Lavadero Andes"}
     yo = _yo(
         [{**andes, "rol": "administrador"}, {"lavadero_id": 11, "lavadero_nombre": "Lavadero Bahía", "rol": "administrador"}],
@@ -157,6 +189,7 @@ def test_ac_007_c_administrador_de_a_registra_b_y_se_le_indica_como_trabajar_con
             ("POST", "/v1/lavaderos"): httpx.Response(
                 201, json={"id": 11, **DATOS_EL_SOL, "nombre": "Lavadero Bahía", "estado": "En configuración"}
             ),
+            ("PUT", "/v1/yo/eleccion"): ApiNoDisponible("ReadTimeout"),
             ("GET", "/v1/yo"): httpx.Response(200, json=yo),
         }
     )
@@ -367,7 +400,10 @@ def test_ac_006_c_operario_de_a_queda_cliente_y_sigue_trabajando_como_operario()
 
 def test_ac_026_a_la_lista_muestra_solo_los_lavaderos_que_entrega_la_api():
     api = ApiFalsa(
-        {("GET", "/v1/lavaderos/activos"): httpx.Response(200, json=[{"id": 10, "nombre": "Lavadero El Sol"}])}
+        {
+            ("GET", "/v1/lavaderos/activos"): httpx.Response(200, json=[{"id": 10, "nombre": "Lavadero El Sol"}]),
+            ("GET", "/v1/yo"): httpx.Response(200, json=YO_SIN_ROL),
+        }
     )
 
     _, consulta, _ = _pulsar(lavadero.mostrar_lavaderos, _contexto(api), "op:asociarse_lavadero")
@@ -378,8 +414,47 @@ def test_ac_026_a_la_lista_muestra_solo_los_lavaderos_que_entrega_la_api():
     assert _callbacks(teclado) == ["asoc:10", "asoc:codigo", "menu"]
 
 
+def test_dec_573_la_lista_no_muestra_los_lavaderos_donde_ya_tiene_un_rol():
+    """Presentación: administrador, operario o cliente en un lavadero lo quitan de la lista (la API no cambia)."""
+    activos = [{"id": 10, "nombre": "Lavadero El Sol"}, {"id": 20, "nombre": "Lavadero Luna"},
+               {"id": 30, "nombre": "Lavadero Estrella"}, {"id": 40, "nombre": "Lavadero Mar"}]
+    roles = [{"lavadero_id": 10, "lavadero_nombre": "Lavadero El Sol", "rol": "administrador"},
+             {"lavadero_id": 20, "lavadero_nombre": "Lavadero Luna", "rol": "operario"},
+             {"lavadero_id": 30, "lavadero_nombre": "Lavadero Estrella", "rol": "cliente"}]
+    yo = _yo(roles, roles[0])
+    api = ApiFalsa(
+        {
+            ("GET", "/v1/lavaderos/activos"): httpx.Response(200, json=activos),
+            ("GET", "/v1/yo"): httpx.Response(200, json=yo),
+        }
+    )
+
+    _, consulta, _ = _pulsar(lavadero.mostrar_lavaderos, _contexto(api), "op:asociarse_lavadero")
+
+    texto, teclado = consulta.editados[0]
+    assert texto == textos.ELIJA_LAVADERO
+    assert _callbacks(teclado) == ["asoc:40", "asoc:codigo", "menu"]
+
+
+def test_dec_573_si_ya_tiene_rol_en_todos_se_informa_que_no_hay_lavaderos():
+    roles = [{"lavadero_id": 10, "lavadero_nombre": "Lavadero El Sol", "rol": "cliente"}]
+    api = ApiFalsa(
+        {
+            ("GET", "/v1/lavaderos/activos"): httpx.Response(200, json=[{"id": 10, "nombre": "Lavadero El Sol"}]),
+            ("GET", "/v1/yo"): httpx.Response(200, json=_yo(roles, roles[0])),
+        }
+    )
+
+    _, consulta, _ = _pulsar(lavadero.mostrar_lavaderos, _contexto(api), "op:asociarse_lavadero")
+
+    assert consulta.editados[0][0] == textos.SIN_LAVADEROS_ACTIVOS
+    assert _callbacks(consulta.editados[0][1]) == ["asoc:codigo", "menu"]
+
+
 def test_ac_026_a_sin_lavaderos_activos_se_informa_y_se_ofrece_escribir_el_codigo():
-    api = ApiFalsa({("GET", "/v1/lavaderos/activos"): httpx.Response(200, json=[])})
+    api = ApiFalsa(
+        {("GET", "/v1/lavaderos/activos"): httpx.Response(200, json=[]), ("GET", "/v1/yo"): httpx.Response(200, json=YO_SIN_ROL)}
+    )
 
     _, consulta, _ = _pulsar(lavadero.mostrar_lavaderos, _contexto(api), "op:asociarse_lavadero")
 
@@ -662,7 +737,13 @@ def test_dec_531_ac_079_segunda_confirmacion_simultanea_recibe_texto_neutro():
     yo = _yo([{**SOL, "rol": "administrador"}], {**SOL, "rol": "administrador"})
     creado = httpx.Response(201, json={"id": 10, **DATOS_EL_SOL, "estado": "En configuración"})
     duplicado = httpx.Response(409, json={"codigo": "lavadero_duplicado", "mensaje": "", "datos": {}})
-    primera = ApiFalsa({("POST", "/v1/lavaderos"): creado, ("GET", "/v1/yo"): httpx.Response(200, json=yo)})
+    primera = ApiFalsa(
+        {
+            ("POST", "/v1/lavaderos"): creado,
+            ("PUT", "/v1/yo/eleccion"): httpx.Response(200, json=yo),
+            ("GET", "/v1/yo"): httpx.Response(200, json=yo),
+        }
+    )
     segunda = ApiFalsa({("POST", "/v1/lavaderos"): duplicado})
 
     _, consulta, _ = _pulsar(lavadero.confirmar_registro, _formulario_completo(primera), "lav:si")

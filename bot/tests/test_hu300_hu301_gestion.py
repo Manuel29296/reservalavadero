@@ -99,6 +99,37 @@ def test_hu_301_horas_sin_contar_la_propia_reserva():
     assert _callbacks(consulta.editados[-1][1]) == ["ge:mh:21:202612101400", "ge:m:21", "ge:no"]
 
 
+def test_dec_577_cambiar_la_hora_no_ofrece_fechas_sin_horas(monkeypatch):
+    """Las fechas sin ninguna hora disponible (sin contar la propia reserva) no se muestran."""
+    from datetime import date
+
+    from bot.handlers import reservas
+
+    monkeypatch.setattr(reservas, "hoy", lambda: date(2026, 12, 7))  # lunes
+    config = {"rol": "cliente", "lavadero": {"id": 10, "nombre": "Lavadero El Sol", "estado": "Activo"},
+              "horario": [{"dia_semana": d, "atiende": d < 5, "apertura": "08:00", "cierre": "17:00"} for d in range(7)],
+              "ofertas": []}
+    sin_horas = {"2026-12-07", "2026-12-08"}
+
+    class ApiPorFecha(ApiFalsa):
+        async def solicitar(self, metodo, ruta, telegram_id, json=None, params=None):
+            if ruta == "/v1/lavaderos/10/disponibilidad":
+                fecha = params["fecha"]
+                assert params["excluir_reserva_id"] == 21
+                return httpx.Response(200, json={"horas": [] if fecha in sin_horas else [f"{fecha}T10:00:00-05:00"]})
+            return await super().solicitar(metodo, ruta, telegram_id, json=json, params=params)
+
+    api = ApiPorFecha({("GET", "/v1/yo"): httpx.Response(200, json=YO), RUTA_ACTIVAS: httpx.Response(200, json=ACTIVAS),
+                       ("GET", "/v1/lavaderos/10/configuracion"): httpx.Response(200, json=config)})
+
+    consulta, _ = pulsar(gestion.elegir_fecha, contexto_de(api), "ge:m:21")
+
+    texto, teclado = consulta.editados[-1]
+    assert texto == textos.ELIJA_FECHA
+    assert _callbacks(teclado)[0] == "ge:mf:21:20261209"
+    assert "ge:mf:21:20261207" not in _callbacks(teclado) and "ge:mf:21:20261208" not in _callbacks(teclado)
+
+
 def test_ac_306_resumen_con_hora_anterior_y_nueva_y_resultado():
     consulta, _ = pulsar(gestion.resumen_modificar, contexto_de(_api()), "ge:mh:21:202612101400")
     texto, teclado = consulta.editados[-1]

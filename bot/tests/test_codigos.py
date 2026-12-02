@@ -133,15 +133,19 @@ def test_ac_012_a_al_confirmar_genera_quita_botones_y_muestra_el_codigo_con_su_v
     assert consulta.botones_quitados  # guía: evita el doble clic
     assert api.llamadas[0] == ("POST", "/v1/lavaderos/10/codigos", None)
     texto, teclado = mensaje.enviados[0]
+    # DEC-578: el código se explica: para qué sirve, cómo lo usa el operario, vencimiento y un solo uso.
     assert texto.splitlines() == [
         "✅ Código de operario: ABCD2345",
-        "Compártalo con quien será operario; vence el sáb 21 nov 2026, 10:00 a. m.",
+        "Este código sirve para agregar a un empleado (operario) a su lavadero. Envíeselo; él debe abrir "
+        "este bot, tocar ➕ Más opciones → Tengo un código de operario y escribirlo.",
+        "Vence en 24 horas (el sáb 21 nov 2026, 10:00 a. m.) y sirve una sola vez.",
     ]
     # DEC-546: el código va solo, sin botones, y el menú en otro mensaje.
     assert teclado is None
     texto_menu, teclado_menu = mensaje.enviados[1]
     assert texto_menu.splitlines()[0] == "📍 Lavadero El Sol · 👤 Administrador"
     assert "op:generar_codigo" in _callbacks(teclado_menu)
+    assert textos.BOTONES_OPCION["generar_codigo"] == "👷 Invitar operario"
     assert "ABCD2345" not in texto_menu
     assert consulta.editados == []  # nada edita el mensaje del código
 

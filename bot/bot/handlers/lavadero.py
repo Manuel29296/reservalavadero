@@ -215,6 +215,22 @@ async def confirmar_registro(update: Update, contexto: ContextTypes.DEFAULT_TYPE
         return _terminar(contexto)
 
     lavadero = respuesta.json()
+    # DEC-574: la persona recién registró el lavadero; se le pasa al contexto de administrador de ese
+    # lavadero con la misma operación de elegir (PUT /v1/yo/eleccion), que la API valida (BR-018).
+    try:
+        respuesta_eleccion = await api.solicitar(
+            "PUT",
+            "/v1/yo/eleccion",
+            usuario.id,
+            json={"lavadero_id": int(lavadero["id"]), "rol": "administrador"},
+        )
+    except ApiNoDisponible:
+        respuesta_eleccion = None
+    if respuesta_eleccion is not None and respuesta_eleccion.status_code == 200:
+        # El resultado con los pasos se guarda como mensaje propio y el menú va aparte (DEC-546).
+        await responder(textos.lavadero_registrado_con_pasos(lavadero["nombre"]))
+        await enviar_menu_aparte(api, usuario.id, responder, respuesta_eleccion.json())
+        return _terminar(contexto)
     try:
         respuesta_yo = await api.solicitar("GET", "/v1/yo", usuario.id)
     except ApiNoDisponible:
@@ -251,6 +267,7 @@ async def mostrar_lavaderos(update: Update, contexto: ContextTypes.DEFAULT_TYPE)
         if _es_aviso_requerido(respuesta):
             await _mostrar_aviso(api, usuario.id, editar)  # BR-001
             return
+        respuesta_yo = await api.solicitar("GET", "/v1/yo", usuario.id)
     except ApiNoDisponible:
         await editar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
         return
@@ -258,6 +275,11 @@ async def mostrar_lavaderos(update: Update, contexto: ContextTypes.DEFAULT_TYPE)
         await editar(textos.ERROR_INESPERADO, reply_markup=teclados.teclado_reintentar(consulta.data))
         return
     lavaderos = respuesta.json()
+    if respuesta_yo.status_code == 200:
+        # DEC-573: solo presentación. No se ofrecen los lavaderos donde la persona ya tiene un rol
+        # (administrador, operario o cliente); la API sigue permitiendo asociarse por enlace o código.
+        propios = {int(r["lavadero_id"]) for r in respuesta_yo.json().get("roles", [])}
+        lavaderos = [lav for lav in lavaderos if int(lav["id"]) not in propios]
     texto = textos.ELIJA_LAVADERO if lavaderos else textos.SIN_LAVADEROS_ACTIVOS
     await editar(texto, reply_markup=teclados.teclado_lavaderos_activos(lavaderos))
 

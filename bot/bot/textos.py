@@ -48,10 +48,10 @@ MENU_ELIJA_CONTEXTO = "⚠️ Elija con qué lavadero y rol quiere trabajar."
 
 # Botones de las opciones que entrega la API (códigos de BR-019; máximo 24 caracteres).
 BOTONES_OPCION = {
-    "asociarse_lavadero": "📍 Asociarme a lavadero",
-    "registrar_lavadero": "📍 Registrar lavadero",
-    "ingresar_codigo": "🔑 Ingresar código",
-    "generar_codigo": "🔑 Generar código",
+    "asociarse_lavadero": "📍 Unirme como cliente a un lavadero",
+    "registrar_lavadero": "📍 Registrar mi lavadero",
+    "ingresar_codigo": "🔑 Tengo un código de operario",
+    "generar_codigo": "👷 Invitar operario",
     "consultar_codigos": "🔑 Ver códigos",
     "anular_codigo": "🔑 Anular código",
     "ver_operarios": "👤 Ver operarios",
@@ -102,9 +102,31 @@ def boton_contexto(lavadero_nombre: str, rol: str) -> str:
 
 
 def contexto_cambiado(yo: dict) -> str:
-    """AC-021 a: el bot indica con qué rol y en qué lavadero trabaja ahora."""
+    """AC-021 a: el bot indica con qué rol y en qué lavadero trabaja ahora (DEC-575: tono de bienvenida)."""
     eleccion = yo["eleccion"]
-    return f"✅ Ahora trabaja como {eleccion['rol']} en {eleccion['lavadero_nombre']}."
+    return f"👋 ¡Bienvenido a {eleccion['lavadero_nombre']}! Ingresó como {eleccion['rol']}."
+
+
+# DEC-572: opciones comunes a todos los roles (BR-019); el menú las agrupa en «Más opciones».
+OPCIONES_MAS = ("asociarse_lavadero", "registrar_lavadero", "ingresar_codigo")
+BOTON_MAS_OPCIONES = "➕ Más opciones"
+# Después de un código no válido: el botón largo de «Más opciones» no cabe en la guía (24 caracteres).
+BOTON_OTRO_CODIGO = "🔑 Escribir otro código"
+# Una línea por opción que explica para qué sirve (guía: máximo 4 líneas con el encabezado).
+EXPLICACION_OPCION_MAS = {
+    "asociarse_lavadero": "• Unirme como cliente: para reservar en un lavadero de la lista.",
+    "registrar_lavadero": "• Registrar mi lavadero: para crear y administrar el suyo.",
+    "ingresar_codigo": "• Tengo un código de operario: para trabajar en un lavadero que lo invitó.",
+}
+
+
+def mas_opciones(yo: dict, opciones: list[str]) -> str:
+    """DEC-572: encabezado del contexto y qué hace cada opción de «Más opciones»."""
+    return "\n".join([cabecera(yo), *(EXPLICACION_OPCION_MAS[o] for o in opciones)])
+
+
+# DEC-576: texto que el bot no espera fuera de un flujo.
+NO_ENTENDI = "No entendí ese mensaje 🤔. Use los botones del menú."
 
 
 # BR-002: rechazos por permisos (403 de la API). Qué pasó y qué hacer, sin datos ajenos.
@@ -177,6 +199,16 @@ def lavadero_registrado(nombre: str) -> str:
     return (
         f"✅ Lavadero «{nombre}» registrado: el lavadero queda en configuración "
         "y usted lo administra."
+    )
+
+
+def lavadero_registrado_con_pasos(nombre: str) -> str:
+    """DEC-574: tras registrar, la persona ya trabaja como administrador; se le dicen los pasos para configurarlo."""
+    return (
+        f"✅ Lavadero «{nombre}» registrado. Ahora usted lo administra.\n"
+        "👉 Configúrelo en este orden: puestos, tipos de vehículo, servicios y tarifas, "
+        "y horario de atención.\n"
+        "Después toque «Activar lavadero» para abrirlo a los clientes."
     )
 
 
@@ -276,7 +308,9 @@ def codigo_generado(codigo: str, vence_en_iso: str) -> str:
     DEC-546: va en un mensaje propio, sin botones, que nunca se edita."""
     return (
         f"✅ Código de operario: {codigo}\n"
-        f"Compártalo con quien será operario; vence el {fecha_hora(vence_en_iso)}"
+        "Este código sirve para agregar a un empleado (operario) a su lavadero. Envíeselo; "
+        "él debe abrir este bot, tocar ➕ Más opciones → Tengo un código de operario y escribirlo.\n"
+        f"Vence en 24 horas (el {fecha_hora(vence_en_iso)}) y sirve una sola vez."
     )
 
 
@@ -718,6 +752,8 @@ BOTON_OTRA_FECHA = "📅 Otra fecha"
 ELIJA_TIPO_VEHICULO = "🚗 ¿Qué vehículo va a lavar?"
 SIN_OFERTAS = "⚠️ Este lavadero todavía no tiene servicios para reservar.\n👉 Vuelva más tarde."
 ELIJA_FECHA = "📅 Elija la fecha:"
+# DEC-577: ninguna fecha tiene horas disponibles (por ejemplo, todo ocupado o ya pasó el cierre).
+SIN_FECHAS = "⚠️ No hay fechas con horas disponibles por ahora.\n👉 Intente más tarde o elija otro servicio."
 RESERVA_CANCELADA = "❌ Operación cancelada. No se creó ninguna reserva."
 SIN_HORAS = "⚠️ No quedan horas disponibles ese día.\n👉 Elija otra fecha."
 

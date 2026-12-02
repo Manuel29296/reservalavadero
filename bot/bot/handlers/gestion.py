@@ -163,8 +163,19 @@ async def elegir_fecha(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> N
         return
     atiende = {d["dia_semana"] for d in config["horario"] if d["atiende"]}
     dias = [reservas.hoy() + timedelta(days=n) for n in range(reservas.DIAS_A_MOSTRAR + 1)]
-    fechas = [d.isoformat() for d in dias if d.weekday() in atiende]
+    candidatas = [d.isoformat() for d in dias if d.weekday() in atiende]
+
+    async def horas_de(fecha: str) -> list[str] | None:
+        return await _horas(update, contexto, grupo, encontrada[1], fecha)
+
     desde = pagina * reservas.FECHAS_POR_PAGINA
+    # DEC-577: solo las fechas con alguna hora disponible (sin contar la propia reserva).
+    fechas = await reservas.fechas_con_horas(candidatas, horas_de, desde + reservas.FECHAS_POR_PAGINA + 1)
+    if fechas is None:
+        return
+    if not fechas:
+        await consulta.edit_message_text(textos.SIN_FECHAS, reply_markup=teclados.teclado_fechas_modificar(reserva_id, [], 0, False))
+        return
     await consulta.edit_message_text(
         textos.ELIJA_FECHA,
         reply_markup=teclados.teclado_fechas_modificar(

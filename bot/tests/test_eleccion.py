@@ -85,7 +85,7 @@ def test_ac_021_a_cliente_de_a_y_c_elige_c_y_el_bot_indica_que_trabaja_como_clie
     assert api.llamadas == [("PUT", "/v1/yo/eleccion", {"lavadero_id": 30, "rol": "cliente"})]
     texto, teclado = consulta.editados[0]
     lineas = texto.splitlines()
-    assert lineas[0] == "✅ Ahora trabaja como cliente en Lavadero Estrella."
+    assert lineas[0] == "👋 ¡Bienvenido a Lavadero Estrella! Ingresó como cliente."
     assert lineas[1] == "📍 Lavadero Estrella · 👤 Cliente"
     assert len(lineas) <= 4
     # Sigue teniendo las dos asociaciones: puede volver a cambiar.
@@ -162,12 +162,8 @@ def test_dec_505_con_eleccion_y_varias_opciones_el_menu_ofrece_cambiar_lavadero_
     assert texto.splitlines() == ["📍 Lavadero El Sol · 👤 Cliente", textos.MENU_ELIJA_OPCION]
     # DEC-506: solo las implementadas; desde HU-003 y HU-002 también registrar y asociarse,
     # y desde HU-005 ingresar código.
-    assert _callbacks(teclado) == [
-        "op:asociarse_lavadero",
-        "op:registrar_lavadero",
-        "op:ingresar_codigo",
-        "op:cambiar_contexto",
-    ]
+    # DEC-572: las opciones comunes van dentro de «➕ Más opciones»; cambiar de lavadero o rol queda a la vista.
+    assert _callbacks(teclado) == ["op:cambiar_contexto", "op:mas_opciones"]
 
 
 # ---------------------------------------------------------------- Enrutamiento y estilo
@@ -254,7 +250,7 @@ def test_ac_021_c_elegir_el_rol_administrador_muestra_el_nuevo_contexto():
 
     assert api.llamadas == [("PUT", "/v1/yo/eleccion", {"lavadero_id": 10, "rol": "administrador"})]
     lineas = consulta.editados[0][0].splitlines()
-    assert lineas[0] == "✅ Ahora trabaja como administrador en Lavadero El Sol."
+    assert lineas[0] == "👋 ¡Bienvenido a Lavadero El Sol! Ingresó como administrador."
     assert lineas[1] == "📍 Lavadero El Sol · 👤 Administrador"
 
 

@@ -86,7 +86,26 @@ async def elegir_tipo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> No
     )
 
 
-# RF-200: fechas en las que el lavadero atiende, desde hoy, 6 por página.
+async def fechas_con_horas(candidatas: list[str], horas_de, necesarias: int) -> list[str] | None:
+    """DEC-577: de las fechas en que el lavadero atiende, solo las que tienen alguna hora disponible.
+
+    Pregunta a la API fecha por fecha (en orden) y se detiene al reunir las que hacen falta para
+    la página pedida más una, para saber si hay "Más fechas". `horas_de` devuelve las horas de la
+    fecha, o None si ya respondió un error o rechazo (entonces no se sigue).
+    """
+    encontradas: list[str] = []
+    for fecha in candidatas:
+        horas = await horas_de(fecha)
+        if horas is None:
+            return None
+        if horas:
+            encontradas.append(fecha)
+            if len(encontradas) >= necesarias:
+                break
+    return encontradas
+
+
+# RF-200: fechas en las que el lavadero atiende y tienen horas disponibles, desde hoy, 6 por página.
 async def elegir_fecha(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
     consulta = update.callback_query
     await consulta.answer()
@@ -98,13 +117,34 @@ async def elegir_fecha(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> N
         return
     atiende = {d["dia_semana"] for d in config["horario"] if d["atiende"]}
     dias = [hoy() + timedelta(days=n) for n in range(DIAS_A_MOSTRAR + 1)]
-    fechas = [d.isoformat() for d in dias if d.weekday() in atiende]
+    candidatas = [d.isoformat() for d in dias if d.weekday() in atiende]
+
+    async def horas_de(fecha: str) -> list[str] | None:
+        datos = await _disponibilidad(update, contexto, lavadero_id, tipo_id, servicio_id, fecha)
+        if datos is None:
+            return None
+        if datos.get("maximo_alcanzado"):
+            # RF-201, BR-208: en el máximo de reservas activas no hay horas en ninguna fecha.
+            await consulta.edit_message_text(
+                textos.maximo_alcanzado(datos.get("maximo")), reply_markup=teclados.teclado_menu_solo()
+            )
+            return None
+        return datos["horas"]
+
     desde = pagina * FECHAS_POR_PAGINA
-    pagina_fechas = fechas[desde : desde + FECHAS_POR_PAGINA]
+    fechas = await fechas_con_horas(candidatas, horas_de, desde + FECHAS_POR_PAGINA + 1)
+    if fechas is None:
+        return
+    if not fechas:
+        await consulta.edit_message_text(
+            textos.SIN_FECHAS, reply_markup=teclados.teclado_fechas_reserva(lavadero_id, tipo_id, servicio_id, [], 0, False)
+        )
+        return
     await consulta.edit_message_text(
         textos.ELIJA_FECHA,
         reply_markup=teclados.teclado_fechas_reserva(
-            lavadero_id, tipo_id, servicio_id, pagina_fechas, pagina, len(fechas) > desde + FECHAS_POR_PAGINA
+            lavadero_id, tipo_id, servicio_id, fechas[desde : desde + FECHAS_POR_PAGINA], pagina,
+            len(fechas) > desde + FECHAS_POR_PAGINA,
         ),
     )
 

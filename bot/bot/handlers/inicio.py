@@ -12,7 +12,14 @@ from typing import Any
 
 import httpx
 from telegram import InlineKeyboardMarkup, Update, User
-from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    ContextTypes,
+    MessageHandler,
+    filters,
+)
 
 from bot import perfil, teclados, textos
 from bot.api_cliente import ApiNoDisponible, ClienteApi
@@ -304,8 +311,74 @@ async def elegir_contexto(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -
     await editar(f"{textos.contexto_cambiado(yo)}\n{texto}", reply_markup=teclado)
 
 
+# DEC-572: «➕ Más opciones». Las opciones salen de lo que entrega la API (BR-019); el bot solo
+# las agrupa en una pantalla aparte con una línea que explica para qué sirve cada una.
+async def mas_opciones(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    usuario = update.effective_user
+    api = _api(contexto)
+    editar = consulta.edit_message_text
+    try:
+        respuesta = await api.solicitar("GET", "/v1/yo", usuario.id)
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, editar)  # BR-001
+            return
+    except ApiNoDisponible:
+        await editar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code != 200:
+        await editar(textos.ERROR_INESPERADO, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    yo = respuesta.json()
+    opciones = teclados.opciones_mas(yo.get("opciones", []))
+    if not opciones:
+        # Botón viejo: la API ya no ofrece esas opciones; se muestra el menú vigente.
+        texto, teclado = _vista_menu(yo)
+        await editar(texto, reply_markup=teclado)
+        return
+    await editar(textos.mas_opciones(yo, opciones), reply_markup=teclados.teclado_mas_opciones(opciones))
+
+
+# DEC-576: marca por llamada de si la persona estaba dentro de un flujo (formulario abierto) cuando
+# llegó su texto. Se calcula ANTES de que los formularios lo atiendan (grupo -1), porque al terminar
+# borran su marca y, si no, el aviso de «no entendí» saldría también después de un texto válido.
+GRUPO_ANTES = -1
+GRUPO_DESPUES = 9
+CLAVE_EN_FLUJO = "_texto_en_flujo"
+
+
+def _claves_de_flujo() -> tuple[str, ...]:
+    # Importación tardía: lavadero.py y configuracion.py importan este módulo.
+    from bot.handlers import configuracion, lavadero
+
+    return (
+        lavadero.CLAVE_FORMULARIO,
+        lavadero.CLAVE_CODIGO,
+        lavadero.CLAVE_INVITACION,
+        configuracion.CLAVE_TEXTO,
+    )
+
+
+async def marcar_texto_en_flujo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    contexto.user_data[CLAVE_EN_FLUJO] = any(c in contexto.user_data for c in _claves_de_flujo())
+
+
+# DEC-576: texto que el bot no espera (fuera de un flujo): se dice y se muestra el menú del rol.
+async def texto_inesperado(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    if contexto.user_data.pop(CLAVE_EN_FLUJO, False):
+        return  # lo atiende el formulario abierto
+    await update.effective_message.reply_text(textos.NO_ENTENDI)
+    await _inicio(update.effective_user, update.effective_message.reply_text, contexto)
+
+
 def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CommandHandler("start", cmd_start))
+    # DEC-576
+    texto = filters.TEXT & ~filters.COMMAND
+    aplicacion.add_handler(MessageHandler(texto, marcar_texto_en_flujo), group=GRUPO_ANTES)
+    aplicacion.add_handler(MessageHandler(texto, texto_inesperado), group=GRUPO_DESPUES)
+    aplicacion.add_handler(CallbackQueryHandler(mas_opciones, pattern=r"^op:mas_opciones$"))
     aplicacion.add_handler(CallbackQueryHandler(aceptar_aviso, pattern=r"^aviso:si:\d+$"))
     aplicacion.add_handler(CallbackQueryHandler(rechazar_aviso, pattern=r"^aviso:no$"))
     aplicacion.add_handler(CallbackQueryHandler(ver_menu, pattern=r"^(menu|inicio)$"))

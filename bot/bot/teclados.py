@@ -100,12 +100,31 @@ def teclado_menu(
     opciones: Sequence[str], implementadas: frozenset[str] | None = None
 ) -> InlineKeyboardMarkup | None:
     disponibles = OPCIONES_IMPLEMENTADAS if implementadas is None else implementadas
-    botones = [
-        boton(textos.BOTONES_OPCION[codigo], f"op:{codigo}")
-        for codigo in opciones
-        if codigo in disponibles and codigo in textos.BOTONES_OPCION
-    ]
-    return InlineKeyboardMarkup(en_filas(botones)) if botones else None
+    validas = [c for c in opciones if c in disponibles and c in textos.BOTONES_OPCION]
+    # DEC-572: las opciones comunes a todos los roles van dentro de «➕ Más opciones»; solo cuando la
+    # persona no tiene ninguna otra (sin rol) se muestran directamente.
+    principales = [c for c in validas if c not in textos.OPCIONES_MAS]
+    comunes = [c for c in validas if c in textos.OPCIONES_MAS]
+    if not principales:
+        botones = [boton(textos.BOTONES_OPCION[c], f"op:{c}") for c in comunes]
+        return InlineKeyboardMarkup([[b] for b in botones]) if botones else None
+    botones = [boton(textos.BOTONES_OPCION[c], f"op:{c}") for c in principales]
+    if comunes:
+        botones.append(boton(textos.BOTON_MAS_OPCIONES, "op:mas_opciones"))
+    return InlineKeyboardMarkup(en_filas(botones))
+
+
+def opciones_mas(opciones: Sequence[str], implementadas: frozenset[str] | None = None) -> list[str]:
+    """Opciones de «➕ Más opciones» que la API ofrece y el bot ya sabe atender (DEC-572)."""
+    disponibles = OPCIONES_IMPLEMENTADAS if implementadas is None else implementadas
+    return [c for c in textos.OPCIONES_MAS if c in opciones and c in disponibles]
+
+
+# DEC-572: pantalla de «➕ Más opciones»: un botón por opción (llevan texto largo) y ⬅️ Volver al menú.
+def teclado_mas_opciones(opciones: Sequence[str]) -> InlineKeyboardMarkup:
+    filas = [[boton(textos.BOTONES_OPCION[c], f"op:{c}")] for c in opciones]
+    filas.append([boton(textos.BOTON_VOLVER, "menu")])
+    return InlineKeyboardMarkup(filas)
 
 
 # HU-008, RF-011: un botón por cada lavadero y rol propio que entrega la API (el bot no los decide).
@@ -203,7 +222,7 @@ def teclado_reintentar_codigo() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [
             [
-                boton(textos.BOTONES_OPCION["ingresar_codigo"], "op:ingresar_codigo"),
+                boton(textos.BOTON_OTRO_CODIGO, "op:ingresar_codigo"),
                 boton(textos.BOTON_MENU, "menu"),
             ]
         ]

@@ -6,7 +6,7 @@ AC-229 (muestra las horas que entrega la API, en hora de Bogotá), RF-211 (handl
 API falsa; datos ficticios.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -53,13 +53,34 @@ def disponibilidad(horas):
     }
 
 
-def _api(extra=None):
-    return ApiFalsa(
+class ApiPorFecha(ApiFalsa):
+    """API falsa cuya disponibilidad depende de la fecha pedida (DEC-577). Por defecto, todas tienen horas."""
+
+    def __init__(self, respuestas, sin_horas=(), maximo=False):
+        super().__init__(respuestas)
+        self.sin_horas = set(sin_horas)
+        self.maximo = maximo
+        self.fechas_pedidas = []
+
+    async def solicitar(self, metodo, ruta, telegram_id, json=None, params=None):
+        if (metodo, ruta) == RUTA_DISPONIBILIDAD and RUTA_DISPONIBILIDAD not in self.respuestas:
+            self.llamadas.append((metodo, ruta, json))
+            fecha = params["fecha"]
+            self.fechas_pedidas.append(fecha)
+            horas = [] if fecha in self.sin_horas or self.maximo else [f"{fecha}T10:00:00-05:00"]
+            cuerpo = {**disponibilidad(horas), "fecha": fecha, "maximo_alcanzado": self.maximo, "maximo": 3}
+            return httpx.Response(200, json=cuerpo)
+        return await super().solicitar(metodo, ruta, telegram_id, json=json, params=params)
+
+
+def _api(extra=None, **opciones):
+    return ApiPorFecha(
         {
             ("GET", "/v1/yo"): httpx.Response(200, json=YO_CLIENTE),
             RUTA_CONFIG: httpx.Response(200, json=CONFIG),
             **(extra or {}),
-        }
+        },
+        **opciones,
     )
 
 
@@ -116,6 +137,62 @@ def test_rf_200_segunda_pagina_de_fechas(monkeypatch):
     assert _callbacks(consulta.editados[-1][1])[0] == "res:f:10:7:5:20261215"
 
 
+def test_dec_577_no_ofrece_fechas_sin_ninguna_hora_disponible(monkeypatch):
+    """Por ejemplo, hoy cuando ya pasó la hora de cierre: la API no entrega horas y la fecha no se muestra."""
+    monkeypatch.setattr(reservas, "hoy", lambda: date(2026, 12, 7))  # lunes
+    api = _api(sin_horas={"2026-12-07", "2026-12-09"})
+
+    consulta, _ = pulsar(reservas.elegir_fecha, contexto_de(api), "res:s:10:7:5")
+
+    texto, teclado = consulta.editados[-1]
+    assert texto == textos.ELIJA_FECHA
+    assert [b.text for fila in teclado.inline_keyboard for b in fila][:5] == [
+        "mar 8 dic", "jue 10 dic", "vie 11 dic", "lun 14 dic", "mar 15 dic",
+    ]
+    assert "res:f:10:7:5:20261207" not in _callbacks(teclado)
+    assert "res:f:10:7:5:20261209" not in _callbacks(teclado)
+
+
+def test_dec_577_la_segunda_pagina_cuenta_solo_las_fechas_con_horas(monkeypatch):
+    monkeypatch.setattr(reservas, "hoy", lambda: date(2026, 12, 7))
+    api = _api(sin_horas={"2026-12-07"})
+
+    consulta, _ = pulsar(reservas.elegir_fecha, contexto_de(api), "res:p:10:7:5:1")
+
+    # Con hoy sin horas, las seis primeras son 8, 9, 10, 11, 14 y 15 de dic; la segunda página empieza el 16.
+    assert _callbacks(consulta.editados[-1][1])[0] == "res:f:10:7:5:20261216"
+
+
+def test_dec_577_pregunta_solo_las_fechas_necesarias(monkeypatch):
+    """No consulta todo el horizonte: se detiene al reunir las de la página y una más ("Más fechas")."""
+    monkeypatch.setattr(reservas, "hoy", lambda: date(2026, 12, 7))
+    api = _api()
+
+    pulsar(reservas.elegir_fecha, contexto_de(api), "res:s:10:7:5")
+
+    assert len(api.fechas_pedidas) == reservas.FECHAS_POR_PAGINA + 1
+
+
+def test_dec_577_sin_ninguna_fecha_con_horas_lo_dice(monkeypatch):
+    monkeypatch.setattr(reservas, "hoy", lambda: date(2026, 12, 7))
+    api = _api(sin_horas={(date(2026, 12, 7) + timedelta(days=n)).isoformat() for n in range(91)})
+
+    consulta, _ = pulsar(reservas.elegir_fecha, contexto_de(api), "res:s:10:7:5")
+
+    texto, teclado = consulta.editados[-1]
+    assert texto == textos.SIN_FECHAS
+    assert _callbacks(teclado) == ["res:t:10:7", "res:no"]
+
+
+def test_dec_577_en_el_maximo_de_reservas_activas_lo_dice_en_vez_de_las_fechas(monkeypatch):
+    monkeypatch.setattr(reservas, "hoy", lambda: date(2026, 12, 7))
+
+    consulta, _ = pulsar(reservas.elegir_fecha, contexto_de(_api(maximo=True)), "res:s:10:7:5")
+
+    assert consulta.editados[-1][0] == textos.maximo_alcanzado(3)
+    assert _callbacks(consulta.editados[-1][1]) == ["menu"]
+
+
 def test_ac_202_ac_229_horas_que_entrega_la_api_en_hora_de_bogota():
     horas = ["2026-12-07T08:00:00-05:00", "2026-12-07T08:30:00-05:00", "2026-12-07T16:00:00-05:00"]
     api = _api({RUTA_DISPONIBILIDAD: httpx.Response(200, json=disponibilidad(horas))})
@@ -158,7 +235,7 @@ def test_br_211_cancelar_no_crea_nada():
 
 @pytest.mark.parametrize(
     "texto",
-    [textos.ELIJA_TIPO_VEHICULO, textos.SIN_OFERTAS, textos.ELIJA_FECHA, textos.RESERVA_CANCELADA, textos.SIN_HORAS,
+    [textos.ELIJA_TIPO_VEHICULO, textos.SIN_OFERTAS, textos.ELIJA_FECHA, textos.SIN_FECHAS, textos.RESERVA_CANCELADA, textos.SIN_HORAS,
      textos.error_api("no_ofrecido")],
 )
 def test_guia_de_estilo_textos_de_reservar(texto):
