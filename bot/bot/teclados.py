@@ -80,6 +80,7 @@ OPCIONES_IMPLEMENTADAS: frozenset[str] = frozenset(
         "tipos_vehiculo",  # HU-102
         "servicios_tarifas",  # HU-102
         "parametros_reserva",  # HU-103
+        "editar_datos_lavadero",  # HU-100, RF-100 (DEC-583)
         "activar_lavadero",  # HU-104
         "ver_servicios_horario",  # HU-105
         "reservar",  # HU-200 y HU-201 (DEC-565)
@@ -303,22 +304,65 @@ def teclado_confirmar_desactivacion(prefijo: str, lavadero_id: int, elemento_id:
 
 
 
-# HU-102, RF-103: agregar tipo y 🏠 Menú (desactivar y reactivar tipos llega con AC-120, P2; DEC-559).
-def teclado_tipos(lavadero_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [[boton(textos.BOTON_AGREGAR_TIPO, f"cfg:t:tipo:{lavadero_id}"), boton(textos.BOTON_MENU, "menu")]]
-    )
+def _botones_estado(prefijo: str, lavadero_id: int, elementos: Sequence[dict]) -> list[list[InlineKeyboardButton]]:
+    """DEC-582: un botón por elemento, «Desactivar X» si está Activo o «Reactivar X» si está Inactivo."""
+    filas = []
+    for e in elementos:
+        accion, codigo = ("Desactivar", "des") if e["estado"] == "Activo" else ("Reactivar", "rea")
+        filas.append([boton(textos.boton_elemento(accion, e["nombre"]), f"{prefijo}:{codigo}:{lavadero_id}:{e['id']}")])
+    return filas
+
+
+# HU-102, RF-103: agregar tipo, desactivar o reactivar cada tipo (DEC-582) y 🏠 Menú.
+def teclado_tipos(lavadero_id: int, tipos: Sequence[dict] = ()) -> InlineKeyboardMarkup:
+    filas = _botones_estado("tip", lavadero_id, tipos)
+    filas.append([boton(textos.BOTON_AGREGAR_TIPO, f"cfg:t:tipo:{lavadero_id}"), boton(textos.BOTON_MENU, "menu")])
+    return InlineKeyboardMarkup(filas)
 
 
 # HU-102, RF-104, RF-105: agregar servicio, definir tarifa y 🏠 Menú.
-def teclado_servicios(lavadero_id: int) -> InlineKeyboardMarkup:
+def teclado_servicios(lavadero_id: int, servicios: Sequence[dict] = ()) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         [
             [
                 boton(textos.BOTON_AGREGAR_SERVICIO, f"cfg:t:servicio:{lavadero_id}"),
                 boton(textos.BOTON_DEFINIR_TARIFA, f"tar:s:{lavadero_id}"),
             ],
+            *_botones_estado("ser", lavadero_id, servicios),  # DEC-582
             [boton(textos.BOTON_MENU, "menu")],
+        ]
+    )
+
+
+# DEC-583: datos del lavadero; un botón por dato que se puede cambiar y 🏠 Menú.
+def teclado_datos_lavadero(lavadero_id: int) -> InlineKeyboardMarkup:
+    botones = [
+        boton(f"✏️ {textos.NOMBRES_CAMPO_LAVADERO[c]}", f"cfg:t:dato:{lavadero_id}:{c}")
+        for c in textos.NOMBRES_CAMPO_LAVADERO
+    ]
+    return InlineKeyboardMarkup([*en_filas(botones), [boton(textos.BOTON_MENU, "menu")]])
+
+
+def teclado_confirmar_dato(lavadero_id: int, campo: str) -> InlineKeyboardMarkup:
+    """Resumen del cambio: Confirmar, Corregir (vuelve a pedir el mismo dato) y Cancelar."""
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_CONFIRMAR, "dat:si"),
+                boton(textos.BOTON_CORREGIR, f"cfg:t:dato:{lavadero_id}:{campo}"),
+            ],
+            [boton(textos.BOTON_CANCELAR, "dat:no")],
+        ]
+    )
+
+
+def teclado_corregir_dato(lavadero_id: int, campo: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        [
+            [
+                boton(textos.BOTON_CORREGIR, f"cfg:t:dato:{lavadero_id}:{campo}"),
+                boton(textos.BOTON_CANCELAR, "dat:no"),
+            ]
         ]
     )
 

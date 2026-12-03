@@ -58,7 +58,7 @@ BOTONES_OPCION = {
     "desvincular_operario": "👤 Desvincular operario",
     "ver_enlace": "📍 Enlace del lavadero",
     # SPEC-002 (Inc 2)
-    "editar_datos_lavadero": "📍 Editar datos",
+    "editar_datos_lavadero": "✏️ Datos del lavadero",
     "horario_atencion": "🕒 Horario de atención",
     "puestos": "📍 Puestos y capacidad",
     "tipos_vehiculo": "🚗 Tipos de vehículo",
@@ -545,6 +545,71 @@ def puesto_reactivado(nombre: str) -> str:
 
 
 DESACTIVACION_CANCELADA = "❌ Operación cancelada. No se desactivó nada."
+
+# DEC-582: desactivar o reactivar tipos de vehículo y servicios (RF-103, RF-104, BR-113).
+_ARTICULOS_CATALOGO = {"tipo": ("el tipo de vehículo", "Tipo de vehículo"), "servicio": ("el servicio", "Servicio")}
+
+
+def resumen_desactivar_catalogo(que: str, nombre: str) -> str:
+    """BR-111, BR-113: confirmación; las reservas futuras que ya existen se mantienen."""
+    return (
+        f"⚠️ Confirme que quiere desactivar {_ARTICULOS_CATALOGO[que][0]} «{nombre}».\n"
+        "Las reservas que ya existen se mantienen; no se ofrecerá para reservas nuevas."
+    )
+
+
+def catalogo_desactivado(que: str, nombre: str) -> str:
+    return f"✅ {_ARTICULOS_CATALOGO[que][1]} «{nombre}» desactivado."
+
+
+def catalogo_reactivado(que: str, nombre: str) -> str:
+    return f"✅ {_ARTICULOS_CATALOGO[que][1]} «{nombre}» reactivado."
+
+
+ERRORES_API.update(
+    {
+        # BR-105, DEC-113, AC-126 b y c
+        "ultimo_tipo": (
+            "❌ Un lavadero activo necesita al menos un tipo de vehículo con servicios ofrecidos.\n"
+            "👉 Agregue o reactive otro tipo antes de desactivar este."
+        ),
+        "ultimo_servicio": (
+            "❌ Un lavadero activo necesita al menos un servicio ofrecido.\n"
+            "👉 Agregue o reactive otro servicio antes de desactivar este."
+        ),
+    }
+)
+
+
+def rechazo_de_la_api(codigo: str | None, mensaje: str | None) -> str:
+    """DEC-582: si el bot no tiene texto propio para el código, muestra el motivo que devuelve la API."""
+    if codigo in ERRORES_API or not mensaje:
+        return error_api(codigo)
+    return f"❌ No se pudo hacer el cambio: {mensaje}"
+
+
+# ---------------------------------------------------------------- DEC-583: datos del lavadero (RF-100)
+def datos_del_lavadero(lavadero: dict, resultado: str | None = None) -> str:
+    lineas = [f"{NOMBRES_CAMPO_LAVADERO[c]}: {lavadero[c]}" for c in NOMBRES_CAMPO_LAVADERO]
+    return "\n".join([*([resultado] if resultado else []), "✏️ Datos del lavadero:", *lineas])
+
+
+def pedir_dato_lavadero(campo: str, actual: str) -> str:
+    return f"✏️ Cambiar {NOMBRES_CAMPO_LAVADERO[campo].lower()} (hoy: {actual}).\n{PREGUNTAS_LAVADERO[campo]}"
+
+
+def resumen_dato_lavadero(campo: str, antes: str, nuevo: str) -> str:
+    return (
+        "✏️ Confirme el cambio:\n"
+        f"{NOMBRES_CAMPO_LAVADERO[campo]}: {antes} → {nuevo}"
+    )
+
+
+DATO_CANCELADO = "❌ Operación cancelada. No se cambió ningún dato."
+
+
+def dato_lavadero_guardado(campo: str) -> str:
+    return f"✅ {NOMBRES_CAMPO_LAVADERO[campo]} guardado."
 
 ERRORES_API.update(
     {

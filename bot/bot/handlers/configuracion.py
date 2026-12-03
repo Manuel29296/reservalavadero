@@ -416,9 +416,11 @@ async def _mostrar_catalogo(
     if config is None:
         return
     if que == "tipos":
-        texto, teclado = textos.lista_tipos(config["tipos_vehiculo"]), teclados.teclado_tipos(lavadero_id)
+        texto = textos.lista_tipos(config["tipos_vehiculo"])
+        teclado = teclados.teclado_tipos(lavadero_id, config["tipos_vehiculo"])
     else:
-        texto, teclado = textos.lista_servicios(config), teclados.teclado_servicios(lavadero_id)
+        texto = textos.lista_servicios(config)
+        teclado = teclados.teclado_servicios(lavadero_id, config["servicios"])
     await enviar(f"{resultado}\n{texto}" if resultado else texto, reply_markup=teclado)
 
 
@@ -445,6 +447,178 @@ async def abrir_servicios(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -
         _api(contexto), update.effective_user.id, int(yo["eleccion"]["lavadero_id"]),
         consulta.edit_message_text, "servicios",
     )
+
+
+# DEC-582: desactivar (con confirmación) y reactivar tipos de vehículo y servicios, con las mismas
+# pantallas de los puestos. Prefijos de los botones: "tip" (tipos) y "ser" (servicios).
+CATALOGO = {
+    "tip": ("tipo", "tipos", "tipos-vehiculo", "tipos_vehiculo", "op:tipos_vehiculo"),
+    "ser": ("servicio", "servicios", "servicios", "servicios", "op:servicios_tarifas"),
+}
+
+
+async def resumen_desactivar_catalogo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    prefijo, _, lavadero_id, elemento_id = consulta.data.split(":")
+    que, pantalla, _, clave, _ = CATALOGO[prefijo]
+    config = await _configuracion(
+        _api(contexto), update.effective_user.id, int(lavadero_id), consulta.edit_message_text, consulta.data
+    )
+    if config is None:
+        return
+    elemento = next((e for e in config[clave] if e["id"] == int(elemento_id)), None)
+    if elemento is None or elemento["estado"] != "Activo":
+        # Botón viejo: se muestra la lista vigente.
+        await _mostrar_catalogo(_api(contexto), update.effective_user.id, int(lavadero_id), consulta.edit_message_text, pantalla)
+        return
+    await consulta.edit_message_text(
+        textos.resumen_desactivar_catalogo(que, elemento["nombre"]),
+        reply_markup=teclados.teclado_confirmar_desactivacion(prefijo, int(lavadero_id), int(elemento_id)),
+    )
+
+
+async def _cambiar_estado_catalogo(update: Update, contexto: ContextTypes.DEFAULT_TYPE, accion: str, enviar) -> None:
+    """accion: "desactivacion" o "reactivacion". Muestra la lista nueva o el motivo del rechazo."""
+    consulta = update.callback_query
+    usuario = update.effective_user
+    api = _api(contexto)
+    prefijo, _, lavadero_id, elemento_id = consulta.data.split(":")
+    que, pantalla, ruta, _, reintentar = CATALOGO[prefijo]
+    try:
+        respuesta = await api.solicitar(
+            "POST", f"/v1/lavaderos/{int(lavadero_id)}/{ruta}/{int(elemento_id)}/{accion}", usuario.id
+        )
+        if _es_aviso_requerido(respuesta):
+            await _mostrar_aviso(api, usuario.id, enviar)  # BR-001
+            return
+    except ApiNoDisponible:
+        await enviar(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar(consulta.data))
+        return
+    if respuesta.status_code == 200:
+        elemento = respuesta.json()
+        resultado = (
+            textos.catalogo_desactivado(que, elemento["nombre"])
+            if elemento["estado"] == "Inactivo"
+            else textos.catalogo_reactivado(que, elemento["nombre"])
+        )
+        await _mostrar_catalogo(api, usuario.id, int(lavadero_id), enviar, pantalla, resultado)
+        return
+    try:
+        mensaje = respuesta.json().get("mensaje")
+    except ValueError:
+        mensaje = None
+    # RF-103, RF-104, BR-105: se muestra el motivo (último tipo o servicio, no encontrado, sin permiso).
+    await enviar(textos.rechazo_de_la_api(_codigo_error(respuesta), mensaje), reply_markup=teclados.teclado_menu_solo())
+
+
+async def confirmar_desactivar_catalogo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    await consulta.edit_message_reply_markup(reply_markup=None)  # evita el doble clic
+    await _cambiar_estado_catalogo(update, contexto, "desactivacion", consulta.message.reply_text)
+
+
+async def reactivar_catalogo(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    await _cambiar_estado_catalogo(update, contexto, "reactivacion", consulta.edit_message_text)
+
+
+# ---------------------------------------------------------------- DEC-583: datos del lavadero (RF-100)
+CLAVE_DATO = "dato_lavadero_pendiente"
+CAMPOS_LAVADERO = tuple(textos.NOMBRES_CAMPO_LAVADERO)
+
+
+async def _mostrar_datos_lavadero(
+    api: ClienteApi, telegram_id: int, lavadero_id: int, enviar, resultado: str | None = None
+) -> None:
+    config = await _configuracion(api, telegram_id, lavadero_id, enviar, "op:editar_datos_lavadero")
+    if config is None:
+        return
+    await enviar(
+        textos.datos_del_lavadero(config["lavadero"], resultado),
+        reply_markup=teclados.teclado_datos_lavadero(lavadero_id),
+    )
+
+
+# RF-100, RF-109: muestra los cuatro datos y un botón por cada uno.
+async def abrir_datos_lavadero(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    yo = await _yo_con_opcion(update, contexto, "editar_datos_lavadero")
+    if yo is None:
+        return
+    await _mostrar_datos_lavadero(
+        _api(contexto), update.effective_user.id, int(yo["eleccion"]["lavadero_id"]), consulta.edit_message_text
+    )
+
+
+# RF-100, BR-109: el dato escrito no se guarda todavía; se muestra el resumen y se pide confirmar.
+async def _recibir_dato(update: Update, contexto: ContextTypes.DEFAULT_TYPE, formulario: dict) -> int:
+    campo = formulario["campo"]
+    contexto.user_data[CLAVE_DATO] = {
+        "lavadero_id": formulario["lavadero_id"],
+        "campo": campo,
+        "valor": update.effective_message.text,
+        "antes": formulario["actual"],
+    }
+    _terminar_texto(contexto)
+    await update.effective_message.reply_text(
+        textos.resumen_dato_lavadero(campo, formulario["actual"], update.effective_message.text),
+        reply_markup=teclados.teclado_confirmar_dato(formulario["lavadero_id"], campo),
+    )
+    return ConversationHandler.END
+
+
+# RF-100, BR-109: solo al confirmar se pide a la API guardar el dato (ella valida y rechaza duplicados).
+async def confirmar_dato_lavadero(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    pendiente = contexto.user_data.get(CLAVE_DATO)
+    if pendiente is None:
+        await _formulario_terminado(update)
+        return
+    usuario, api = update.effective_user, _api(contexto)
+    await consulta.edit_message_reply_markup(reply_markup=None)  # evita el doble clic
+    responder = consulta.message.reply_text
+    campo, lavadero_id = pendiente["campo"], pendiente["lavadero_id"]
+    try:
+        respuesta = await api.solicitar(
+            "PATCH", f"/v1/lavaderos/{lavadero_id}", usuario.id, json={campo: pendiente["valor"]}
+        )
+        if _es_aviso_requerido(respuesta):
+            contexto.user_data.pop(CLAVE_DATO, None)
+            await _mostrar_aviso(api, usuario.id, responder)  # BR-001
+            return
+    except ApiNoDisponible:
+        await responder(textos.SERVICIO_NO_DISPONIBLE, reply_markup=teclados.teclado_reintentar("dat:si"))
+        return
+    if respuesta.status_code == 200:
+        contexto.user_data.pop(CLAVE_DATO, None)
+        await responder(
+            textos.datos_del_lavadero(respuesta.json(), textos.dato_lavadero_guardado(campo)),
+            reply_markup=teclados.teclado_datos_lavadero(lavadero_id),
+        )
+        return
+    codigo = _codigo_error(respuesta)
+    if respuesta.status_code == 422:
+        datos = _datos_error(respuesta)
+        texto = textos.error_dato_lavadero(campo, datos.get("regla"))
+    elif respuesta.status_code == 409 and codigo == "lavadero_duplicado":
+        texto = textos.error_api(codigo)
+    else:
+        contexto.user_data.pop(CLAVE_DATO, None)
+        await responder(textos.error_api(codigo), reply_markup=teclados.teclado_menu_solo())
+        return
+    await responder(texto, reply_markup=teclados.teclado_corregir_dato(lavadero_id, campo))
+
+
+async def cancelar_dato_lavadero(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
+    consulta = update.callback_query
+    await consulta.answer()
+    contexto.user_data.pop(CLAVE_DATO, None)
+    await consulta.edit_message_text(textos.DATO_CANCELADO, reply_markup=teclados.teclado_menu_solo())
 
 
 CLAVE_NOMBRES = "nombres_catalogo"  # nombres para las preguntas de duración y tarifa
@@ -632,6 +806,7 @@ GRUPO_CONFIGURACION = 4
 PATRON_PEDIR_TEXTO = (
     r"^cfg:t:(puesto|tipo|servicio):\d+$|^cfg:t:dur:\d+:\d+:\d+$"
     r"|^cfg:t:par:\d+:(anticipacion_h|horizonte_d|plazo_h|max_reservas_activas)$"
+    r"|^cfg:t:dato:\d+:(nombre|direccion|ciudad|telefono)$"
 )
 
 # Formularios de un nombre: ruta de la API, pregunta, texto del resultado y pantalla que se muestra.
@@ -652,6 +827,8 @@ def _pregunta_actual(formulario: dict) -> str:
         return NOMBRES[tipo][1]
     if tipo == "par":
         return textos.PREGUNTAS_PARAMETRO[formulario["parametro"]]
+    if tipo == "dato":
+        return textos.pedir_dato_lavadero(formulario["campo"], formulario["actual"])
     if tipo == "dur":
         return textos.pedir_duracion(formulario["servicio"], formulario["tipo_vehiculo"])
     return textos.pedir_precio(formulario["servicio"], formulario["tipo_vehiculo"])
@@ -670,6 +847,15 @@ async def pedir_texto(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> in
         formulario["tipo_vehiculo"] = nombres["tipos"].get(int(extra[1]), "ese tipo")
     if tipo == "par":
         formulario["parametro"] = extra[0]  # RF-107: uno de los cuatro parámetros que se escriben
+    if tipo == "dato":
+        # DEC-583, RF-100: el dato elegido y su valor de hoy, para el resumen del cambio.
+        config = await _configuracion(
+            _api(contexto), update.effective_user.id, int(lavadero_id), consulta.edit_message_text, consulta.data
+        )
+        if config is None:
+            return ConversationHandler.END
+        formulario["campo"] = extra[0]
+        formulario["actual"] = config["lavadero"][extra[0]]
     contexto.user_data[CLAVE_TEXTO] = formulario
     await consulta.edit_message_text(_pregunta_actual(formulario), reply_markup=_teclado_pregunta())
     return ESPERAR_TEXTO
@@ -801,6 +987,7 @@ RECEPTORES = {
     "dur": _recibir_duracion,
     "precio": _recibir_precio,
     "par": _recibir_parametro,
+    "dato": _recibir_dato,
 }
 
 
@@ -879,6 +1066,15 @@ def registrar(aplicacion: Application) -> None:
     aplicacion.add_handler(CallbackQueryHandler(confirmar_desactivar_puesto, pattern=r"^pue:si:\d+:\d+$"))
     aplicacion.add_handler(CallbackQueryHandler(cancelar_desactivacion, pattern=r"^pue:no$"))
     aplicacion.add_handler(CallbackQueryHandler(reactivar_puesto, pattern=r"^pue:rea:\d+:\d+$"))
+    # DEC-582: desactivar y reactivar tipos y servicios
+    aplicacion.add_handler(CallbackQueryHandler(resumen_desactivar_catalogo, pattern=r"^(tip|ser):des:\d+:\d+$"))
+    aplicacion.add_handler(CallbackQueryHandler(confirmar_desactivar_catalogo, pattern=r"^(tip|ser):si:\d+:\d+$"))
+    aplicacion.add_handler(CallbackQueryHandler(cancelar_desactivacion, pattern=r"^(tip|ser):no$"))
+    aplicacion.add_handler(CallbackQueryHandler(reactivar_catalogo, pattern=r"^(tip|ser):rea:\d+:\d+$"))
+    # DEC-583: datos del lavadero (RF-100)
+    aplicacion.add_handler(CallbackQueryHandler(abrir_datos_lavadero, pattern=r"^op:editar_datos_lavadero$"))
+    aplicacion.add_handler(CallbackQueryHandler(confirmar_dato_lavadero, pattern=r"^dat:si$"))
+    aplicacion.add_handler(CallbackQueryHandler(cancelar_dato_lavadero, pattern=r"^dat:no$"))
     # HU-102
     aplicacion.add_handler(CallbackQueryHandler(abrir_tipos, pattern=r"^op:tipos_vehiculo$"))
     aplicacion.add_handler(CallbackQueryHandler(abrir_servicios, pattern=r"^op:servicios_tarifas$"))
