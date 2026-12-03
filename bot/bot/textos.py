@@ -419,8 +419,16 @@ BOTON_ATIENDE = "Atiende"
 BOTON_CERRADO = "Cerrado"
 
 
-def semana_horario(dias: dict[int, list[str]]) -> str:
-    return "\n".join(["🕒 Horario de atención:", *lineas_horario(dias), "👉 Elija un día para cambiarlo."])
+BOTON_COPIAR_LUNES_VIERNES = "Copiar a lunes–viernes"  # DEC-579
+BOTON_COPIAR_SEMANA = "Copiar a toda la semana"  # DEC-579
+
+
+def semana_horario(dias: dict[int, list[str]], copiar_desde: int | None = None) -> str:
+    """copiar_desde: día recién configurado; se ofrece copiar su horario a otros días (DEC-579)."""
+    cierre = "👉 Elija un día para cambiarlo."
+    if copiar_desde is not None:
+        cierre = f"👉 ¿Copiar el horario del {DIAS_LARGOS[copiar_desde].lower()} a otros días? O elija un día."
+    return "\n".join(["🕒 Horario de atención:", *lineas_horario(dias), cierre])
 
 
 def pregunta_dia(dia: int) -> str:

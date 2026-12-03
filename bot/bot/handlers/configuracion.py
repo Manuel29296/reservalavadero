@@ -118,9 +118,10 @@ def _borrador(contexto: ContextTypes.DEFAULT_TYPE) -> dict[str, Any] | None:
     return contexto.user_data.get(CLAVE_HORARIO)
 
 
-async def _mostrar_semana(consulta, borrador: dict[str, Any]) -> None:
+async def _mostrar_semana(consulta, borrador: dict[str, Any], copiar_desde: int | None = None) -> None:
     await consulta.edit_message_text(
-        textos.semana_horario(borrador["dias"]), reply_markup=teclados.teclado_semana_horario()
+        textos.semana_horario(borrador["dias"], copiar_desde),
+        reply_markup=teclados.teclado_semana_horario(copiar_desde),
     )
 
 
@@ -189,6 +190,13 @@ async def boton_horario(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> 
             return
         borrador["dias"][dia] = [borrador["apertura"], f"{horas:02d}:{minutos:02d}"]
         borrador["apertura"] = None
+        await _mostrar_semana(consulta, borrador, copiar_desde=dia)  # DEC-579
+    elif accion == "cp":  # DEC-579: copiar el tramo del día a lunes–viernes (5) o a toda la semana (7)
+        dia, hasta = valores
+        tramo = borrador["dias"].get(dia)
+        if tramo is not None:
+            for destino in range(hasta):
+                borrador["dias"][destino] = list(tramo)
         await _mostrar_semana(consulta, borrador)
 
 
@@ -859,7 +867,7 @@ def registrar(aplicacion: Application) -> None:
     # HU-100
     aplicacion.add_handler(CallbackQueryHandler(abrir_horario, pattern=r"^op:horario_atencion$"))
     aplicacion.add_handler(
-        CallbackQueryHandler(boton_horario, pattern=r"^hor:(sem|[dca]:\d|(ah|ch):\d:\d+|(am|cm):\d:\d+:\d+)$")
+        CallbackQueryHandler(boton_horario, pattern=r"^hor:(sem|[dca]:\d|(ah|ch):\d:\d+|(am|cm):\d:\d+:\d+|cp:\d:[57])$")
     )
     aplicacion.add_handler(CallbackQueryHandler(resumen_horario, pattern=r"^hor:guardar$"))
     aplicacion.add_handler(CallbackQueryHandler(confirmar_horario, pattern=r"^hor:si$"))

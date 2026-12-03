@@ -9,8 +9,10 @@ import os
 import sys
 
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
+from telegram.request import HTTPXRequest
 
 from bot.api_cliente import ClienteApi
+from bot.contexto_bot import BotConContexto
 from bot.handlers import agenda, configuracion, gestion, inicio, lavadero, reportes, reservas
 
 ESPERA_LARGA_S = 5
@@ -58,19 +60,24 @@ async def _manejar_error(_: object, contexto: ContextTypes.DEFAULT_TYPE) -> None
 
 def construir_aplicacion() -> Application:
     token = _variable("TELEGRAM_TOKEN")
+    api = ClienteApi(_variable("API_URL"), _variable("API_CLAVE_SERVICIO"))
+    # DEC-579 y DEC-580: BotConContexto agrega el encabezado de contexto a cada mensaje y quita los
+    # botones de los menús de otro lavadero o rol. Los tiempos son los mismos de antes (10 s).
+    tiempos = {
+        "connect_timeout": TIEMPO_TELEGRAM_S,
+        "read_timeout": TIEMPO_TELEGRAM_S,
+        "write_timeout": TIEMPO_TELEGRAM_S,
+    }
+    bot = BotConContexto(
+        token,
+        request=HTTPXRequest(connection_pool_size=256, **tiempos),
+        get_updates_request=HTTPXRequest(connection_pool_size=1, **tiempos),
+    )
+    bot.usar_api(api)
     aplicacion = (
-        ApplicationBuilder()
-        .token(token)
-        .connect_timeout(TIEMPO_TELEGRAM_S)
-        .read_timeout(TIEMPO_TELEGRAM_S)
-        .write_timeout(TIEMPO_TELEGRAM_S)
-        .post_init(_al_iniciar)
-        .post_shutdown(_al_detener)
-        .build()
+        ApplicationBuilder().bot(bot).post_init(_al_iniciar).post_shutdown(_al_detener).build()
     )
-    aplicacion.bot_data["api"] = ClienteApi(
-        _variable("API_URL"), _variable("API_CLAVE_SERVICIO")
-    )
+    aplicacion.bot_data["api"] = api
     aplicacion.add_error_handler(_manejar_error)
     registrar_handlers(aplicacion)
     return aplicacion

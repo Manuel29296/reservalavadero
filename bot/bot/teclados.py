@@ -236,9 +236,13 @@ MINUTOS = (0, 15, 30, 45)
 
 
 # HU-100, RF-101: un botón por día (dos por fila), Guardar y Cancelar.
-def teclado_semana_horario() -> InlineKeyboardMarkup:
+def teclado_semana_horario(copiar_desde: int | None = None) -> InlineKeyboardMarkup:
+    """copiar_desde: día recién configurado; agrega los botones para copiar su horario (DEC-579)."""
     dias = [boton(nombre, f"hor:d:{dia}") for dia, nombre in enumerate(textos.DIAS_LARGOS)]
     filas = en_filas(dias)
+    if copiar_desde is not None:
+        filas.append([boton(textos.BOTON_COPIAR_LUNES_VIERNES, f"hor:cp:{copiar_desde}:5")])
+        filas.append([boton(textos.BOTON_COPIAR_SEMANA, f"hor:cp:{copiar_desde}:7")])
     filas.append(
         [boton(textos.BOTON_GUARDAR_HORARIO, "hor:guardar"), boton(textos.BOTON_CANCELAR, "hor:cancelar")]
     )
