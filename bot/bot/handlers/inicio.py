@@ -311,7 +311,7 @@ async def elegir_contexto(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -
     await editar(f"{textos.contexto_cambiado(yo)}\n{texto}", reply_markup=teclado)
 
 
-# DEC-572: «➕ Más opciones». Las opciones salen de lo que entrega la API (BR-019); el bot solo
+# DEC-572: «👤 Mi cuenta». Las opciones salen de lo que entrega la API (BR-019); el bot solo
 # las agrupa en una pantalla aparte con una línea que explica para qué sirve cada una.
 async def mas_opciones(update: Update, contexto: ContextTypes.DEFAULT_TYPE) -> None:
     consulta = update.callback_query

@@ -102,7 +102,7 @@ def teclado_menu(
 ) -> InlineKeyboardMarkup | None:
     disponibles = OPCIONES_IMPLEMENTADAS if implementadas is None else implementadas
     validas = [c for c in opciones if c in disponibles and c in textos.BOTONES_OPCION]
-    # DEC-572: las opciones comunes a todos los roles van dentro de «➕ Más opciones»; solo cuando la
+    # DEC-572: las opciones comunes a todos los roles van dentro de «👤 Mi cuenta»; solo cuando la
     # persona no tiene ninguna otra (sin rol) se muestran directamente.
     principales = [c for c in validas if c not in textos.OPCIONES_MAS]
     comunes = [c for c in validas if c in textos.OPCIONES_MAS]
@@ -116,12 +116,12 @@ def teclado_menu(
 
 
 def opciones_mas(opciones: Sequence[str], implementadas: frozenset[str] | None = None) -> list[str]:
-    """Opciones de «➕ Más opciones» que la API ofrece y el bot ya sabe atender (DEC-572)."""
+    """Opciones de «👤 Mi cuenta» que la API ofrece y el bot ya sabe atender (DEC-572)."""
     disponibles = OPCIONES_IMPLEMENTADAS if implementadas is None else implementadas
     return [c for c in textos.OPCIONES_MAS if c in opciones and c in disponibles]
 
 
-# DEC-572: pantalla de «➕ Más opciones»: un botón por opción (llevan texto largo) y ⬅️ Volver al menú.
+# DEC-572: pantalla de «👤 Mi cuenta»: un botón por opción (llevan texto largo) y ⬅️ Volver al menú.
 def teclado_mas_opciones(opciones: Sequence[str]) -> InlineKeyboardMarkup:
     filas = [[boton(textos.BOTONES_OPCION[c], f"op:{c}")] for c in opciones]
     filas.append([boton(textos.BOTON_VOLVER, "menu")])

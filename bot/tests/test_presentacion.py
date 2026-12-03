@@ -1,6 +1,6 @@
 """Arreglos de presentación del bot (DEC-572 a DEC-578). No cambian reglas de negocio ni la API.
 
-Menús por rol con «➕ Más opciones», mensaje de bienvenida al elegir el rol, y aviso de «no entendí»
+Menús por rol con «👤 Mi cuenta», mensaje de bienvenida al elegir el rol, y aviso de «no entendí»
 para un texto fuera de un flujo. API falsa; datos ficticios.
 """
 
@@ -53,7 +53,7 @@ ADMINISTRADOR = _yo("administrador", ["agenda", "cancelar_reserva", "reportes", 
                                       "parametros_reserva", *COMUNES, "cambiar_contexto"], con_otro_rol=True)
 
 
-# ---------------------------------------------------------------- 1. menús por rol y «Más opciones»
+# ---------------------------------------------------------------- 1. menús por rol y «Mi cuenta»
 
 
 @pytest.mark.parametrize("yo", [CLIENTE, OPERARIO, ADMINISTRADOR], ids=["cliente", "operario", "administrador"])
@@ -65,7 +65,7 @@ def test_dec_572_el_menu_del_rol_no_muestra_las_opciones_comunes_y_ofrece_mas_op
     assert callbacks[-1] == "op:mas_opciones"
     assert ("op:cambiar_contexto" in callbacks) == ("cambiar_contexto" in yo["opciones"])
     assert all(len(fila) <= 2 for fila in teclado.inline_keyboard)  # guía: máximo 2 por fila
-    assert teclado.inline_keyboard[-1][-1].text == textos.BOTON_MAS_OPCIONES == "➕ Más opciones"
+    assert teclado.inline_keyboard[-1][-1].text == textos.BOTON_MAS_OPCIONES == "👤 Mi cuenta"
 
 
 def test_dec_572_cada_menu_muestra_solo_las_opciones_de_su_rol():
@@ -88,7 +88,7 @@ def test_dec_572_los_botones_quedan_con_los_nombres_nuevos():
 
 
 def test_dec_572_la_persona_sin_rol_ve_las_tres_opciones_directas():
-    """Sin ningún rol no hay otro menú: «Más opciones» dejaría la pantalla vacía."""
+    """Sin ningún rol no hay otro menú: «Mi cuenta» dejaría la pantalla vacía."""
     _, teclado = inicio._vista_menu(YO_SIN_ROL)
 
     assert _callbacks(teclado) == [f"op:{c}" for c in COMUNES]
@@ -102,6 +102,7 @@ def test_dec_572_mas_opciones_explica_cada_opcion_y_vuelve_al_menu():
     texto, teclado = consulta.editados[-1]
     assert texto.splitlines() == [
         "📍 Lavadero El Sol · 👤 Cliente",
+        textos.EXPLICACION_MI_CUENTA,
         "• Unirme como cliente: para reservar en un lavadero de la lista.",
         "• Registrar mi lavadero: para crear y administrar el suyo.",
         "• Tengo un código de operario: para trabajar en un lavadero que lo invitó.",
@@ -110,7 +111,7 @@ def test_dec_572_mas_opciones_explica_cada_opcion_y_vuelve_al_menu():
     assert [b.text for fila in teclado.inline_keyboard for b in fila][:3] == [
         "📍 Unirme como cliente a un lavadero", "📍 Registrar mi lavadero", "🔑 Tengo un código de operario",
     ]
-    assert len(texto.splitlines()) <= 4 and _emojis_del_cuerpo(texto) == 0 and not _es_trato_de_tu(texto)
+    assert len(texto.splitlines()) <= 5 and _emojis_del_cuerpo(texto) == 0 and not _es_trato_de_tu(texto)  # DEC-584: 5 líneas con la explicación
 
 
 def test_dec_572_mas_opciones_solo_ofrece_lo_que_entrega_la_api():
@@ -120,7 +121,7 @@ def test_dec_572_mas_opciones_solo_ofrece_lo_que_entrega_la_api():
     consulta, _ = pulsar(inicio.mas_opciones, contexto_de(api), "op:mas_opciones")
 
     assert _callbacks(consulta.editados[-1][1]) == ["op:registrar_lavadero", "menu"]
-    assert len(consulta.editados[-1][0].splitlines()) == 2
+    assert len(consulta.editados[-1][0].splitlines()) == 3
 
 
 def test_dec_572_boton_viejo_de_mas_opciones_muestra_el_menu_vigente():

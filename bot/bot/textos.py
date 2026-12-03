@@ -107,10 +107,11 @@ def contexto_cambiado(yo: dict) -> str:
     return f"👋 ¡Bienvenido a {eleccion['lavadero_nombre']}! Ingresó como {eleccion['rol']}."
 
 
-# DEC-572: opciones comunes a todos los roles (BR-019); el menú las agrupa en «Más opciones».
+# DEC-572: opciones comunes a todos los roles (BR-019); el menú las agrupa en «Mi cuenta».
 OPCIONES_MAS = ("asociarse_lavadero", "registrar_lavadero", "ingresar_codigo")
-BOTON_MAS_OPCIONES = "➕ Más opciones"
-# Después de un código no válido: el botón largo de «Más opciones» no cabe en la guía (24 caracteres).
+BOTON_MAS_OPCIONES = "👤 Mi cuenta"  # DEC-584 (antes «➕ Más opciones»)
+EXPLICACION_MI_CUENTA = "Acciones de su cuenta, no del rol actual."
+# Después de un código no válido: el botón largo de «Mi cuenta» no cabe en la guía (24 caracteres).
 BOTON_OTRO_CODIGO = "🔑 Escribir otro código"
 # Una línea por opción que explica para qué sirve (guía: máximo 4 líneas con el encabezado).
 EXPLICACION_OPCION_MAS = {
@@ -121,8 +122,8 @@ EXPLICACION_OPCION_MAS = {
 
 
 def mas_opciones(yo: dict, opciones: list[str]) -> str:
-    """DEC-572: encabezado del contexto y qué hace cada opción de «Más opciones»."""
-    return "\n".join([cabecera(yo), *(EXPLICACION_OPCION_MAS[o] for o in opciones)])
+    """DEC-572: encabezado del contexto y qué hace cada opción de «Mi cuenta»."""
+    return "\n".join([cabecera(yo), EXPLICACION_MI_CUENTA, *(EXPLICACION_OPCION_MAS[o] for o in opciones)])
 
 
 # DEC-576: texto que el bot no espera fuera de un flujo.
@@ -309,7 +310,7 @@ def codigo_generado(codigo: str, vence_en_iso: str) -> str:
     return (
         f"✅ Código de operario: {codigo}\n"
         "Este código sirve para agregar a un empleado (operario) a su lavadero. Envíeselo; "
-        "él debe abrir este bot, tocar ➕ Más opciones → Tengo un código de operario y escribirlo.\n"
+        "él debe abrir este bot, tocar 👤 Mi cuenta → Tengo un código de operario y escribirlo.\n"
         f"Vence en 24 horas (el {fecha_hora(vence_en_iso)}) y sirve una sola vez."
     )
 

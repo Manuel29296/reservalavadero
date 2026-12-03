@@ -162,7 +162,7 @@ def test_dec_505_con_eleccion_y_varias_opciones_el_menu_ofrece_cambiar_lavadero_
     assert texto.splitlines() == ["📍 Lavadero El Sol · 👤 Cliente", textos.MENU_ELIJA_OPCION]
     # DEC-506: solo las implementadas; desde HU-003 y HU-002 también registrar y asociarse,
     # y desde HU-005 ingresar código.
-    # DEC-572: las opciones comunes van dentro de «➕ Más opciones»; cambiar de lavadero o rol queda a la vista.
+    # DEC-572: las opciones comunes van dentro de «👤 Mi cuenta»; cambiar de lavadero o rol queda a la vista.
     assert _callbacks(teclado) == ["op:cambiar_contexto", "op:mas_opciones"]
 
 

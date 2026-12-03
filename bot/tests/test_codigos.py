@@ -137,7 +137,7 @@ def test_ac_012_a_al_confirmar_genera_quita_botones_y_muestra_el_codigo_con_su_v
     assert texto.splitlines() == [
         "✅ Código de operario: ABCD2345",
         "Este código sirve para agregar a un empleado (operario) a su lavadero. Envíeselo; él debe abrir "
-        "este bot, tocar ➕ Más opciones → Tengo un código de operario y escribirlo.",
+        "este bot, tocar 👤 Mi cuenta → Tengo un código de operario y escribirlo.",
         "Vence en 24 horas (el sáb 21 nov 2026, 10:00 a. m.) y sirve una sola vez.",
     ]
     # DEC-546: el código va solo, sin botones, y el menú en otro mensaje.
